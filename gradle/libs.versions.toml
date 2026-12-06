@@ -1,6 +1,6 @@
 [versions]
 adal = "1.16.3" # never ever change this
-agp = "9.5.1"
+agp = "9.5.3"
 appcompat = "1.8.0"
 appintro = "v4.2.2"
 browser = "1.10.0"
@@ -9,7 +9,7 @@ dropboxCoreSdk = "8.0.2"
 dropboxAndroidSdk = "8.0.2"
 googleApiClientAndroid = "2.9.2"
 googleApiServicesDrive = "v3-rev20211107-1.32.1"
-gradle = "9.5.1"
+gradle = "9.5.3"
 gson = "2.15.0"
 hsvAlphaColorPickerAndroid = "3.1.0"
 kotlin = "2.4.21"
