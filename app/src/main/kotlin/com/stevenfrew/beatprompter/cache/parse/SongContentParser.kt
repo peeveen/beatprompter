@@ -13,8 +13,10 @@ import com.stevenfrew.beatprompter.cache.parse.tag.song.BeatStartTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.BeatStopTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.BeatsPerBarTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.BeatsPerMinuteTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.ChordTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfVariationExclusionTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfVariationInclusionTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.ImageTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.ScrollBeatModifierTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.ScrollBeatTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfVariationExclusionTag
@@ -182,11 +184,16 @@ abstract class SongContentParser<TResultType>(
 			else
 				lastLineBeatInfo.scrollMode
 
-		// If this line is not in Beat mode, then the scrollbeat offset stops here.
-		if (newScrollMode !== ScrollingMode.Beat)
+		val imageTags = tagSequence.filterIsInstance<ImageTag>().toList()
+		val chordTags = tagSequence.filterIsInstance<ChordTag>().toList()
+		val hasContent = line.lineWithNoTags.isNotBlank() || imageTags.isNotEmpty() || chordTags.isNotEmpty()
+
+		// If this line is not in Beat mode, or has no line content, then the scrollbeat offset stops here.
+		if (newScrollMode !== ScrollingMode.Beat || !hasContent)
 			thisScrollBeatTotalOffset = 0
 
-		val lastScrollBeatTotalOffset = lastLineBeatInfo.scrollBeatTotalOffset
+		val lastScrollBeatTotalOffset =
+			if (lastLineBeatInfo.scrollMode !== ScrollingMode.Beat) 0 else lastLineBeatInfo.scrollBeatTotalOffset
 
 		val beatsForThisLine =
 			((beatsPerBarInThisLine * barsInThisLine)

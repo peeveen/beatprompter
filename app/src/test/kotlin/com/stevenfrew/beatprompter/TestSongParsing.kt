@@ -90,4 +90,14 @@ class TestSongParsing {
 		assertEquals(listOf("mock_audio.mp3"), songVar2.songInfo.audioFiles["Var3"])
 		assertTrue(songVar2.audioEvents.isEmpty())
 	}
+
+	@Test
+	fun testBeatStartOwnLine() {
+		TestUtils.testSongFileEvents("014-BeatStartOwnLine.txt")
+	}
+
+	@Test
+	fun testBeatStopOwnLine() {
+		TestUtils.testSongFileEvents("015-BeatStopOwnLine.txt")
+	}
 }

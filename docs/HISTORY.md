@@ -10,9 +10,11 @@ Versions prior to 1.70 are not listed.
 - You can now define specially-named MIDI commands that will be executed when the song list or
   title screen is displayed. For example, you might want to declare MIDI commands that reset any
   vocal or instrument effects, so you can talk to your audience in a "normal" voice.
-- Fix for bug where `{scrollbeat}` acted weird after a `{beatstart}`, `{beatstop}` section.
-- Fix for bug where `{beatstart}`/`{beatstop}` section didn't work unless a `{variation}` or
+- Fix for bug where `{scrollbeat}` was offset after a `{beatstart}`, `{beatstop}` section.
+- Fix for bug where `{beatstart}` section didn't work unless a `{variation}` or
   `{audio}` tag was defined beforehand.
+- Fix for bug where `{beatstart}`/`{beatstop}` did not take effect unless song content was defined
+  on the same line.
 
 ## 1.84
 
