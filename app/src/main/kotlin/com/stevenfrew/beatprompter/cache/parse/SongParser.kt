@@ -426,8 +426,10 @@ class SongParser(
 			// "press play" to start the song (it is expected that it ALREADY has been processed).
 			// StartEvents function as simply dummy starting-point "current" events.
 			val beatStartTag = tagSequence.filterIsInstance<BeatStartTag>().firstOrNull()
-			if (beatStartTag != null)
+			if (beatStartTag != null) {
 				events.add(StartEvent(songTime))
+				currentBeat = 0
+			}
 
 			pendingAudioTag?.also {
 				// Make sure file exists.

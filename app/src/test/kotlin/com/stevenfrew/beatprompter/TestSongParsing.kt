@@ -74,4 +74,9 @@ class TestSongParsing {
 			assertTrue(it.isSmoothScrollable)
 		}
 	}
+
+	@Test
+	fun testBeatStartStopScrollBeat() {
+		TestUtils.testSongFileEvents("012-BeatStartStopScrollBeat.txt")
+	}
 }
