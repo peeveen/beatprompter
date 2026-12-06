@@ -1,0 +1,13 @@
+{t:BeatStopOwnLineTest}
+{st:Test}{bpm:170}{bpl:1}
+
+{beatstart}
+One two three four
+One two three four
+
+{beatstop}
+Five six seven eight
+Five six seven eight
+
+{beatstart}
+Nine ten eleven twelve

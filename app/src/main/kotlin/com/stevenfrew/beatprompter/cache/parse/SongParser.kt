@@ -191,6 +191,7 @@ class SongParser(
 	private var defaultMidiOutputChannel: Byte
 	private var isInChorusSection = false
 	private var pendingAudioTag: AudioTag? = null
+	private var pendingBeatStartTag: BeatStartTag? = null
 	private var audioTagIndex: Int = 0
 	private var chordMap: ChordMap? = songLoadInfo.songInfo.firstChord?.let {
 		ChordMap(
@@ -408,6 +409,10 @@ class SongParser(
 				audioTagIndex++
 			) else pendingAudioTag
 
+		tagSequence.filterIsInstance<BeatStartTag>().firstOrNull()?.also {
+			pendingBeatStartTag = it
+		}
+
 		if (isLineContent || isPause) {
 			// We definitely have a line!
 			// So now is when we want to create the count-in (if any)
@@ -425,10 +430,12 @@ class SongParser(
 			// the song can be set to, then advanced from. The "current event" is not processed when we
 			// "press play" to start the song (it is expected that it ALREADY has been processed).
 			// StartEvents function as simply dummy starting-point "current" events.
-			val beatStartTag = tagSequence.filterIsInstance<BeatStartTag>().firstOrNull()
-			if (beatStartTag != null) {
+			pendingBeatStartTag?.also {
 				events.add(StartEvent(songTime))
 				currentBeat = 0
+				rolloverBeats.clear()
+				beatsToAdjust = 0
+				pendingBeatStartTag = null
 			}
 
 			pendingAudioTag?.also {
