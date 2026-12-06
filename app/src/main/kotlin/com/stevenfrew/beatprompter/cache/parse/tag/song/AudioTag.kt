@@ -26,6 +26,9 @@ class AudioTag internal constructor(
 	val normalizedFilename: String
 	val volume: Int
 
+	val isNone: Boolean
+		get() = isNoneFilename(normalizedFilename)
+
 	init {
 		val bits = value.splitAndTrim(":")
 		val defaultTrackVolume = BeatPrompter.preferences.defaultTrackVolume
@@ -39,6 +42,9 @@ class AudioTag internal constructor(
 	}
 
 	companion object {
+		fun isNoneFilename(filename: String): Boolean =
+			filename.equals("none", ignoreCase = true)
+
 		fun parseVolume(value: String, defaultTrackVolume: Int): Int =
 			try {
 				val absolute = value.startsWith('=')

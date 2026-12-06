@@ -237,7 +237,7 @@ class SongParser(
 		val selectedVariation = songLoadInfo.variation
 		val audioFilenamesForThisVariation =
 			songLoadInfo.songInfo.audioFiles[selectedVariation] ?: listOf()
-		flatAudioFiles = audioFilenamesForThisVariation.mapNotNull {
+		flatAudioFiles = audioFilenamesForThisVariation.filter { !AudioTag.isNoneFilename(it) }.mapNotNull {
 			supportFileResolver.getMappedAudioFiles(it).firstOrNull()
 		}
 		val lengthOfBackingTrack = flatAudioFiles.firstOrNull()?.duration ?: 0L
@@ -432,38 +432,40 @@ class SongParser(
 			}
 
 			pendingAudioTag?.also {
-				// Make sure file exists.
-				val mappedTracks =
-					supportFileResolver.getMappedAudioFiles(it.normalizedFilename)
-				if (mappedTracks.isEmpty())
-					addError(ContentParsingError(it, R.string.cannotFindAudioFile, it.normalizedFilename))
-				else if (mappedTracks.size > 1)
-					addError(
-						ContentParsingError(
-							it,
-							R.string.multipleFilenameMatches,
-							it.normalizedFilename
-						)
-					)
-				else {
-					val audioFile = mappedTracks.first()
-					if (!audioFile.file.exists())
+				if (!it.isNone) {
+					// Make sure file exists.
+					val mappedTracks =
+						supportFileResolver.getMappedAudioFiles(it.normalizedFilename)
+					if (mappedTracks.isEmpty())
+						addError(ContentParsingError(it, R.string.cannotFindAudioFile, it.normalizedFilename))
+					else if (mappedTracks.size > 1)
 						addError(
 							ContentParsingError(
 								it,
-								R.string.cannotFindAudioFile,
+								R.string.multipleFilenameMatches,
 								it.normalizedFilename
 							)
 						)
-					else
-						events.add(
-							AudioEvent(
-								songTime,
-								audioFile,
-								it.volume,
-								!stopAddingStartupItems
+					else {
+						val audioFile = mappedTracks.first()
+						if (!audioFile.file.exists())
+							addError(
+								ContentParsingError(
+									it,
+									R.string.cannotFindAudioFile,
+									it.normalizedFilename
+								)
 							)
-						)
+						else
+							events.add(
+								AudioEvent(
+									songTime,
+									audioFile,
+									it.volume,
+									!stopAddingStartupItems
+								)
+							)
+					}
 				}
 			}
 			// Clear the pending tag.
