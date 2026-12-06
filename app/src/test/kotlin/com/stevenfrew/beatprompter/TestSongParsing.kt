@@ -16,7 +16,7 @@ class TestSongParsing {
 	fun testNoLines() {
 		val songFile = TestUtils.getTestFile("songs", "001-NoLines.txt")
 		val exception = assertThrows<InvalidBeatPrompterFileException> { TestUtils.parseSong(songFile) }
-		assertEquals("2131886491", exception.message)
+		assertEquals(R.string.no_lines_in_song_file.toString(), exception.message)
 	}
 
 	@Test
@@ -58,7 +58,7 @@ class TestSongParsing {
 	fun testNoTitle() {
 		val songFile = TestUtils.getTestFile("songs", "009-NoTitle.txt")
 		val exception = assertThrows<InvalidBeatPrompterFileException> { TestUtils.parseSong(songFile) }
-		assertEquals("2131886487 009-NoTitle.txt", exception.message)
+		assertEquals("${R.string.noTitleFound} 009-NoTitle.txt", exception.message)
 	}
 
 	@Test
@@ -73,5 +73,21 @@ class TestSongParsing {
 		TestUtils.testSongFileEvents("011-TimeTrack.txt", ScrollingMode.Smooth) {
 			assertTrue(it.isSmoothScrollable)
 		}
+	}
+
+	@Test
+	fun testBeatStartStopScrollBeat() {
+		TestUtils.testSongFileEvents("012-BeatStartStopScrollBeat.txt")
+	}
+
+	@Test
+	fun testAudioNone() {
+		val songFile = TestUtils.getTestFile("songs", "013-AudioNone.txt")
+		val (songVar2, errors) = TestUtils.parseSong(songFile, ScrollingMode.Beat, variation = "Var2")
+		assertTrue(errors.isEmpty())
+		assertEquals(listOf("mock_audio.mp3"), songVar2.songInfo.audioFiles["Var1"])
+		assertEquals(listOf("none"), songVar2.songInfo.audioFiles["Var2"])
+		assertEquals(listOf("mock_audio.mp3"), songVar2.songInfo.audioFiles["Var3"])
+		assertTrue(songVar2.audioEvents.isEmpty())
 	}
 }
