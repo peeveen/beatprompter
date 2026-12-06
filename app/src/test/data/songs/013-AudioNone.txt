@@ -1,0 +1,6 @@
+{t:AudioNoneTest}
+{st:Test}{bpm:170}{bpl:1}
+{variations:Var1,Var2,Var3}
+{audio:mock_audio.mp3}{audio:none}{audio:mock_audio.mp3}
+
+Line one

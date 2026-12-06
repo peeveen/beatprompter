@@ -5,16 +5,18 @@ plugins {
 
 android {
 	compileSdk 36
-
+	buildFeatures {
+		buildConfig = true
+	}
 	defaultConfig {
 		applicationId "com.stevenfrew.beatprompter"
-		minSdkVersion 23
+		minSdkVersion 26
 		// Enabling multidex support.
 		multiDexEnabled true
 		targetSdkVersion 36
 		resourceConfigurations += ['en', 'fr', 'pt', 'de', 'es', 'it']
-		versionCode 610
-		versionName "1.84"
+		versionCode 613
+		versionName "1.85"
 	}
 	signingConfigs {
 		debug {

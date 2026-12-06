@@ -5,6 +5,7 @@ import android.app.Dialog
 import android.content.Context
 import android.content.DialogInterface
 import android.os.Handler
+import android.os.Looper
 import android.os.Message
 import android.text.TextUtils
 import android.view.Window
@@ -39,12 +40,12 @@ internal class ChooseFolderDialog(
 	private var parentFolder: FolderInfo? = null
 	private val handler: FolderContentsFetchHandler
 	private var folderFetcher: FolderFetcherTask? = null
-	private val folderSelectionSource = PublishSubject.create<FolderInfo?>()
+	private val folderSelectionSource = PublishSubject.create<FolderInfo>()
 	private val displayItems = ArrayList<ItemInfo>()
 	private var shouldCancel: Boolean = false
 
 	internal class FolderContentsFetchHandler(private var chooseFolderDialog: ChooseFolderDialog) :
-		Handler() {
+		Handler(Looper.getMainLooper()) {
 		override fun handleMessage(msg: Message) {
 			@Suppress("UNCHECKED_CAST")
 			when (msg.what) {

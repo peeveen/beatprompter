@@ -8,11 +8,13 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.Bundle
 import android.os.Handler
+import android.os.Looper
 import android.os.Message
 import android.os.ParcelUuid
 import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.IntentCompat
 import com.stevenfrew.beatprompter.BeatPrompter
 import com.stevenfrew.beatprompter.Logger
 import com.stevenfrew.beatprompter.R
@@ -25,6 +27,8 @@ import com.stevenfrew.beatprompter.comm.midi.ClockSignalGeneratorTask
 import com.stevenfrew.beatprompter.comm.midi.Midi
 import com.stevenfrew.beatprompter.events.EventRouter
 import com.stevenfrew.beatprompter.events.Events
+import com.stevenfrew.beatprompter.midi.AppEventMidiCommandNames
+import com.stevenfrew.beatprompter.midi.SendInitialMidiMessagesEvent
 import com.stevenfrew.beatprompter.song.ScrollingMode
 import com.stevenfrew.beatprompter.song.load.SongChoiceInfo
 import com.stevenfrew.beatprompter.song.load.SongInterruptResult
@@ -74,7 +78,7 @@ class SongDisplayActivity
 			return
 		}
 		val song = loadedSong.song
-		val loadID: ParcelUuid = intent.extras?.get("loadID") as ParcelUuid
+		val loadID = IntentCompat.getParcelableExtra(intent, "loadID", ParcelUuid::class.java)
 		// For a song to load successfully, all three IDs must match:
 		// 1) The ID passed in the startActivityForResult parcelable
 		// 2) The ID of the current loadedSong in SongLoadJob
@@ -84,9 +88,9 @@ class SongDisplayActivity
 		// happen in the split second between this SongDisplay activity being launched, and
 		// us reaching this code here. If we don't finish() in the event of a mismatch, we
 		// can end up with multiple SongDisplay activities running.
-		if (song.loadId != loadID.uuid) {
+		if (song.loadId != loadID?.uuid) {
 			Logger.logLoader("*** Load ID Mismatch ***")
-			Logger.logLoader({ "Parcelable Load ID = ${loadID.uuid}" })
+			Logger.logLoader({ "Parcelable Load ID = ${loadID?.uuid}" })
 			Logger.logLoader({ "SongLoadJob ID = ${song.loadId}" })
 			finish()
 			System.gc()
@@ -123,7 +127,9 @@ class SongDisplayActivity
 			ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
 		requestedOrientation = this.orientation
 
-		Midi.putMessages(song.initialMidiMessages)
+		Midi.executeMidiCommand(AppEventMidiCommandNames.BeatPrompterTitleScreen.toString())
+		if (BeatPrompter.preferences.sendInitialMidiMessagesEvent === SendInitialMidiMessagesEvent.AtTitleScreen)
+			Midi.putMessages(song.initialMidiMessages)
 
 		window.setFlags(
 			WindowManager.LayoutParams.FLAG_FULLSCREEN,
@@ -197,7 +203,11 @@ class SongDisplayActivity
 		requestedOrientation = orientation
 		requestedOrientation = orientation
 		if (sensorManager != null && proximitySensor != null)
-			sensorManager!!.registerListener(this, proximitySensor, SensorManager.SENSOR_DELAY_FASTEST)
+			sensorManager!!.registerListener(
+				this,
+				proximitySensor,
+				SensorManager.SENSOR_DELAY_FASTEST
+			)
 	}
 
 	override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {
@@ -274,7 +284,7 @@ class SongDisplayActivity
 	class SongDisplayEventHandler internal constructor(
 		private val activity: SongDisplayActivity,
 		private val songView: SongView?
-	) : Handler() {
+	) : Handler(Looper.getMainLooper()) {
 		override fun handleMessage(msg: Message) {
 			if (songDisplayActive)
 				when (msg.what) {
@@ -304,10 +314,16 @@ class SongDisplayActivity
 					Events.MIDI_SET_SONG_POSITION -> songView?.setSongBeatPosition(msg.arg1, true)
 						?: Logger.log("MIDI song position pointer received by SongDisplay before view was created.")
 
-					Events.MIDI_START_SONG -> songView?.startSong(midiInitiated = true, fromStart = true)
+					Events.MIDI_START_SONG -> songView?.startSong(
+						midiInitiated = true,
+						fromStart = true
+					)
 						?: Logger.log("MIDI start signal received by SongDisplay before view was created.")
 
-					Events.MIDI_CONTINUE_SONG -> songView?.startSong(midiInitiated = true, fromStart = false)
+					Events.MIDI_CONTINUE_SONG -> songView?.startSong(
+						midiInitiated = true,
+						fromStart = false
+					)
 						?: Logger.log("MIDI continue signal received by SongDisplay before view was created.")
 
 					Events.MIDI_STOP_SONG -> songView?.stopSong(true)

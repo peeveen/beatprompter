@@ -1,0 +1,15 @@
+{t:BeatStartBeatstopScrollbeatTest}
+{st:Test}{bpm:170}{bpl:1}{scrollbeat:3}
+
+Bkag
+
+{beatstart}One two three four
+One two three four
+One two three four
+
+,,,{beatstop}Blah blah Blah
+,Blah blah Blah
+
+{beatstart}One two three four
+One two three four
+One two three four

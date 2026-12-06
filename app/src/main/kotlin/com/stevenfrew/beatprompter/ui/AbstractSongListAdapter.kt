@@ -10,6 +10,7 @@ import android.widget.ImageView
 import android.widget.TextView
 import com.stevenfrew.beatprompter.BeatPrompter
 import com.stevenfrew.beatprompter.R
+import com.stevenfrew.beatprompter.cache.parse.tag.song.AudioTag
 import com.stevenfrew.beatprompter.song.SongInfoProvider
 
 abstract class AbstractSongListAdapter<T : SongInfoProvider>(
@@ -56,6 +57,7 @@ abstract class AbstractSongListAdapter<T : SongInfoProvider>(
 			} == true
 			notesIcon.visibility =
 				if (song.audioFiles.values.flatten()
+						.filter { !AudioTag.isNoneFilename(it) }
 						.isEmpty() || !showMusicIcon
 				) View.GONE else View.VISIBLE
 			docIcon.visibility =
