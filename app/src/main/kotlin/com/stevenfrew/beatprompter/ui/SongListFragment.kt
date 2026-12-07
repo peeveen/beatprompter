@@ -261,11 +261,11 @@ class SongListFragment
 			Playlist(filter.songs.filter {
 				val songInfo = it.first
 				val tagMatched =
-					if (tagFiltersSelected) selectedTagFilters.any { filter -> filter.songs.contains(it) } else true
+					!tagFiltersSelected || selectedTagFilters.any { filter -> filter.songs.contains(it) }
 				val variationMatched =
-					if (variationFiltersSelected) selectedVariationFilters.any { filter ->
+					!variationFiltersSelected || selectedVariationFilters.any { filter ->
 						filter.songs.contains(it)
-					} else true
+					}
 				if (tagFiltersSelected || variationFiltersSelected)
 					tagMatched && variationMatched
 				else if (isAllSongsFilter && songInfo is SongFile)
@@ -439,9 +439,17 @@ class SongListFragment
 
 		val nextSongName =
 			if (selectedNode.nextSong != null && shouldPlayNextSong()) selectedNode.nextSong.songInfo.title else ""
+		// If a variation filter is selected, the default variation should change to match one of the selected
+		// filters.
+		val defaultVariation =
+			if (!selectedVariationFilters.any() || selectedVariationFilters.any { f -> f.name == selectedNode.songInfo.defaultVariation })
+				selectedNode.songInfo.defaultVariation
+			else
+				selectedNode.songInfo.variations.firstOrNull { v -> selectedVariationFilters.any { f -> f.name == v } }
+					?: selectedNode.songInfo.defaultVariation
 		val songLoadInfo = SongLoadInfo(
 			selectedNode.songInfo,
-			if (selectedNode.variation.isNullOrBlank()) selectedNode.songInfo.defaultVariation else selectedNode.variation,
+			if (selectedNode.variation.isNullOrBlank()) defaultVariation else selectedNode.variation,
 			scrollMode,
 			nativeSettings,
 			sourceSettings,
@@ -487,13 +495,10 @@ class SongListFragment
 		val isUgSearchNode = selectedSongInfo is UltimateGuitarSearchStatusNode
 
 		val addAllowed = !isUgSearchNode &&
-			if (tempSetListFilter != null)
-				if (selectedFilter !== tempSetListFilter)
-					!tempSetListFilter.containsSong(selectedSongInfo)
-				else
-					false
+			(tempSetListFilter == null || if (selectedFilter !== tempSetListFilter)
+				!tempSetListFilter.containsSong(selectedSongInfo)
 			else
-				true
+				false)
 		val includeRefreshSet = selectedSet != null && selectedFilter !== tempSetListFilter
 		val includeClearSet = selectedFilter === tempSetListFilter
 
