@@ -31,6 +31,13 @@ class CachedCloudCollection {
 		get() =
 			items.values.filterIsInstance<SetListFile>()
 
+	val fragmentFiles: List<FragmentFile>
+		get() =
+			items.values.filterIsInstance<FragmentFile>()
+
+	fun getFragment(name: String): FragmentFile? =
+		fragmentFiles.firstOrNull { it.normalizedFragmentName == name.normalize() }
+
 	val midiAliasFiles: List<MidiAliasFile>
 		get() =
 			items.values.filterIsInstance<MidiAliasFile>()

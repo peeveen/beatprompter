@@ -25,6 +25,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfHighlightTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfVariationExclusionTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfVariationInclusionTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.FilterOnlyTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.FragmentTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.IconTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.ImageTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.KeyTag
@@ -56,6 +57,7 @@ import org.w3c.dom.Element
 	MidiProgramChangeTriggerTag::class,
 	TitleTag::class,
 	SymbolicTitleTag::class,
+	FragmentTag::class,
 	ArtistTag::class,
 	KeyTag::class,
 	RatingTag::class,

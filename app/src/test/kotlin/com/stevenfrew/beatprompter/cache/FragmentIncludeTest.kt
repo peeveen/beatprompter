@@ -1,0 +1,157 @@
+package com.stevenfrew.beatprompter.cache
+
+import com.stevenfrew.beatprompter.TestUtils
+import com.stevenfrew.beatprompter.cache.parse.FragmentFileParser
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+class FragmentIncludeTest {
+	init {
+		TestUtils.toString()
+	}
+
+	@Test
+	fun testFragmentFileParsing() {
+		val tempFile = java.io.File.createTempFile("test_fragment", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{fragment: chorus}
+				[C]Line 1
+				[G]Line 2
+				""".trimIndent()
+			)
+		}
+		val cachedFile = CachedFile(tempFile, "frag1", tempFile.name, java.util.Date(), "hash", emptyList())
+		val fragmentFile = FragmentFileParser(cachedFile).parse()
+		assertEquals("chorus", fragmentFile.fragmentName)
+		assertEquals("[C]Line 1\n[G]Line 2", fragmentFile.getRawContent())
+	}
+
+	@Test
+	fun testFragmentExpansion() {
+		val fragFile = java.io.File.createTempFile("test_frag_chorus", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{fragment: chorus}
+				[C]Chorus Line 1
+				[G]Chorus Line 2
+				""".trimIndent()
+			)
+		}
+		val fragCachedFile = CachedFile(fragFile, "frag_chorus_id", fragFile.name, java.util.Date(), "hash", emptyList())
+		val fragmentFile = FragmentFileParser(fragCachedFile).parse()
+
+		val collection = CachedCloudCollection().apply {
+			add(fragmentFile)
+		}
+		Cache.cachedCloudItems = collection
+
+		val songTempFile = java.io.File.createTempFile("test_song_inc", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{title: Include Test}
+				Verse 1
+				{  include :  chorus }
+				Verse 2
+				""".trimIndent()
+			)
+		}
+
+		val songParseResult = TestUtils.parseSong(songTempFile)
+		val song = songParseResult.first
+		val errors = songParseResult.second
+
+		assertTrue(errors.isEmpty())
+		val songContent = song.songInfo.songContentProvider.getContent()
+		assertTrue(songContent.contains("[C]Chorus Line 1"))
+		assertTrue(songContent.contains("[G]Chorus Line 2"))
+	}
+
+	@Test
+	fun testCircularIncludeError() {
+		val fragAFile = java.io.File.createTempFile("test_frag_a", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{fragment: fragA}
+				{include: fragB}
+				""".trimIndent()
+			)
+		}
+		val fragBFile = java.io.File.createTempFile("test_frag_b", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{fragment: fragB}
+				{include: fragA}
+				""".trimIndent()
+			)
+		}
+
+		val fragACached = FragmentFileParser(CachedFile(fragAFile, "fragA_id", fragAFile.name, java.util.Date(), "hash", emptyList())).parse()
+		val fragBCached = FragmentFileParser(CachedFile(fragBFile, "fragB_id", fragBFile.name, java.util.Date(), "hash", emptyList())).parse()
+
+		val collection = CachedCloudCollection().apply {
+			add(fragACached)
+			add(fragBCached)
+		}
+		Cache.cachedCloudItems = collection
+
+		val songFile = java.io.File.createTempFile("test_song_cycle", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{title: Cycle Test}
+				{include: fragA}
+				Verse 1
+				""".trimIndent()
+			)
+		}
+
+		val parseResult = TestUtils.parseSong(songFile)
+		val errors = parseResult.second
+		assertTrue(errors.isNotEmpty())
+	}
+
+	@Test
+	fun testMissingFragmentError() {
+		Cache.cachedCloudItems = CachedCloudCollection()
+
+		val songFile = java.io.File.createTempFile("test_song_missing_frag", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{title: Missing Frag Test}
+				{include: non_existent_fragment}
+				Verse 1
+				""".trimIndent()
+			)
+		}
+
+		val parseResult = TestUtils.parseSong(songFile)
+		val errors = parseResult.second
+		assertTrue(errors.isNotEmpty())
+	}
+
+	@Test
+	fun testFragmentTagInSongError() {
+		val songFile = java.io.File.createTempFile("test_song_frag_tag", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{title: Invalid Fragment Tag Test}
+				{fragment: invalid_in_song}
+				Verse 1
+				""".trimIndent()
+			)
+		}
+
+		val parseResult = TestUtils.parseSong(songFile)
+		val errors = parseResult.second
+		assertTrue(errors.isNotEmpty())
+	}
+}

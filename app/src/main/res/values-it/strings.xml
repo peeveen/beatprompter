@@ -485,4 +485,8 @@ testi e accordi [Em]nel tempo con una battuta.\n
     <string name="at_title_screen">Nella schermata del titolo</string>
     <string name="after_title_screen">Dopo la schermata del titolo</string>
     <string name="placeholder_not_yet_available">Il segnaposto {%1$s} è stato utilizzato prima di definire il tag.</string>
+    <string name="fragment_not_found_error">Il frammento incluso \'%1$s\' non è stato trovato.</string>
+    <string name="circular_include_error">Inclusione circolare rilevata per il frammento \'%1$s\'.</string>
+    <string name="fragment_tag_not_allowed_in_song">Il tag {fragment} può essere utilizzato solo all\'inizio di un file frammento.</string>
+    <string name="variation_name_cannot_end_with_question_mark">I nomi delle varianti definiti nel tag {variations} non possono terminare con \'?\'.</string>
 </resources>

@@ -25,6 +25,7 @@ class AudioTag internal constructor(
 	val filename: String
 	val normalizedFilename: String
 	val volume: Int
+	val isOptional: Boolean
 
 	val isNone: Boolean
 		get() = isNoneFilename(normalizedFilename)
@@ -32,7 +33,9 @@ class AudioTag internal constructor(
 	init {
 		val bits = value.splitAndTrim(":")
 		val defaultTrackVolume = BeatPrompter.preferences.defaultTrackVolume
-		filename = File(bits[0]).name
+		val rawFilename = File(bits[0]).name
+		isOptional = rawFilename.endsWith("?")
+		filename = if (isOptional) rawFilename.dropLast(1) else rawFilename
 		normalizedFilename = filename.normalize()
 		volume =
 			if (bits.size > 1)

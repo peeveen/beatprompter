@@ -1,5 +1,7 @@
 package com.stevenfrew.beatprompter.cache.parse.tag.song
 
+import com.stevenfrew.beatprompter.R
+import com.stevenfrew.beatprompter.cache.parse.tag.MalformedTagException
 import com.stevenfrew.beatprompter.cache.parse.tag.OncePerFile
 import com.stevenfrew.beatprompter.cache.parse.tag.Tag
 import com.stevenfrew.beatprompter.cache.parse.tag.TagName
@@ -19,5 +21,9 @@ class VariationsTag internal constructor(
 	position: Int,
 	value: String
 ) : Tag(name, lineNumber, position) {
-	val variations: List<String> = value.splitAndTrim(",").filter { it.isNotBlank() }
+	val variations: List<String> = value.splitAndTrim(",").filter { it.isNotBlank() }.onEach {
+		if (it.endsWith("?")) {
+			throw MalformedTagException(R.string.variation_name_cannot_end_with_question_mark)
+		}
+	}
 }

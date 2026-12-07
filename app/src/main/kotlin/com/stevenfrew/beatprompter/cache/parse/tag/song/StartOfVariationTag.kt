@@ -13,5 +13,16 @@ abstract class StartOfVariationTag internal constructor(
 	lineNumber,
 	position,
 ) {
-	val variations: List<String> = value.splitAndTrim(",").filter { it.isNotBlank() }
+	data class VariationEntry(val name: String, val isOptional: Boolean)
+
+	val variationEntries: List<VariationEntry> = value.splitAndTrim(",")
+		.filter { it.isNotBlank() }
+		.map {
+			if (it.endsWith("?"))
+				VariationEntry(it.dropLast(1), isOptional = true)
+			else
+				VariationEntry(it, isOptional = false)
+		}
+
+	val variations: List<String> get() = variationEntries.map { it.name }
 }

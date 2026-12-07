@@ -1,6 +1,10 @@
 package com.stevenfrew.beatprompter.cache
 
 import com.stevenfrew.beatprompter.cache.parse.AudioFileParser
+import com.stevenfrew.beatprompter.cache.parse.CircularIncludeException
+import com.stevenfrew.beatprompter.cache.parse.FragmentFileParser
+import com.stevenfrew.beatprompter.cache.parse.FragmentNotFoundException
+import com.stevenfrew.beatprompter.cache.parse.IncludeException
 import com.stevenfrew.beatprompter.cache.parse.ImageFileParser
 import com.stevenfrew.beatprompter.cache.parse.InvalidBeatPrompterFileException
 import com.stevenfrew.beatprompter.cache.parse.MidiAliasFileParser
@@ -8,6 +12,7 @@ import com.stevenfrew.beatprompter.cache.parse.SetListFileParser
 import com.stevenfrew.beatprompter.cache.parse.SongInfoParser
 import com.stevenfrew.beatprompter.cache.parse.TextContentProvider
 import com.stevenfrew.beatprompter.storage.SuccessfulDownloadResult
+import com.stevenfrew.beatprompter.util.normalize
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 import java.io.File
@@ -61,6 +66,7 @@ open class CachedFile : CachedItem, TextContentProvider {
 		private const val CACHED_FILE_PATH_ATTRIBUTE_NAME = "path"
 		private const val CACHED_FILE_LAST_MODIFIED_ATTRIBUTE_NAME = "lastModified"
 		private const val CONTENT_HASH_ATTRIBUTE_NAME = "contentHash"
+		val INCLUDE_TAG_REGEX = Regex("""\{\s*include\s*:\s*([^}]+)\}""", RegexOption.IGNORE_CASE)
 
 		fun createCachedCloudFile(result: SuccessfulDownloadResult): CachedFile =
 			try {
@@ -70,21 +76,64 @@ open class CachedFile : CachedItem, TextContentProvider {
 					ImageFileParser(result.cachedCloudFile).parse()
 				} catch (_: InvalidBeatPrompterFileException) {
 					try {
-						MidiAliasFileParser(result.cachedCloudFile).parse()
+						FragmentFileParser(result.cachedCloudFile).parse()
 					} catch (_: InvalidBeatPrompterFileException) {
 						try {
-							SongInfoParser(result.cachedCloudFile).parse()
+							MidiAliasFileParser(result.cachedCloudFile).parse()
 						} catch (_: InvalidBeatPrompterFileException) {
 							try {
-								SetListFileParser(result.cachedCloudFile).parse()
+								SongInfoParser(result.cachedCloudFile).parse()
 							} catch (_: InvalidBeatPrompterFileException) {
-								IrrelevantFile(result.cachedCloudFile)
+								try {
+									SetListFileParser(result.cachedCloudFile).parse()
+								} catch (_: InvalidBeatPrompterFileException) {
+									IrrelevantFile(result.cachedCloudFile)
+								}
 							}
 						}
 					}
 				}
 			}
+
+		fun expandIncludes(
+			text: String,
+			includeStack: Set<String>,
+			includeErrors: MutableList<IncludeException>
+		): String {
+			var result = text
+			INCLUDE_TAG_REGEX.findAll(text).forEach { match ->
+				val fullTag = match.value
+				val fragmentName = match.groupValues[1].trim()
+				val normalized = fragmentName.normalize()
+
+				if (includeStack.contains(normalized)) {
+					includeErrors.add(CircularIncludeException(fragmentName))
+					result = result.replace(fullTag, "")
+				} else {
+					val fragmentFile = Cache.getFragment(fragmentName)
+					if (fragmentFile == null) {
+						includeErrors.add(FragmentNotFoundException(fragmentName))
+						result = result.replace(fullTag, "")
+					} else {
+						val fragmentContent = expandIncludes(
+							fragmentFile.getRawContent(),
+							includeStack + normalized,
+							includeErrors
+						)
+						result = result.replace(fullTag, fragmentContent)
+					}
+				}
+			}
+			return result
+		}
 	}
 
-	override fun getContent(): String = if (file.exists()) file.readText() else ""
+	val includeErrors = mutableListOf<IncludeException>()
+
+	override fun getContent(): String {
+		includeErrors.clear()
+		if (!file.exists()) return ""
+		val rawText = file.readText()
+		return expandIncludes(rawText, emptySet(), includeErrors)
+	}
 }

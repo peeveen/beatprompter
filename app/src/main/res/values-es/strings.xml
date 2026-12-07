@@ -485,4 +485,8 @@ letras y acordes [Em]en el tiempo con el ritmo.\n
     <string name="at_title_screen">En la pantalla de título</string>
     <string name="after_title_screen">Después de la pantalla de título</string>
     <string name="placeholder_not_yet_available">El marcador de posición {%1$s} se usó antes de definir la etiqueta.</string>
+    <string name="fragment_not_found_error">No se encontró el fragmento incluido \'%1$s\'.</string>
+    <string name="circular_include_error">Inclusión circular detectada para el fragmento \'%1$s\'.</string>
+    <string name="fragment_tag_not_allowed_in_song">La etiqueta {fragment} solo se puede utilizar al principio de un archivo de fragmentos.</string>
+    <string name="variation_name_cannot_end_with_question_mark">Los nombres de variación definidos en la etiqueta {variations} no pueden terminar con \'?\'.</string>
 </resources>

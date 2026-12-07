@@ -485,4 +485,8 @@ Em]zeigt den Beat Progression.\n
     <string name="at_title_screen">Auf dem Titelbildschirm</string>
     <string name="after_title_screen">Nach dem Titelbildschirm</string>
     <string name="placeholder_not_yet_available">Platzhalter {%1$s} wurde verwendet, bevor das Tag definiert wurde.</string>
+    <string name="fragment_not_found_error">Das enthaltene Fragment \'%1$s\' wurde nicht gefunden.</string>
+    <string name="circular_include_error">Zirkuläre Einbindung für Fragment \'%1$s\' erkannt.</string>
+    <string name="fragment_tag_not_allowed_in_song">Das {fragment}-Tag kann nur am Anfang einer Fragmentdatei verwendet werden.</string>
+    <string name="variation_name_cannot_end_with_question_mark">Im {variations}-Tag definierte Variationsnamen dürfen nicht mit \'?\' enden.</string>
 </resources>

@@ -1,6 +1,7 @@
 package com.stevenfrew.beatprompter.cache.parse
 
 import com.stevenfrew.beatprompter.R
+import com.stevenfrew.beatprompter.cache.CachedFile
 import com.stevenfrew.beatprompter.cache.parse.tag.EndedBy
 import com.stevenfrew.beatprompter.cache.parse.tag.LineExclusive
 import com.stevenfrew.beatprompter.cache.parse.tag.MalformedTagException
@@ -36,6 +37,14 @@ abstract class TextContentParser<TFileResult>(
 		val fileTags = mutableSetOf<KClass<out Tag>>()
 		val livePairings = mutableSetOf<Pair<KClass<out Tag>, KClass<out Tag>>>()
 		val content: String = contentProvider.getContent()
+		if (contentProvider is CachedFile) {
+			contentProvider.includeErrors.forEach { e ->
+				when (e) {
+					is CircularIncludeException -> addError(ContentParsingError(1, R.string.circular_include_error, e.fragmentName))
+					is FragmentNotFoundException -> addError(ContentParsingError(1, R.string.fragment_not_found_error, e.fragmentName))
+				}
+			}
+		}
 		content.split('\r', '\n').forEach { strLine ->
 			++lineNumber
 			val txt = strLine.trim().removeControlCharacters()

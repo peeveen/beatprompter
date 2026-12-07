@@ -170,6 +170,131 @@ class TestSongParsing {
 	}
 
 	@Test
+	fun testOptionalAudioTagParsing() {
+		val tag = com.stevenfrew.beatprompter.cache.parse.tag.song.AudioTag("audio", 1, 0, "my_track.mp3?")
+		assertTrue(tag.isOptional)
+		assertEquals("my_track.mp3", tag.filename)
+
+		val reqTag = com.stevenfrew.beatprompter.cache.parse.tag.song.AudioTag("audio", 1, 0, "my_track.mp3")
+		kotlin.test.assertFalse(reqTag.isOptional)
+		assertEquals("my_track.mp3", reqTag.filename)
+
+		val emptyResolver = object : com.stevenfrew.beatprompter.cache.parse.SupportFileResolver {
+			override fun getMappedAudioFiles(filename: String) = emptyList<com.stevenfrew.beatprompter.cache.AudioFile>()
+			override fun getMappedImageFiles(filename: String) = emptyList<com.stevenfrew.beatprompter.cache.ImageFile>()
+		}
+
+		val songFile = java.io.File.createTempFile("test_opt_audio", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{title: Optional Audio Test}
+				{variations: Default}
+				{audio: missing_track.mp3?}
+				Verse 1
+				""".trimIndent()
+			)
+		}
+
+		val cachedFile = com.stevenfrew.beatprompter.cache.CachedFile(
+			songFile, "id", songFile.name, java.util.Date(), "hash", emptyList()
+		)
+		val songInfo = com.stevenfrew.beatprompter.cache.parse.SongInfoParser(cachedFile).parse()
+		val loadInfo = com.stevenfrew.beatprompter.song.load.SongLoadInfo(
+			songInfo, "Default", com.stevenfrew.beatprompter.song.ScrollingMode.Beat,
+			com.stevenfrew.beatprompter.graphics.DisplaySettings(1, 8.0f, 80.0f, com.stevenfrew.beatprompter.graphics.Rect(0, 0, 1000, 1000)),
+			com.stevenfrew.beatprompter.graphics.DisplaySettings(1, 8.0f, 80.0f, com.stevenfrew.beatprompter.graphics.Rect(0, 0, 1000, 1000))
+		)
+		val parserOpt = com.stevenfrew.beatprompter.cache.parse.SongParser(loadInfo, emptyResolver)
+		parserOpt.parse()
+		assertTrue(parserOpt.errors.isEmpty())
+
+		val reqSongFile = java.io.File.createTempFile("test_req_audio", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{title: Required Audio Test}
+				{variations: Default}
+				{audio: missing_track.mp3}
+				Verse 1
+				""".trimIndent()
+			)
+		}
+		val reqCachedFile = com.stevenfrew.beatprompter.cache.CachedFile(
+			reqSongFile, "id2", reqSongFile.name, java.util.Date(), "hash", emptyList()
+		)
+		val reqSongInfo = com.stevenfrew.beatprompter.cache.parse.SongInfoParser(reqCachedFile).parse()
+		val reqLoadInfo = com.stevenfrew.beatprompter.song.load.SongLoadInfo(
+			reqSongInfo, "Default", com.stevenfrew.beatprompter.song.ScrollingMode.Beat,
+			com.stevenfrew.beatprompter.graphics.DisplaySettings(1, 8.0f, 80.0f, com.stevenfrew.beatprompter.graphics.Rect(0, 0, 1000, 1000)),
+			com.stevenfrew.beatprompter.graphics.DisplaySettings(1, 8.0f, 80.0f, com.stevenfrew.beatprompter.graphics.Rect(0, 0, 1000, 1000))
+		)
+		val parserReq = com.stevenfrew.beatprompter.cache.parse.SongParser(reqLoadInfo, emptyResolver)
+		parserReq.parse()
+		assertTrue(parserReq.errors.isNotEmpty())
+	}
+
+	@Test
+	fun testOptionalVariationTags() {
+		val badVariationsFile = java.io.File.createTempFile("test_bad_variations", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{title: Bad Variations}
+				{variations: Normal, Acoustic?}
+				Verse 1
+				""".trimIndent()
+			)
+		}
+		val badVarResult = TestUtils.parseSong(badVariationsFile)
+		assertTrue(badVarResult.second.isNotEmpty())
+
+		val optionalVarStartFile = java.io.File.createTempFile("test_opt_varstart", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{title: Optional Varstart}
+				{varstart: NonExistent?}
+				Optional Section
+				{varend}
+				Normal Section
+				""".trimIndent()
+			)
+		}
+		val optStartResult = TestUtils.parseSong(optionalVarStartFile)
+		assertTrue(optStartResult.second.isEmpty())
+
+		val optionalVarXStartFile = java.io.File.createTempFile("test_opt_varxstart", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{title: Optional Varxstart}
+				{varxstart: NonExistent?}
+				Included Section
+				{varxend}
+				Normal Section
+				""".trimIndent()
+			)
+		}
+		val optXStartResult = TestUtils.parseSong(optionalVarXStartFile)
+		assertTrue(optXStartResult.second.isEmpty())
+
+		val reqVarStartFile = java.io.File.createTempFile("test_req_varstart", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{title: Required Varstart}
+				{varstart: NonExistent}
+				Some Section
+				{varend}
+				""".trimIndent()
+			)
+		}
+		val reqStartResult = TestUtils.parseSong(reqVarStartFile)
+		assertTrue(reqStartResult.second.isNotEmpty())
+	}
+
+	@Test
 	fun testTimeTrack() {
 		TestUtils.testSongFileEvents("011-TimeTrack.txt", ScrollingMode.Smooth) {
 			assertTrue(it.isSmoothScrollable)

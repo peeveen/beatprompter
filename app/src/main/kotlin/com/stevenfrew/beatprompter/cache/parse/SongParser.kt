@@ -31,6 +31,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfHighlightTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfVariationExclusionTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfVariationInclusionTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.FilterOnlyTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.FragmentTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.IconTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.ImageTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.KeyTag
@@ -127,7 +128,8 @@ import kotlin.math.roundToInt
 	ChordMapTag::class,
 	NoChordsTag::class,
 	ActivateMidiAliasesTag::class,
-	AudioLatencyTag::class
+	AudioLatencyTag::class,
+	FragmentTag::class
 )
 @IgnoreTags(
 	LegacyTag::class,
@@ -248,7 +250,7 @@ class SongParser(
 		flatAudioFiles =
 			audioFilenamesForThisVariation.filter { !AudioTag.isNoneFilename(it) }.mapNotNull {
 				supportFileResolver.getMappedAudioFiles(it).firstOrNull()
-			}
+			}.filter { it.file.exists() }
 		val lengthOfBackingTrack = flatAudioFiles.firstOrNull()?.duration ?: 0L
 		var songTime =
 			if (songLoadInfo.customTime > 0L)
@@ -457,9 +459,11 @@ class SongParser(
 					// Make sure file exists.
 					val mappedTracks =
 						supportFileResolver.getMappedAudioFiles(it.normalizedFilename)
-					if (mappedTracks.isEmpty())
-						addError(ContentParsingError(it, R.string.cannotFindAudioFile, it.normalizedFilename))
-					else if (mappedTracks.size > 1)
+					val fileExists = mappedTracks.isNotEmpty() && mappedTracks.first().file.exists()
+					if (!fileExists) {
+						if (!it.isOptional)
+							addError(ContentParsingError(it, R.string.cannotFindAudioFile, it.normalizedFilename))
+					} else if (mappedTracks.size > 1)
 						addError(
 							ContentParsingError(
 								it,
@@ -469,23 +473,14 @@ class SongParser(
 						)
 					else {
 						val audioFile = mappedTracks.first()
-						if (!audioFile.file.exists())
-							addError(
-								ContentParsingError(
-									it,
-									R.string.cannotFindAudioFile,
-									it.normalizedFilename
-								)
+						events.add(
+							AudioEvent(
+								songTime,
+								audioFile,
+								it.volume,
+								!stopAddingStartupItems
 							)
-						else
-							events.add(
-								AudioEvent(
-									songTime,
-									audioFile,
-									it.volume,
-									!stopAddingStartupItems
-								)
-							)
+						)
 					}
 				}
 			}

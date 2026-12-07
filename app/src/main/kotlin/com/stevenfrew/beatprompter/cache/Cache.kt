@@ -75,6 +75,8 @@ object Cache {
 	var defaultDownloads: MutableList<DownloadResult> = mutableListOf()
 	var cachedCloudItems = CachedCloudCollection()
 
+	fun getFragment(name: String): FragmentFile? = cachedCloudItems.getFragment(name)
+
 	private var beatPrompterDataFolder: File? = null
 	private var beatPrompterSongFilesFolder: File? = null
 

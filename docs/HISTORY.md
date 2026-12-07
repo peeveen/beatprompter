@@ -25,9 +25,17 @@ Versions prior to 1.70 are not listed.
 - POTENTIAL BREAKING CHANGE: Song files can now use `[[...]]` as placeholders. These will be
 	replaced when the song is loaded. Currently supported placeholder values are `title` and
 	`symtitle`. This allows you to define tags like `{audio:[[symtitle]].wav}`.
+- Introduced song fragment files and `{include:fragment_name}` tag.
 - Added new `{audiolatency:nnn}` tag, allowing you to override the default audio latency in the song
 	file. Probably most useful on a per-variation basis, for situations where certain variations
 	involve equipment that introduces more/less audio latency than others.
+- Variation names in `{varstart}`/`{varxstart}` tags can now end with `?` (e.g.
+	`{varstart:Acoustic?}`). If the named variation does not exist in the song, no error is generated
+	and the section is safely ignored or included. Variation names defined in `{variations}` tags
+	cannot end with `?`.
+- Audio filenames in `{audio}` tags can now end with `?` to mark them as optional (e.g.
+  `{audio:track.mp3?}`). If an optional audio file is missing, no error is generated and it is
+  treated as `{audio:none}`.
 
 ## 1.84
 

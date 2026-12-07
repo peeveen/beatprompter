@@ -16,6 +16,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.song.BeatsPerMinuteTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.ChordTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfVariationExclusionTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfVariationInclusionTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.FragmentTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.ImageTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.ScrollBeatModifierTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.ScrollBeatTag
@@ -73,6 +74,10 @@ abstract class SongContentParser<TResultType>(
 		// ... or by a tag (which overrides commas)
 		val tagSequence = line.tags.asSequence()
 
+		val fragmentTag = tagSequence.filterIsInstance<FragmentTag>().firstOrNull()
+		if (fragmentTag != null)
+			addError(ContentParsingError(fragmentTag, R.string.fragment_tag_not_allowed_in_song))
+
 		// We're going to check if we're in a variation exclusion section.
 		// This section MIGHT be defined as a one-line exclusion, with varxstart/varxstop on the same line.
 		// So before we check, we need to look for varxstart tags.
@@ -80,9 +85,15 @@ abstract class SongContentParser<TResultType>(
 			tagSequence.filterIsInstance<StartOfVariationExclusionTag>().firstOrNull()
 		val variationInclusionStartTag =
 			tagSequence.filterIsInstance<StartOfVariationInclusionTag>().firstOrNull()
-		val namedVariations =
-			variationInclusionStartTag?.variations ?: variationExclusionStartTag?.variations ?: listOf()
-		val unknownNamedVariations = namedVariations.subtract(variations.toSet())
+		val variationEntries =
+			variationInclusionStartTag?.variationEntries
+				?: variationExclusionStartTag?.variationEntries
+				?: emptyList()
+
+		val unknownNamedVariations = variationEntries.filter { entry ->
+			!entry.isOptional && !variations.contains(entry.name)
+		}.map { it.name }
+
 		if (unknownNamedVariations.any())
 			addError(
 				ContentParsingError(
@@ -91,10 +102,15 @@ abstract class SongContentParser<TResultType>(
 					unknownNamedVariations.joinToString(", ")
 				)
 			)
+
+		val effectiveTagVariations = variationEntries.mapNotNull { entry ->
+			if (variations.contains(entry.name)) entry.name else null
+		}.toSet()
+
 		if (variationExclusionStartTag != null)
-			variationExclusions.add(variationExclusionStartTag.variations)
+			variationExclusions.add(effectiveTagVariations.toList())
 		if (variationInclusionStartTag != null)
-			variationExclusions.add(variations.minus(variationInclusionStartTag.variations.toSet()))
+			variationExclusions.add(variations.minus(effectiveTagVariations))
 		// Are we in a variation exclusion section?
 		// Does it instruct us to exclude this line for the current variation?
 		val excludeLine = if (variation == null) false else
