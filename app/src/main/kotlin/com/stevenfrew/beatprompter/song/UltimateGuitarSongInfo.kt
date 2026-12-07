@@ -8,6 +8,7 @@ import com.stevenfrew.beatprompter.R
 import com.stevenfrew.beatprompter.cache.parse.ContentParsingError
 import com.stevenfrew.beatprompter.cache.parse.TextContentProvider
 import com.stevenfrew.beatprompter.midi.SongTrigger
+import com.stevenfrew.beatprompter.util.Utils
 import com.stevenfrew.beatprompter.util.Utils.sortableString
 import com.stevenfrew.beatprompter.util.normalize
 import java.util.Date
@@ -16,7 +17,7 @@ import kotlin.math.roundToInt
 class UltimateGuitarSongInfo(private val tabInfo: TabInfo) : SongInfoProvider, SongInfo {
 	override val songInfo = this
 	override val title = tabInfo.songName
-	override val symbolicTitle get() = title
+	override val symbolicTitle get() = Utils.makeDefaultSymbolicTitle(title)
 	override val artist = tabInfo.artistName
 	override val normalizedTitle = title.normalize()
 	override val normalizedArtist = artist.normalize()

@@ -122,7 +122,28 @@ class TestSongParsing {
 		assertTrue(errors.isEmpty())
 		assertEquals("My Main Title", song.songInfo.title)
 		assertEquals("My Sym Title", song.songInfo.symbolicTitle)
+	}
 
+	@Test
+	fun testDefaultSymbolicTitle() {
+		val tempFile = java.io.File.createTempFile("test_default_symtitle", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{title: Is You Is, Or Is You Ain't My Baby?}
+				Line 1: [[symtitle]]
+				""".trimIndent()
+			)
+		}
+		val parseResult = TestUtils.parseSong(tempFile)
+		val song = parseResult.first
+		val errors = parseResult.second
+		assertTrue(errors.isEmpty())
+		assertEquals("IsYouIs,OrIsYouAintMyBaby", song.songInfo.symbolicTitle)
+	}
+
+	@Test
+	fun testPlaceholderError() {
 		val errorTempFile = java.io.File.createTempFile("test_placeholders_error", ".txt").apply {
 			deleteOnExit()
 			writeText(

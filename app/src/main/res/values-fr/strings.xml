@@ -484,7 +484,7 @@ Paroles et [Em]accords dans le temps avec un battement.\n
     <string name="pref_sendInitialMidiMessagesPoint_summary">Quand les messages MIDI initiaux doivent-ils être envoyés?</string>
     <string name="at_title_screen">À l\'écran titre</string>
     <string name="after_title_screen">Après l\'écran titre</string>
-    <string name="placeholder_not_yet_available">Le espace réservé {%1$s} a été utilisé avant la définition de la balise.</string>
+    <string name="placeholder_not_yet_available">Le espace réservé %1$s a été utilisé avant la définition de la balise.</string>
     <string name="fragment_not_found_error">Le fragment inclus \'%1$s\' n\'a pas été trouvé.</string>
     <string name="circular_include_error">Inclusion circulaire détectée pour le fragment \'%1$s\'.</string>
     <string name="fragment_tag_not_allowed_in_song">La balise {fragment} ne peut être utilisée qu\'au début d\'un fichier de fragments.</string>

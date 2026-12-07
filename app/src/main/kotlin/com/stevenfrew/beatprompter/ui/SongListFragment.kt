@@ -1469,10 +1469,11 @@ class SongListFragment
 				Events.BLUETOOTH_CHOOSE_SONG -> songList.processBluetoothChooseSongMessage(msg.obj as SongChoiceInfo)
 				Events.CLOUD_SYNC_ERROR -> {
 					AlertDialog.Builder(songList.context).apply {
+						val detailMessage = (msg.obj as? String)?.takeIf { it.isNotBlank() } ?: ""
 						setMessage(
 							BeatPrompter.appResources.getString(
 								R.string.cloudSyncErrorMessage,
-								msg.obj as String
+								detailMessage
 							)
 						)
 						setTitle(BeatPrompter.appResources.getString(R.string.cloudSyncErrorTitle))

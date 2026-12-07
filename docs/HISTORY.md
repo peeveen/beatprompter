@@ -21,15 +21,16 @@ Versions prior to 1.70 are not listed.
 - Smooth mode is now _always_ an option in the song play dialog. You can choose the amount of time,
 	with limits of 1 minute and 30 minutes.
 - Added new `{symtitle}` tag for defining a "symbolic title". For example, if the song title is "My
-	Song", the symbolic title could be "mysong" or "MySong".
+	Song", the symbolic title could be "mysong" or "MySong". If unassigned, the symbolic title
+  defaults to the song title with all whitespace and invalid filename characters removed.
 - POTENTIAL BREAKING CHANGE: Song files can now use `[[...]]` as placeholders. These will be
 	replaced when the song is loaded. Currently supported placeholder values are `title` and
 	`symtitle`. This allows you to define tags like `{audio:[[symtitle]].wav}`.
 - Introduced song fragment files and `{include:fragment_name}` tag. Support for parameterized
-  fragments (e.g. `{include:fragment_name, param1, param2}`) with positional placeholders `[[%1]]`,
-  `[[%2]]`. Optional positional placeholders ending with `?` (e.g. `[[%1?]]`) default to an empty
-  string if unsupplied, while required placeholders (e.g. `[[%1]]`) produce a parser error if
-  missing.
+	fragments (e.g. `{include:fragment_name, param1, param2}`) with positional placeholders `[[%1]]`,
+	`[[%2]]`. Optional positional placeholders ending with `?` (e.g. `[[%1?]]`) default to an empty
+	string if unsupplied, while required placeholders (e.g. `[[%1]]`) produce a parser error if
+	missing.
 - Added new `{audiolatency:nnn}` tag, allowing you to override the default audio latency in the song
 	file. Probably most useful on a per-variation basis, for situations where certain variations
 	involve equipment that introduces more/less audio latency than others.

@@ -2,6 +2,7 @@ package com.stevenfrew.beatprompter.cache
 
 import com.stevenfrew.beatprompter.cache.parse.ContentParsingError
 import com.stevenfrew.beatprompter.util.normalize
+import com.stevenfrew.beatprompter.util.removeControlCharacters
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 
@@ -17,7 +18,7 @@ class FragmentFile internal constructor(
 	val normalizedFragmentName: String = fragmentName.normalize()
 
 	fun getRawContent(): String {
-		val text = if (file.exists()) file.readText() else ""
+		val text = if (file.exists()) file.readText().removeControlCharacters() else ""
 		val match = FRAGMENT_HEADER_REGEX.find(text)
 		return if (match != null)
 			text.substring(match.range.last + 1).trimStart('\r', '\n')
@@ -32,7 +33,7 @@ class FragmentFile internal constructor(
 
 	companion object {
 		private const val FRAGMENT_NAME_ATTRIBUTE = "fragmentName"
-		val FRAGMENT_HEADER_REGEX = Regex("""^\{\s*fragment\s*:\s*([^}]+)\}""", RegexOption.IGNORE_CASE)
+		val FRAGMENT_HEADER_REGEX = Regex("""\{\s*fragment\s*:\s*([^}]+)\}""", RegexOption.IGNORE_CASE)
 
 		fun readFragmentInfoFromAttributes(element: Element?, cachedFile: CachedFile): FragmentFile? =
 			if (element?.hasAttribute(FRAGMENT_NAME_ATTRIBUTE) == true) {

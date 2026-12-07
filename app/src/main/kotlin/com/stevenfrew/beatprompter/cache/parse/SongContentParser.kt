@@ -2,6 +2,7 @@ package com.stevenfrew.beatprompter.cache.parse
 
 import com.stevenfrew.beatprompter.BeatPrompter
 import com.stevenfrew.beatprompter.R
+import com.stevenfrew.beatprompter.util.Utils
 import com.stevenfrew.beatprompter.cache.parse.tag.find.ChordFinder
 import com.stevenfrew.beatprompter.cache.parse.tag.find.DirectiveFinder
 import com.stevenfrew.beatprompter.cache.parse.tag.find.ShorthandFinder
@@ -58,7 +59,7 @@ abstract class SongContentParser<TResultType>(
 	override fun resolvePlaceholder(placeholderName: String, lineNumber: Int): String? =
 		when {
 			placeholderName.equals("title", ignoreCase = true) -> title
-			placeholderName.equals("symtitle", ignoreCase = true) -> symbolicTitle ?: title
+			placeholderName.equals("symtitle", ignoreCase = true) -> symbolicTitle ?: title?.let { Utils.makeDefaultSymbolicTitle(it) }
 			else -> super.resolvePlaceholder(placeholderName, lineNumber)
 		}
 

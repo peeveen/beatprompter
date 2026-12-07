@@ -8,6 +8,7 @@ import com.stevenfrew.beatprompter.midi.MidiTrigger
 import com.stevenfrew.beatprompter.midi.SongTrigger
 import com.stevenfrew.beatprompter.midi.TriggerType
 import com.stevenfrew.beatprompter.song.SongInfo
+import com.stevenfrew.beatprompter.util.Utils
 import com.stevenfrew.beatprompter.util.Utils.sortableString
 import com.stevenfrew.beatprompter.util.normalize
 import org.w3c.dom.Document
@@ -22,7 +23,7 @@ class SongFile(
 	override val lines: Int,
 	override val bars: Int,
 	override val title: String,
-	override val symbolicTitle: String = title,
+	override val symbolicTitle: String = Utils.makeDefaultSymbolicTitle(title),
 	override val artist: String,
 	val key: String?,
 	override val bpm: Double,
@@ -134,7 +135,7 @@ class SongFile(
 				val title = element.getAttribute(TITLE_ATTRIBUTE)
 				var symbolicTitle = element.getAttribute(SYMBOLIC_TITLE_ATTRIBUTE)
 				if (symbolicTitle.isNullOrBlank())
-					symbolicTitle = title
+					symbolicTitle = Utils.makeDefaultSymbolicTitle(title)
 				val artist = element.getAttribute(ARTIST_ATTRIBUTE)
 				var key: String? = element.getAttribute(KEY_ATTRIBUTE)
 				if (key.isNullOrBlank())

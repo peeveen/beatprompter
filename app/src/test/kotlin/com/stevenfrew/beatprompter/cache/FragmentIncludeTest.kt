@@ -30,6 +30,20 @@ class FragmentIncludeTest {
 	}
 
 	@Test
+	fun testFragmentFileWithBomAndComments() {
+		val tempFile = java.io.File.createTempFile("test_fragment_bom", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"\uFEFF# Comment line\n{fragment: RepertoireAudio}\n{audio: test.wav}"
+			)
+		}
+		val cachedFile = CachedFile(tempFile, "frag_bom", tempFile.name, java.util.Date(), "hash", emptyList())
+		val fragmentFile = FragmentFileParser(cachedFile).parse()
+		assertEquals("RepertoireAudio", fragmentFile.fragmentName)
+		assertTrue(fragmentFile.getRawContent().contains("{audio: test.wav}"))
+	}
+
+	@Test
 	fun testFragmentExpansion() {
 		val fragFile = java.io.File.createTempFile("test_frag_chorus", ".txt").apply {
 			deleteOnExit()

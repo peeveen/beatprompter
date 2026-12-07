@@ -3,6 +3,7 @@ package com.stevenfrew.beatprompter.cache.parse
 import com.stevenfrew.beatprompter.BeatPrompter
 import com.stevenfrew.beatprompter.R
 import com.stevenfrew.beatprompter.cache.CachedFile
+import com.stevenfrew.beatprompter.util.Utils
 import com.stevenfrew.beatprompter.cache.SongFile
 import com.stevenfrew.beatprompter.cache.parse.tag.midi.trigger.MidiProgramChangeTriggerTag
 import com.stevenfrew.beatprompter.cache.parse.tag.midi.trigger.MidiSongSelectTriggerTag
@@ -241,7 +242,7 @@ class SongInfoParser(private val cachedCloudFile: CachedFile) :
 				lines,
 				bars,
 				mTitle!!,
-				mSymbolicTitle ?: mTitle!!,
+				mSymbolicTitle ?: Utils.makeDefaultSymbolicTitle(mTitle!!),
 				artist ?: "",
 				key,
 				bpm,
