@@ -139,7 +139,7 @@ class TestSongParsing {
 		val song = parseResult.first
 		val errors = parseResult.second
 		assertTrue(errors.isEmpty())
-		assertEquals("IsYouIs,OrIsYouAintMyBaby", song.songInfo.symbolicTitle)
+		assertEquals("IsYouIs,OrIsYouAin'tMyBaby", song.songInfo.symbolicTitle)
 	}
 
 	@Test

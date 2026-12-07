@@ -44,6 +44,37 @@ class FragmentIncludeTest {
 	}
 
 	@Test
+	fun testFragmentFileXmlPersistence() {
+		val tempFile = java.io.File.createTempFile("test_frag_xml", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{fragment: RepertoireAudio}
+				{audio: test.wav}
+				""".trimIndent()
+			)
+		}
+		val cachedFile = CachedFile(tempFile, "frag_xml_id", tempFile.name, java.util.Date(), "hash", emptyList())
+		val fragmentFile = FragmentFileParser(cachedFile).parse()
+
+		val docBuilder = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder()
+		val doc = docBuilder.newDocument()
+		val root = doc.createElement("beatprompterDatabase")
+		doc.appendChild(root)
+
+		val collection = CachedCloudCollection()
+		collection.add(fragmentFile)
+		collection.writeToXML(doc, root)
+
+		val fragElements = root.getElementsByTagName("fragment")
+		assertEquals(1, fragElements.length)
+
+		val element = fragElements.item(0) as org.w3c.dom.Element
+		val readFragFile = FragmentFileParser(cachedFile).parse(element)
+		assertEquals("RepertoireAudio", readFragFile.fragmentName)
+	}
+
+	@Test
 	fun testFragmentExpansion() {
 		val fragFile = java.io.File.createTempFile("test_frag_chorus", ".txt").apply {
 			deleteOnExit()

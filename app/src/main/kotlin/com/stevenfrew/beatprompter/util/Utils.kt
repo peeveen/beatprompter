@@ -133,7 +133,7 @@ object Utils {
 	fun makeSafeFilename(str: String): String = str.replace(Regex("[|\\?*<\":>+\\[\\]/']"), "_")
 
 	@Suppress("RegExpRedundantEscape")
-	fun makeDefaultSymbolicTitle(str: String): String = str.replace(Regex("""[|\?*<":>+\[\]/'\s]"""), "")
+	fun makeDefaultSymbolicTitle(str: String): String = str.replace(Regex("""[|\?*<":>+\[\]/\s]"""), "")
 
 	fun appendToTextFile(file: File, str: String) =
 		FileWriter(

@@ -12,6 +12,7 @@ import com.stevenfrew.beatprompter.BuildConfig
 import com.stevenfrew.beatprompter.Logger
 import com.stevenfrew.beatprompter.R
 import com.stevenfrew.beatprompter.cache.parse.AudioFileParser
+import com.stevenfrew.beatprompter.cache.parse.FragmentFileParser
 import com.stevenfrew.beatprompter.cache.parse.ImageFileParser
 import com.stevenfrew.beatprompter.cache.parse.InvalidBeatPrompterFileException
 import com.stevenfrew.beatprompter.cache.parse.MidiAliasFileParser
@@ -398,6 +399,11 @@ object Cache {
 			},
 			MidiAliasFile::class to { element, useXmlData ->
 				MidiAliasFileParser(CachedFile(element)).parse(
+					if (useXmlData) element else null
+				)
+			},
+			FragmentFile::class to { element, useXmlData ->
+				FragmentFileParser(CachedFile(element)).parse(
 					if (useXmlData) element else null
 				)
 			},
