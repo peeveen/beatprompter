@@ -13,6 +13,7 @@ import com.stevenfrew.beatprompter.cache.parse.SongInfoParser
 import com.stevenfrew.beatprompter.cache.parse.TextContentProvider
 import com.stevenfrew.beatprompter.storage.SuccessfulDownloadResult
 import com.stevenfrew.beatprompter.util.normalize
+import com.stevenfrew.beatprompter.util.splitAndTrim
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 import java.io.File
@@ -67,6 +68,7 @@ open class CachedFile : CachedItem, TextContentProvider {
 		private const val CACHED_FILE_LAST_MODIFIED_ATTRIBUTE_NAME = "lastModified"
 		private const val CONTENT_HASH_ATTRIBUTE_NAME = "contentHash"
 		val INCLUDE_TAG_REGEX = Regex("""\{\s*include\s*:\s*([^}]+)\}""", RegexOption.IGNORE_CASE)
+		val UNRESOLVED_OPTIONAL_PARAM_REGEX = Regex("""\[\[%[0-9]+\?]]""", RegexOption.IGNORE_CASE)
 
 		fun createCachedCloudFile(result: SuccessfulDownloadResult): CachedFile =
 			try {
@@ -103,7 +105,10 @@ open class CachedFile : CachedItem, TextContentProvider {
 			var result = text
 			INCLUDE_TAG_REGEX.findAll(text).forEach { match ->
 				val fullTag = match.value
-				val fragmentName = match.groupValues[1].trim()
+				val tagContent = match.groupValues[1].trim()
+				val tokens = tagContent.splitAndTrim(",")
+				val fragmentName = tokens.firstOrNull() ?: ""
+				val parameters = tokens.drop(1)
 				val normalized = fragmentName.normalize()
 
 				if (includeStack.contains(normalized)) {
@@ -115,8 +120,14 @@ open class CachedFile : CachedItem, TextContentProvider {
 						includeErrors.add(FragmentNotFoundException(fragmentName))
 						result = result.replace(fullTag, "")
 					} else {
+						var fragmentRaw = fragmentFile.getRawContent()
+						parameters.forEachIndexed { idx, param ->
+							val placeholderRegex = Regex("""\[\[%${idx + 1}\??]]""", RegexOption.IGNORE_CASE)
+							fragmentRaw = placeholderRegex.replace(fragmentRaw) { param }
+						}
+						fragmentRaw = UNRESOLVED_OPTIONAL_PARAM_REGEX.replace(fragmentRaw, "")
 						val fragmentContent = expandIncludes(
-							fragmentFile.getRawContent(),
+							fragmentRaw,
 							includeStack + normalized,
 							includeErrors
 						)

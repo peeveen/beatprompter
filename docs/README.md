@@ -533,6 +533,15 @@ after this is the fragment content.
 
 You can include fragment content into a song file by using `{include:name_of_fragment}`.
 
+You can also pass positional parameters in `{include}` tags, e.g.:
+
+`{include:name_of_fragment, param1, param2}`
+
+Inside the fragment, `[[%1]]` and `[[%2]]` will be replaced with `param1` and `param2`. You can mark
+positional placeholders as optional by appending `?` (e.g. `[[%1?]]`). Optional placeholders default
+to an empty string if unsupplied, while required placeholders (e.g. `[[%1]]`) trigger a parser error
+if unsupplied.
+
 This allows you to define commonly-used sets of tags once, and dynamically include them in each
 file.
 

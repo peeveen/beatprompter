@@ -72,6 +72,84 @@ class FragmentIncludeTest {
 	}
 
 	@Test
+	fun testParameterizedFragments() {
+		val fragFile = java.io.File.createTempFile("test_frag_param", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{fragment: param_chorus}
+				[C]Welcome to [[%1]]
+				[G]We love [[%2]] extra [[%3?]]
+				""".trimIndent()
+			)
+		}
+		val fragCachedFile = CachedFile(fragFile, "frag_param_id", fragFile.name, java.util.Date(), "hash", emptyList())
+		val fragmentFile = FragmentFileParser(fragCachedFile).parse()
+
+		val collection = CachedCloudCollection().apply {
+			add(fragmentFile)
+		}
+		Cache.cachedCloudItems = collection
+
+		val songTempFile = java.io.File.createTempFile("test_song_param_inc", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{title: Param Include Test}
+				Verse 1
+				{include: param_chorus, New York, Music}
+				Verse 2
+				""".trimIndent()
+			)
+		}
+
+		val songParseResult = TestUtils.parseSong(songTempFile)
+		val song = songParseResult.first
+		val errors = songParseResult.second
+
+		assertTrue(errors.isEmpty())
+		val songContent = song.songInfo.songContentProvider.getContent()
+		assertTrue(songContent.contains("[C]Welcome to New York"))
+		assertTrue(songContent.contains("[G]We love Music extra "))
+	}
+
+	@Test
+	fun testUnsuppliedRequiredParameterError() {
+		val fragFile = java.io.File.createTempFile("test_frag_req_param", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{fragment: req_param_chorus}
+				[C]Welcome to [[%1]] and [[%2]]
+				""".trimIndent()
+			)
+		}
+		val fragCachedFile = CachedFile(fragFile, "frag_req_param_id", fragFile.name, java.util.Date(), "hash", emptyList())
+		val fragmentFile = FragmentFileParser(fragCachedFile).parse()
+
+		val collection = CachedCloudCollection().apply {
+			add(fragmentFile)
+		}
+		Cache.cachedCloudItems = collection
+
+		val songTempFile = java.io.File.createTempFile("test_song_req_param", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{title: Req Param Test}
+				Verse 1
+				{include: req_param_chorus, New York}
+				Verse 2
+				""".trimIndent()
+			)
+		}
+
+		val songParseResult = TestUtils.parseSong(songTempFile)
+		val errors = songParseResult.second
+		assertTrue(errors.isNotEmpty())
+	}
+
+	@Test
 	fun testCircularIncludeError() {
 		val fragAFile = java.io.File.createTempFile("test_frag_a", ".txt").apply {
 			deleteOnExit()
