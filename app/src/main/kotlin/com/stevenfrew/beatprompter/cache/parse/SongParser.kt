@@ -12,6 +12,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.midi.trigger.MidiProgramChang
 import com.stevenfrew.beatprompter.cache.parse.tag.midi.trigger.MidiSongSelectTriggerTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.ActivateMidiAliasesTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.ArtistTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.AudioLatencyTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.AudioTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.BarMarkerTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.BarsPerLineTag
@@ -45,6 +46,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfChorusTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfHighlightTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfVariationExclusionTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfVariationInclusionTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.SymbolicTitleTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.TagTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.TimeTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.TitleTag
@@ -124,7 +126,8 @@ import kotlin.math.roundToInt
 	TransposeTag::class,
 	ChordMapTag::class,
 	NoChordsTag::class,
-	ActivateMidiAliasesTag::class
+	ActivateMidiAliasesTag::class,
+	AudioLatencyTag::class
 )
 @IgnoreTags(
 	LegacyTag::class,
@@ -132,6 +135,7 @@ import kotlin.math.roundToInt
 	MidiSongSelectTriggerTag::class,
 	MidiProgramChangeTriggerTag::class,
 	TitleTag::class,
+	SymbolicTitleTag::class,
 	ArtistTag::class,
 	KeyTag::class,
 	RatingTag::class,
@@ -156,6 +160,9 @@ class SongParser(
 	songLoadInfo.variation,
 	true
 ) {
+	override val title: String get() = songLoadInfo.songInfo.title
+	override val symbolicTitle: String get() = songLoadInfo.songInfo.symbolicTitle
+	private var audioLatency: Int = songLoadInfo.audioLatency
 	private val activeMidiAliasSets: MutableSet<AliasSet> =
 		Cache.cachedCloudItems.midiAliasSets.filter { it.useByDefault }.toMutableSet()
 	private val metronomeContext: MetronomeContext
@@ -238,12 +245,15 @@ class SongParser(
 		val selectedVariation = songLoadInfo.variation
 		val audioFilenamesForThisVariation =
 			songLoadInfo.songInfo.audioFiles[selectedVariation] ?: listOf()
-		flatAudioFiles = audioFilenamesForThisVariation.filter { !AudioTag.isNoneFilename(it) }.mapNotNull {
-			supportFileResolver.getMappedAudioFiles(it).firstOrNull()
-		}
+		flatAudioFiles =
+			audioFilenamesForThisVariation.filter { !AudioTag.isNoneFilename(it) }.mapNotNull {
+				supportFileResolver.getMappedAudioFiles(it).firstOrNull()
+			}
 		val lengthOfBackingTrack = flatAudioFiles.firstOrNull()?.duration ?: 0L
 		var songTime =
-			if (songLoadInfo.songInfo.duration == Utils.milliToNano(Utils.TRACK_AUDIO_LENGTH_VALUE))
+			if (songLoadInfo.customTime > 0L)
+				songLoadInfo.customTime
+			else if (songLoadInfo.songInfo.duration == Utils.milliToNano(Utils.TRACK_AUDIO_LENGTH_VALUE))
 				lengthOfBackingTrack
 			else
 				songLoadInfo.songInfo.duration
@@ -282,6 +292,10 @@ class SongParser(
 			throw SongLoadCancelledException()
 		if (!super.parseLine(line))
 			return false
+
+		val audioLatencyTag = line.tags.filterIsInstance<AudioLatencyTag>().firstOrNull()
+		if (audioLatencyTag != null)
+			audioLatency = audioLatencyTag.audioLatency
 
 		showChords = showChords and !line.tags.filterIsInstance<NoChordsTag>().any()
 		val chordTags = line.tags.filterIsInstance<ChordTag>()
@@ -526,7 +540,7 @@ class SongParser(
 					lineStartTime + addToPause,
 					lineDuration,
 					beatEvents,
-					songLoadInfo.audioLatency
+					audioLatency
 				)
 
 				// Create the line
@@ -704,7 +718,7 @@ class SongParser(
 		val midiOffsetEventList = offsetMIDIEvents(eventsWithClicks)
 		// And offset non-audio events by the audio latency offset.
 		val audioLatencyCompensatedEventList =
-			compensateForAudioLatency(midiOffsetEventList, Utils.milliToNano(songLoadInfo.audioLatency))
+			compensateForAudioLatency(midiOffsetEventList, Utils.milliToNano(audioLatency))
 
 		// OK, now sort all events by time, and type within time
 		val sortedEventList = sortEvents(audioLatencyCompensatedEventList).toMutableList()
@@ -787,7 +801,7 @@ class SongParser(
 			beatCounterTextOverlayScreenString,
 			songTitleHeaderLocation,
 			songLoadInfo.loadId,
-			songLoadInfo.audioLatency,
+			audioLatency,
 			activeMidiAliasSets
 		)
 	}
@@ -827,7 +841,7 @@ class SongParser(
 		lines.indices.maxOfOrNull {
 			// acc is a Pair of heightCounter and lineCounter
 			lines.subList(it, lines.size).fold(0 to 0) { acc, line ->
-				val (heightCounter, lineCounter) = acc
+				val [heightCounter, lineCounter] = acc
 				if (heightCounter < screenHeight) {
 					// Assume height of first line to be 1 pixel
 					// This is the state of affairs when the top line is almost

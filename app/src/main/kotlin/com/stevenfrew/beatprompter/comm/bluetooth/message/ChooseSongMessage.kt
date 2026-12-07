@@ -35,6 +35,7 @@ class ChooseSongMessage(
 					writeBoolean(choiceInfo.noAudio)
 					writeInt(choiceInfo.audioLatency)
 					writeInt(choiceInfo.transposeShift)
+					writeLong(choiceInfo.customTime)
 					flush()
 					close()
 				}
@@ -59,15 +60,9 @@ class ChooseSongMessage(
 								val screenWidth = readInt()
 								val screenHeight = readInt()
 								val noAudio = readBoolean()
-								var audioLatency = 0
-								var transposeShift = 0
-								try {
-									audioLatency = readInt()
-									transposeShift = readInt()
-								} catch (_: Exception) {
-									// Old versions will not send these last two items of data.
-									// Try to cope.
-								}
+								val audioLatency = readInt()
+								val transposeShift = readInt()
+								val customTime = readLong()
 								SongChoiceInfo(
 									title,
 									artist,
@@ -80,7 +75,8 @@ class ChooseSongMessage(
 									Rect(0, 0, screenWidth, screenHeight),
 									noAudio,
 									audioLatency,
-									transposeShift
+									transposeShift,
+									customTime
 								)
 							}
 						val availableEnd = available()

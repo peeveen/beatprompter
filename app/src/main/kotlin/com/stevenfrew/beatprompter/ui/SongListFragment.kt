@@ -23,11 +23,13 @@ import android.view.ViewGroup
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.BaseAdapter
+import android.widget.Button
 import android.widget.CheckBox
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ListView
 import android.widget.ProgressBar
+import android.widget.SeekBar
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
@@ -50,6 +52,7 @@ import com.stevenfrew.beatprompter.cache.MidiAliasFile
 import com.stevenfrew.beatprompter.cache.ReadCacheTask
 import com.stevenfrew.beatprompter.cache.SongFile
 import com.stevenfrew.beatprompter.cache.parse.ContentParsingError
+import com.stevenfrew.beatprompter.cache.parse.tag.song.AudioTag
 import com.stevenfrew.beatprompter.chord.ChordMap
 import com.stevenfrew.beatprompter.chord.KeySignature
 import com.stevenfrew.beatprompter.chord.KeySignatureDefinition
@@ -81,6 +84,7 @@ import com.stevenfrew.beatprompter.storage.EditableStorage
 import com.stevenfrew.beatprompter.storage.Storage
 import com.stevenfrew.beatprompter.storage.StorageType
 import com.stevenfrew.beatprompter.ui.filter.AllSongsFilter
+import java.util.Locale
 import com.stevenfrew.beatprompter.ui.filter.Filter
 import com.stevenfrew.beatprompter.ui.filter.FilterComparator
 import com.stevenfrew.beatprompter.ui.filter.FolderFilter
@@ -432,7 +436,8 @@ class SongListFragment
 		nativeSettings: DisplaySettings,
 		sourceSettings: DisplaySettings,
 		noAudio: Boolean,
-		transposeShift: Int
+		transposeShift: Int,
+		customTime: Long = 0L
 	) {
 		showLoadingProgressUI(true)
 		nowPlayingNode = selectedNode
@@ -458,7 +463,8 @@ class SongListFragment
 			startedByMidiTrigger,
 			noAudio,
 			BeatPrompter.preferences.audioLatency,
-			transposeShift
+			transposeShift,
+			customTime
 		)
 		val songLoadJob = SongLoadJob(songLoadInfo)
 		SongLoadQueueWatcherTask.loadSong(songLoadJob)
@@ -585,6 +591,46 @@ class SongListFragment
 		variationSpinnerAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
 		variationSpinner.adapter = variationSpinnerAdapter
 
+		val smoothTimeHeaderLabel = view.findViewById<TextView>(R.id.smoothTimeHeaderLabel)
+		val smoothTimeValueLabel = view.findViewById<TextView>(R.id.smoothTimeValueLabel)
+		val smoothTimeMinMinus = view.findViewById<Button>(R.id.smoothTimeMinMinus)
+		val smoothTimeSeekBar = view.findViewById<SeekBar>(R.id.smoothTimeSeekBar)
+		val smoothTimeMaxPlus = view.findViewById<Button>(R.id.smoothTimeMaxPlus)
+
+		var currentMinSec = 120
+		var currentMaxSec = 480
+
+		fun getAudioTrackDuration(song: SongInfo, variation: String): Long {
+			val audioFilenames = song.audioFiles[variation] ?: listOf()
+			val flatAudioFiles = audioFilenames.filter { !AudioTag.isNoneFilename(it) }.flatMap {
+				Cache.cachedCloudItems.getMappedAudioFiles(it)
+			}
+			return flatAudioFiles.firstOrNull()?.duration ?: 0L
+		}
+
+		fun calculateDefaultTimeInSeconds(song: SongInfo, variation: String): Int {
+			val audioTrackDuration = getAudioTrackDuration(song, variation)
+			if (audioTrackDuration > 0L) {
+				return (Utils.nanoToMilli(audioTrackDuration) / 1000)
+			}
+			if (song.duration > 0L && song.duration != Utils.milliToNano(Utils.TRACK_AUDIO_LENGTH_VALUE)) {
+				return (Utils.nanoToMilli(song.duration) / 1000)
+			}
+			return 240
+		}
+
+		val initialVariation = variationSpinner.selectedItem as? String ?: selectedSong.defaultVariation
+		var currentValSec = calculateDefaultTimeInSeconds(selectedSong, initialVariation)
+		var isUpdatingSeekBarProgrammatically = false
+
+		fun updateSmoothControlsEnabledState(enabled: Boolean) {
+			smoothTimeHeaderLabel.isEnabled = enabled
+			smoothTimeValueLabel.isEnabled = enabled
+			smoothTimeSeekBar.isEnabled = enabled
+			smoothTimeMinMinus.isEnabled = enabled && (currentMinSec > 60)
+			smoothTimeMaxPlus.isEnabled = enabled && (currentMaxSec < 1800)
+		}
+
 		val beatScrollable = selectedSong.isBeatScrollable
 		val smoothScrollable = selectedSong.isSmoothScrollable
 		val beatButton = view
@@ -593,10 +639,73 @@ class SongListFragment
 			.findViewById<ToggleButton>(R.id.toggleButton_smooth)
 		val manualButton = view
 			.findViewById<ToggleButton>(R.id.toggleButton_manual)
-		if (!smoothScrollable) {
-			val layout = smoothButton.parent as ViewGroup
-			layout.removeView(smoothButton)
+
+		fun updateTimeSliderState(targetValSec: Int? = null) {
+			if (targetValSec != null) {
+				currentValSec = targetValSec
+			}
+			if (currentValSec < currentMinSec) {
+				currentMinSec = maxOf(60, currentValSec)
+			}
+			if (currentValSec > currentMaxSec) {
+				currentMaxSec = minOf(1800, currentValSec)
+			}
+			val maxRange = currentMaxSec - currentMinSec
+			isUpdatingSeekBarProgrammatically = true
+			smoothTimeSeekBar.max = maxRange
+			val progress = (currentValSec - currentMinSec).coerceIn(0, maxRange)
+			smoothTimeSeekBar.progress = progress
+			isUpdatingSeekBarProgrammatically = false
+
+			val minutes = currentValSec / 60
+			val seconds = currentValSec % 60
+			smoothTimeValueLabel.text = String.format(Locale.getDefault(), "%02d:%02d", minutes, seconds)
+
+			updateSmoothControlsEnabledState(smoothButton.isChecked)
 		}
+
+		updateTimeSliderState()
+
+		smoothTimeMinMinus.setOnClickListener {
+			currentMinSec = maxOf(60, currentMinSec - 60)
+			if (currentValSec < currentMinSec) {
+				currentValSec = currentMinSec
+			}
+			updateTimeSliderState()
+		}
+
+		smoothTimeMaxPlus.setOnClickListener {
+			currentMaxSec = minOf(1800, currentMaxSec + 60)
+			if (currentValSec > currentMaxSec) {
+				currentValSec = currentMaxSec
+			}
+			updateTimeSliderState()
+		}
+
+		smoothTimeSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+			override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+				if (fromUser || !isUpdatingSeekBarProgrammatically) {
+					currentValSec = currentMinSec + progress
+					val minutes = currentValSec / 60
+					val seconds = currentValSec % 60
+					smoothTimeValueLabel.text = String.format(Locale.getDefault(), "%02d:%02d", minutes, seconds)
+				}
+			}
+
+			override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+			override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+		})
+
+		variationSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+			override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
+				val selectedVar = variationSpinner.selectedItem as String
+				val newTime = calculateDefaultTimeInSeconds(selectedSong, selectedVar)
+				updateTimeSliderState(newTime)
+			}
+
+			override fun onNothingSelected(parent: AdapterView<*>?) {}
+		}
+
 		if (!beatScrollable) {
 			val layout = beatButton.parent as ViewGroup
 			layout.removeView(beatButton)
@@ -605,16 +714,19 @@ class SongListFragment
 			beatScrollable -> {
 				beatButton.isChecked = true
 				beatButton.isEnabled = false
+				updateSmoothControlsEnabledState(false)
 			}
 
 			smoothScrollable -> {
 				smoothButton.isChecked = true
 				smoothButton.isEnabled = false
+				updateSmoothControlsEnabledState(true)
 			}
 
 			else -> {
 				manualButton.isChecked = true
 				manualButton.isEnabled = false
+				updateSmoothControlsEnabledState(false)
 			}
 		}
 
@@ -625,6 +737,7 @@ class SongListFragment
 				smoothButton.isEnabled = true
 				manualButton.isEnabled = true
 				beatButton.isEnabled = false
+				updateSmoothControlsEnabledState(false)
 			}
 		}
 
@@ -635,6 +748,7 @@ class SongListFragment
 				beatButton.isEnabled = true
 				manualButton.isEnabled = true
 				smoothButton.isEnabled = false
+				updateSmoothControlsEnabledState(true)
 			}
 		}
 
@@ -645,6 +759,7 @@ class SongListFragment
 				smoothButton.isEnabled = true
 				beatButton.isEnabled = true
 				manualButton.isEnabled = false
+				updateSmoothControlsEnabledState(false)
 			}
 		}
 
@@ -667,6 +782,11 @@ class SongListFragment
 						else -> ScrollingMode.Manual
 					}
 				val sds = getSongDisplaySettings(mode)
+				val customTime =
+					if (mode == ScrollingMode.Smooth)
+						Utils.milliToNano(currentValSec * 1000L)
+					else
+						0L
 				playSong(
 					PlaylistNode(selectedNode.songInfo, selectedVariation, selectedNode.nextSong),
 					mode,
@@ -674,7 +794,8 @@ class SongListFragment
 					sds,
 					sds,
 					noAudio,
-					selectedTranspose?.offset ?: 0
+					selectedTranspose?.offset ?: 0,
+					customTime
 				)
 			}
 			setNegativeButton(R.string.cancel) { _, _ -> }
@@ -1149,7 +1270,8 @@ class SongListFragment
 					wasStartedByMidiTrigger = false,
 					choiceInfo.noAudio,
 					choiceInfo.audioLatency,
-					choiceInfo.transposeShift
+					choiceInfo.transposeShift,
+					choiceInfo.customTime
 				)
 				val songLoadJob = SongLoadJob(songLoadInfo)
 				if (SongDisplayActivity.interruptCurrentSong(songLoadJob) == SongInterruptResult.NoSongToInterrupt)

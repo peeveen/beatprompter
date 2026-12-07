@@ -112,7 +112,8 @@ class SongDisplayActivity
 						loadedSong.loadJob.songLoadInfo.nativeDisplaySettings.screenSize,
 						loadedSong.loadJob.songLoadInfo.noAudio,
 						loadedSong.loadJob.songLoadInfo.audioLatency,
-						loadedSong.loadJob.songLoadInfo.transposeShift
+						loadedSong.loadJob.songLoadInfo.transposeShift,
+						loadedSong.loadJob.songLoadInfo.customTime
 					)
 				)
 				Bluetooth.putMessage(csm)

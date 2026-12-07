@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
@@ -43,6 +44,56 @@
             android:layout_gravity="center_horizontal"
             android:minHeight="48dp"
             android:spinnerMode="dropdown" />
+
+        <TextView
+            android:id="@+id/smoothTimeHeaderLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="8dp"
+            android:text="@string/smooth_mode_duration"
+            android:textAlignment="center"
+            android:textAppearance="?android:attr/textAppearanceMedium" />
+
+        <TextView
+            android:id="@+id/smoothTimeValueLabel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            tools:text="04:00"
+            android:textAppearance="?android:attr/textAppearanceLarge" />
+
+        <LinearLayout
+            android:id="@+id/smoothTimeSliderLayout"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="8dp"
+            android:paddingEnd="8dp">
+
+            <Button
+                android:id="@+id/smoothTimeMinMinus"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:text="@string/minus"
+                android:textSize="18sp" />
+
+            <SeekBar
+                android:id="@+id/smoothTimeSeekBar"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:max="480"
+                android:progress="240" />
+
+            <Button
+                android:id="@+id/smoothTimeMaxPlus"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:text="@string/plus"
+                android:textSize="18sp" />
+
+        </LinearLayout>
 
         <CheckBox
             android:id="@+id/noAudioCheckbox"

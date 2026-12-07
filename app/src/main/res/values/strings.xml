@@ -115,6 +115,9 @@
     <string name="scroll_mode">Scrolling Mode</string>
     <string name="beat_scrolling">Beat Scrolling</string>
     <string name="smooth_scrolling">Smooth Scrolling</string>
+    <string name="smooth_mode_duration">Smooth Scroll Duration</string>
+    <string name="minus" translatable="false">-</string>
+    <string name="plus" translatable="false">+</string>
     <string name="manual_scrolling">Manual Scrolling</string>
 
     <string name="title_activity_settings">Settings</string>
@@ -925,6 +928,7 @@ lyrics and [Em]chords in time with a beat.\n
     <string name="storage_authentication_required">Authentication (or re-authentication) is required.</string>
     <string name="at_title_screen">At title screen</string>
     <string name="after_title_screen">After title screen</string>
+    <string name="placeholder_not_yet_available">Placeholder {%1$s} was used before the tag was defined.</string>
 
     <string name="sendInitialMidiMessagesAtTitleScreenValue" translatable="false">AtTitleScreen</string>
     <string name="sendInitialMidiMessagesAfterTitleScreenValue" translatable="false">AfterTitleScreen</string>

@@ -51,6 +51,16 @@ abstract class SongContentParser<TResultType>(
 
 	protected val variationExclusions: ArrayDeque<List<String>> = ArrayDeque()
 
+	abstract val title: String?
+	abstract val symbolicTitle: String?
+
+	override fun resolvePlaceholder(placeholderName: String, lineNumber: Int): String? =
+		when {
+			placeholderName.equals("title", ignoreCase = true) -> title
+			placeholderName.equals("symtitle", ignoreCase = true) -> symbolicTitle ?: title
+			else -> super.resolvePlaceholder(placeholderName, lineNumber)
+		}
+
 	override fun parseLine(line: TextContentLine<TResultType>): Boolean {
 		val lastLineBeatInfo = currentLineBeatInfo
 
@@ -186,7 +196,8 @@ abstract class SongContentParser<TResultType>(
 
 		val imageTags = tagSequence.filterIsInstance<ImageTag>().toList()
 		val chordTags = tagSequence.filterIsInstance<ChordTag>().toList()
-		val hasContent = line.lineWithNoTags.isNotBlank() || imageTags.isNotEmpty() || chordTags.isNotEmpty()
+		val hasContent =
+			line.lineWithNoTags.isNotBlank() || imageTags.isNotEmpty() || chordTags.isNotEmpty()
 
 		// If this line is not in Beat mode, or has no line content, then the scrollbeat offset stops here.
 		if (newScrollMode !== ScrollingMode.Beat || !hasContent)

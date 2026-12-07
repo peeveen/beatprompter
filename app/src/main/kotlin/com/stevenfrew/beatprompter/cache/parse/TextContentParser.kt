@@ -42,8 +42,9 @@ abstract class TextContentParser<TFileResult>(
 
 			// Ignore empty lines and comments
 			if (txt.isNotEmpty() && !txt.startsWith('#')) {
+				val processedTxt = preprocessLine(txt, lineNumber)
 				val textLine = TextContentLine(
-					txt,
+					processedTxt,
 					lineNumber,
 					tagParseHelper,
 					this,
@@ -114,6 +115,32 @@ abstract class TextContentParser<TFileResult>(
 	abstract fun getResult(): TFileResult
 
 	abstract fun parseLine(line: TextContentLine<TFileResult>): Boolean
+
+	open fun resolvePlaceholder(placeholderName: String, lineNumber: Int): String? = null
+
+	private fun preprocessLine(line: String, lineNumber: Int): String {
+		var result = line
+		PLACEHOLDER_REGEX.findAll(line).forEach { match ->
+			val fullPlaceholder = match.value
+			val placeholderName = match.groupValues[1].trim()
+			val resolvedValue = resolvePlaceholder(placeholderName, lineNumber)
+			if (resolvedValue != null)
+				result = result.replace(fullPlaceholder, resolvedValue, ignoreCase = true)
+			else
+				addError(
+					ContentParsingError(
+						lineNumber,
+						R.string.placeholder_not_yet_available,
+						fullPlaceholder
+					)
+				)
+		}
+		return result
+	}
+
+	companion object {
+		private val PLACEHOLDER_REGEX = Regex("""\[\[([^]]+)]]""")
+	}
 
 	fun parseTag(
 		foundTag: FoundTag,

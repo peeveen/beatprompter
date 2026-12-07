@@ -16,6 +16,7 @@ import kotlin.math.roundToInt
 class UltimateGuitarSongInfo(private val tabInfo: TabInfo) : SongInfoProvider, SongInfo {
 	override val songInfo = this
 	override val title = tabInfo.songName
+	override val symbolicTitle get() = title
 	override val artist = tabInfo.artistName
 	override val normalizedTitle = title.normalize()
 	override val normalizedArtist = artist.normalize()

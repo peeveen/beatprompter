@@ -109,6 +109,7 @@
     <string name="settings">Einstellungen …</string>
     <string name="smoothScrollingStyle">Glatt</string>
     <string name="smooth_scrolling">Sanftes Rollen</string>
+    <string name="smooth_mode_duration">Sanftes Rollen Dauer</string>
     <string name="song_options">Song-Optionen</string>
     <string name="sortSongs">Sortieren Lieder …</string>
     <string name="sort_songs">Sortieren …</string>
@@ -483,4 +484,5 @@ Em]zeigt den Beat Progression.\n
     <string name="pref_sendInitialMidiMessagesPoint_summary">Wann sollten die ersten MIDI-Nachrichten gesendet werden?</string>
     <string name="at_title_screen">Auf dem Titelbildschirm</string>
     <string name="after_title_screen">Nach dem Titelbildschirm</string>
+    <string name="placeholder_not_yet_available">Platzhalter {%1$s} wurde verwendet, bevor das Tag definiert wurde.</string>
 </resources>

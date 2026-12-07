@@ -18,6 +18,7 @@ class UltimateGuitarSearchStatusNode(private val searchStatus: UltimateGuitarSea
 		get() = BeatPrompter.appResources.getString(
 			getSearchStatusText(searchStatus)
 		)
+	override val symbolicTitle get() = title
 	override val artist
 		get() = BeatPrompter.appResources.getString(
 			getSearchStatusSubtext(searchStatus),

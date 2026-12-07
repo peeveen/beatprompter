@@ -26,16 +26,16 @@ custom additions.
 Before using the BeatPrompter app, you will probably need to do a few things.
 
 1. You cannot use BeatPrompter without some song files to play, so before going any further, you
-   should get some, or create some. They can be created with any text editor. If you want some demo
-   files to play with, try [here](../demo_files/). You could also use the Ultimate Guitar lookup
-   filter, but as you probably know, the chords/lyrics on UG are of __varying__ quality.
+	 should get some, or create some. They can be created with any text editor. If you want some demo
+	 files to play with, try [here](../demo_files/). You could also use the Ultimate Guitar lookup
+	 filter, but as you probably know, the chords/lyrics on UG are of __varying__ quality.
 
 2. If you are coming to BeatPrompter with an existing library of ChordPro song files, then you will
-   probably want to update those files with some BeatPrompter-specific tags. To see the full list of
-   tags that BeatPrompter can use, see [Supported Song File Tags](#supported-song-file-tags).
+	 probably want to update those files with some BeatPrompter-specific tags. To see the full list of
+	 tags that BeatPrompter can use, see [Supported Song File Tags](#supported-song-file-tags).
 
-3. Make your song files available to the app. BeatPrompter currently reads files from the popular (
-	 and free) [Google Drive](https://www.google.com/drive/), [Dropbox](https://www.dropbox.com/)
+3. Make your song files available to the app. BeatPrompter currently reads files from the popular
+	 (and free) [Google Drive](https://www.google.com/drive/), [Dropbox](https://www.dropbox.com/)
 	 and [Microsoft OneDrive](https://onedrive.live.com/about/en-gb/) cloud storage services, so your
 	 files can be stored in one of these (Google Drive is recommended for the excellent editing
 	 facilities). You can also store your song files directly in your device storage. For instructions
@@ -53,29 +53,29 @@ the app also has a dark mode) ...
 ![Song List](../media/songList.png)
 
 1. Bluetooth connectivity indicator. This icon will not be shown if you are not using Bluetooth
-   functionality. Also, it will look different depending on whether you are the band leader or not,
-   and whether or not you are connected.
+	 functionality. Also, it will look different depending on whether you are the band leader or not,
+	 and whether or not you are connected.
 2. This is the song and set list filter. If your songs contain any `{tag}` fields that specify
-   grouping tags (see the `{tag}` documentation
-   in [Supported Song File Tags](#supported-song-file-tags)), then this will be populated with those
-   values, allowing you to filter the list accordingly. Or if your songs exist in subfolders, the
-   folder names will be listed here. Also, any setlists you have created will be listed here (see
-   Setlists).
+	 grouping tags (see the `{tag}` documentation
+	 in [Supported Song File Tags](#supported-song-file-tags)), then this will be populated with those
+	 values, allowing you to filter the list accordingly. Or if your songs exist in subfolders, the
+	 folder names will be listed here. Also, any setlists you have created will be listed here (see
+	 Setlists).
 3. This button allows you to perform a simple text search of the current list of songs.
 4. This is the main app menu. From here you can adjust preferences, synchronize your files, or sort
-   the song list according to various criteria.
+	 the song list according to various criteria.
 5. This is the main list of songs.
 6. A drum icon next to a song means that it can be played in “beat mode”, i.e. the song file has
-   timing information encoded into it, such as beats-per-minute, etc.
+	 timing information encoded into it, such as beats-per-minute, etc.
 7. A document icon next to a song means that it can be played in “smooth mode”, where the song just
-   scrolls automatically at a fixed speed.
+	 scrolls automatically at a fixed speed.
 8. It is possible for a song to use no scrolling modes (if it does not contain a `{bpm}` or `{time}`
-   tag). Such songs can be displayed by BeatPrompter, but will not scroll automatically (“manual
-   mode”).
+	 tag). Such songs can be displayed by BeatPrompter, but will not scroll automatically (“manual
+	 mode”).
 9. A music-note icon indicates that a song is associated with an audio file, which will be used as a
-   backing track when playing the song.
+	 backing track when playing the song.
 10. If a song supports multiple scrolling modes, it will use beat-scrolling by default, but you can
-    choose what mode to use with a long-press on the song to display the advanced options menu.
+		choose what mode to use with a long-press on the song to display the advanced options menu.
 
 ## Playing A Song
 
@@ -96,7 +96,7 @@ In this case, the song file has two errors.
 
 - The `{count}` tag has been specified twice on line 3, which makes no sense.
 - Also, on line 12, the `scrollbeat` offset has been moved to beyond the end of the following line
-  or before the start of the current line, neither of which are permitted.
+	or before the start of the current line, neither of which are permitted.
 
 However, all being well, you are asked to tap the screen twice to start the song. The first tap will
 take you to the actual song display screen, and the second tap will start it moving.
@@ -109,17 +109,17 @@ take you to the actual song display screen, and the second tap will start it mov
 ![Song Display](../media/songDisplay.png)
 
 - All colors (background, background pulse color, lyrics, chords, beat indicator, current-line
-  highlight, etc) can be customized in the preferences menu.
+	highlight, etc) can be customized in the preferences menu.
 - The lyric at the top of the display is what you should currently be playing/singing.
 - In beat scrolling mode, the bar along the top of the display shows what beat the song is currently
-  on, and the small white marker shows on which beat the display will scroll to the next line.
-  Additionally, the entire background will gently pulse in time to the beat, though this can be
-  disabled.
+	on, and the small white marker shows on which beat the display will scroll to the next line.
+	Additionally, the entire background will gently pulse in time to the beat, though this can be
+	disabled.
 - Tapping the screen will pause/resume the song, and you can also scroll around the song using
-  normal scrolling techniques. The song will automatically pause once you start scrolling. If you
-  have a backing track, the track will stop while you are scrolling, and resume playing at the
-  correct point when the song is started again. You can prevent accidental pausing/scrolling during
-  performance by using one of the preference settings.
+	normal scrolling techniques. The song will automatically pause once you start scrolling. If you
+	have a backing track, the track will stop while you are scrolling, and resume playing at the
+	correct point when the song is started again. You can prevent accidental pausing/scrolling during
+	performance by using one of the preference settings.
 
 > This feature requires precise audio positioning, which is highly dependent on the audio format,
 > the audio player, and your device capabilities. For best results, use the ExoPlayer audio player (
@@ -129,15 +129,15 @@ take you to the actual song display screen, and the second tap will start it mov
 > operating system.
 
 - For each line in the song, BeatPrompter will try to fit it on the screen horizontally, using as
-  large a font as possible. Note that you can control the minimum and maximum font size that
-  BeatPrompter will use in the preferences menu.
-  See [Settings - Song Display](#settings---song-display) for details.
+	large a font as possible. Note that you can control the minimum and maximum font size that
+	BeatPrompter will use in the preferences menu.
+	See [Settings - Song Display](#settings---song-display) for details.
 - If a line is very long, or if the minimum font size means that the line cannot fit the screen,
-  BeatPrompter will break it over multiple lines.
+	BeatPrompter will break it over multiple lines.
 - ⚠️ Note that BeatPrompter will not display blank lines. If your song file contains lines with no
-  lyrics or chords, they will not be displayed, though any tags contained on that line will still be
-  processed. The only exception is if you have a “blank” line that starts with commas (bar
-  markers) ... in this case BeatPrompter will insert a ▼ blank-line marker into the song display.
+	lyrics or chords, they will not be displayed, though any tags contained on that line will still be
+	processed. The only exception is if you have a “blank” line that starts with commas (bar
+	markers) ... in this case BeatPrompter will insert a ▼ blank-line marker into the song display.
 
 ## Song Files
 
@@ -165,6 +165,9 @@ distinct rhythm, or in minutes and seconds for more fluid songs. You describe th
 the app by inserting tags into your song files, much like how the title and chords were inserted
 into the simple example above.
 
+Text of the form `[[...]]` is considered to be a placeholder, and will be replaced with an
+appropriate value (if available). Supported placeholders are currently `title` and `symtitle`.
+
 ## Supported Song File Tags
 
 Below are the tags and symbols that BeatPrompter interprets from a song file.
@@ -187,6 +190,7 @@ In cases where a tag has various synonymous names, all are listed.
 | `#`                                                                                                                       | Lines that start with the `#` character are assumed to be comments from the author of the song file, and are not processed.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `{key:abcd}`                                                                                                              | Declares the key of the song, which can be shown (and sorted) in the song list, and on the title screen.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | `{audio:abcd}` `{track:abcd}` `{musicpath:abcd}`                                                                          | Defines the audio file that should start playing. Despite the name of the legacy `musicpath` tag, the value should be a name only, not a full path. You can define multiple `{audio}` tags on the same line. These will be associated with variations. You can also use `{audio:none}` for no audio. See the [Song Variations](#song-variations) section for more detail.<br/><br/>You can also define the volume to play the track at, e.g.:<br/><br/>`{audio:TakeMeAnywhere.mp3:88}`<br/><br/>The volume should be a percentage value between 0 and 100, specifying what percentage of the Default Track Volume setting the track will play at. If not specified, the default is 100%. You can override the Default Track Volume by preceding the volume value with “=”, e.g.:<br/><br/>`{audio:TakeMeAnywhere.mp3:=88}`                                                                                                                                                                                                                  |
+| `{audiolatency:n}` `{audio_latency:n}`                                                                                    | Overrides the audio latency setting (in milliseconds) for this song. The value must be an integer between 0 and 10000.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `{time:n}`                                                                                                                | _This setting is only used in smooth mode._ This defines how long it should take the display to scroll from the first line of the song to the last line. You can define this in minutes and seconds:<br/><br/>`{time:4:26}`<br/><br/>... or just in seconds:<br/><br/>`{time:312.56}`<br/><br/>BeatPrompter will take this time, subtract any `{pause}` time from it, and divide it by the number of bars in the song. The result is how long each bar will take to pass, so a line that spans one bar will take that amount of time to scroll offscreen, a line that spans two bars will take twice that time, etc.<br/><br/>You can also tell BeatPrompter to use the length of the backing track as the time value with the special `track` token, like this:<br/><br/>`{time:track}`<br/><br/>If you use this token, and then play the song with no backing track (using the advanced options menu), the time will be the length of the first backing track defined in the song file.                                                   |
 | `{image:filename}`                                                                                                        | _This tag is ignored when using beat mode._ Shows an image at this point in the song. Most common image formats are accepted. This allows you to simply scan in pages and use the BeatPrompter scrolling facilities to display them. Alternatively, you could insert small sections of handwritten tabs, etc, into normal text displays. Only one image tag is allowed per line. The file specified in the tag must exist in your cloud storage alongside the file that references it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `{comment:abcd}` `{c:abcd}` `{comment@User:abcd}` `{c@User:abcd}` `{comment@User:abcd###XXXXXX}` `{c@User:abcd###XXXXXX}` | Defines a comment. Note that comments defined _before_ the first line of the song will be displayed on the title screen, while comments defined _after_ the first line will be displayed as popup messages at the foot of the screen while the song is running. You can specify the audience for a comment using the @ symbol. This functionality operates in conjunction with the “Custom Comments User” preference. This prevents a user seeing a comment that isn’t intended for them. For example, only a guitarist would need to know the capo setting for a song, so you could put `{c@Guitarist:Capo 3}`, and only the user who has specified “Guitarist” as their custom comment name would see it. You can also specify multiple names/roles within one comment, e.g. `{c@Bass@BackingVocals:blah}`. You can specify a color (using an extra “###” delimiter as shown). Be aware that comments shown on the song intro screen are always drawn against a black background.                                                         |
@@ -202,6 +206,8 @@ In cases where a tag has various synonymous names, all are listed.
 | `{chord_map:x=y}`                                                                                                         | Adds a new mapping to the chord map. Any chords with names that _exactly_ match the value of `x` will be changed to the value of `y`. As with `{transpose}`, this only affects chords on or after the line that the `{chord_map}` tag is defined on.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `{capo:n}` `{manual_transpose:n}`                                                                                         | Defines the capo (or manual transpose) required to perform the song. By defining this, you allow BeatPrompter to derive the key of the song more accurately. You can also configure the app to show the capo setting on the title screen of the song. Value should be between 0 and 12, inclusive.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | `{no_chords}`                                                                                                             | If this tag is encountered, then from this line onwards, all `[chord]` tags are ignored.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| `{audiolatency:nnnn}`                                                                                                     | Sets the audio latency, overriding the default preference.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `{symtitle}`, `{symbolictitle}`                                                                                           | Defines the symbolic title for the song. This can be used in variation default files (see later). If not defined, the main title is used as the symbolic title.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | Other tags                                                                                                                | Other tags, even those used by similar apps, are ignored. Not many of them are applicable to the functionality of BeatPrompter. BeatPrompter is geared towards live performance, so showing things like “tab” notations or illustrative chord fingering diagrams is not really practical.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
 ## Files
@@ -222,20 +228,20 @@ Before it can download your data, you must tell BeatPrompter where your data is 
 
 1. Go to the `Settings` > `Files` page.
 2. Select `Storage System`. You will be prompted to choose which of the available systems you want
-   to use.
+	 to use.
 3. Select `Storage Folder`.
-    - If this is the first time you have done this, you might see one or more security prompts
-      asking
-      you to verify that you want to allow BeatPrompter to access your storage. You have to agree to
-      this in order to use BeatPrompter.
-    - Depending on what storage system you are using, you may also see a prompt asking you to choose
-      a
-      user account. You should respond appropriately.
+	- If this is the first time you have done this, you might see one or more security prompts
+		asking
+		you to verify that you want to allow BeatPrompter to access your storage. You have to agree to
+		this in order to use BeatPrompter.
+	- Depending on what storage system you are using, you may also see a prompt asking you to choose
+		a
+		user account. You should respond appropriately.
 4. If BeatPrompter successfully connects to your storage, then all being well, you should see a
-   folder browser. Browse to the location where your files are stored and press OK.
+	 folder browser. Browse to the location where your files are stored and press OK.
 5. BeatPrompter can now download your data. From the main app menu, select `Synchronize Files` from
-   the menu. The amount of time that this process takes will depend on the type of storage that you
-   are using, and the volume of data and the speed of the connection.
+	 the menu. The amount of time that this process takes will depend on the type of storage that you
+	 are using, and the volume of data and the speed of the connection.
 
 > ℹ️ **Note that, if using Google Drive, your song files don’t have to be stored as .txt, or
 .chopro, or any particular text format.** Any format that can be interpreted as text can be used,
@@ -260,8 +266,8 @@ The filter dropdown allows you to filter/change the list of items that are displ
 There are various types of filters:
 
 - The "All Songs" filter will show all songs (apart from those that have been marked as "filter
-  only",
-  or are contained within a folder that has been marked as "filter only").
+	only",
+	or are contained within a folder that has been marked as "filter only").
 - The "Temporary" filter will only show songs that have been added to the temporary song list.
 - Folder filters will only show songs from the chosen folder (and its subfolders).
 - Tag filters will only show songs that have the selected tag (s).
@@ -269,17 +275,17 @@ There are various types of filters:
 - Set list filters will only show songs contained in the selected set list.
 - The "MIDI Aliases" filter will list MIDI alias files.
 - The "MIDI Commands" filter will list all MIDI commands (e.g. aliases with no parameters that have
-  marked as commands).
+	marked as commands).
 - The "Ultimate Guitar" filter will list all songs from Ultimate Guitar that are returned by the
-  search (based on what you enter into the search text box).
+	search (based on what you enter into the search text box).
 
 __Note that multiple tag and variation filters can be selected simultaneously.__
 
 - If you select multiple tags, _all_ songs that have _any_ of the chosen tags are shown.
 - Similarly, if you select multiple variations, _all_ songs that have _any_ of the chosen
-  variations are shown.
+	variations are shown.
 - However, if you choose a mixture of tag __and__ variation filters, the list will show the
-  _intersection_ of the set of songs that each filter returns.
+	_intersection_ of the set of songs that each filter returns.
 
 ## Single File Refresh
 
@@ -453,12 +459,12 @@ display, either by:
 You can also use the pedal to control the volume of any backing tracks while they are playing.
 
 - In beat scrolling or smooth scrolling modes, any of the pedal modes will control the backing track
-  volume, raising or lowering the volume by 5% with each press.
+	volume, raising or lowering the volume by 5% with each press.
 - In manual scrolling mode, the volume is controlled by the left/right arrow function of the pedal
-  device.
+	device.
 - In manual scrolling mode, if it is not possible to scroll any further, then three quick presses of
-  the “down” pedal will take you back to the song list screen (or if you are currently using a set
-  list, to the next song).
+	the “down” pedal will take you back to the song list screen (or if you are currently using a set
+	list, to the next song).
 
 Consult your pedal documentation for instructions on how to change the mode of your pedal.
 
@@ -598,12 +604,12 @@ clipboard in ChordPro format.
 There are several limitations to the content that Ultimate Guitar provides:
 
 1) Songs from UG don't contain any timing information, so you can only display the songs in
-   manual mode.
+	 manual mode.
 2) Ultimate Guitar does not use the ChordPro format, so there is no particularly strict
-   definition of what a song should look like. To display them in BeatPrompter, the content is first
-   automatically converted to ChordPro. However, random comments, section indicators, etc, will
-   probably appear on your screen as part of the song. If this bothers you, copy the content from
-   UG and create your own nice-looking ChordPro version.
+	 definition of what a song should look like. To display them in BeatPrompter, the content is first
+	 automatically converted to ChordPro. However, random comments, section indicators, etc, will
+	 probably appear on your screen as part of the song. If this bothers you, copy the content from
+	 UG and create your own nice-looking ChordPro version.
 
 ## Version History
 
@@ -659,22 +665,22 @@ So far, MIDI functionality has been tested with the following devices and softwa
 ## Known Bugs
 
 - If a song contains a `{pause}`, MIDI song position pointer messages can produce out-of-sync
-  results. Mixing these two features is not really advised.
+	results. Mixing these two features is not really advised.
 - No version checking in Bluetooth communication messages. If you attempt to synchronize different
-  versions of the app via Bluetooth, expect crashes. Just make sure everyone is using the latest (or
-  at least, the same) version.
+	versions of the app via Bluetooth, expect crashes. Just make sure everyone is using the latest (or
+	at least, the same) version.
 - Metronome functionality in mixed-mode songs has not yet been properly implemented.
 - Due to how Google Drive converts carriage returns in Google Docs files to text, the line numbers
-  in any error messages might be slightly off.
+	in any error messages might be slightly off.
 
 ## Troubleshooting
 
 - If you have problems using any of the cloud services, try deleting all cached data pertaining to
-  the particular cloud app using your Android application manager settings.
+	the particular cloud app using your Android application manager settings.
 - If your files are downloading but not appearing in the song list, make sure there is at least a
-  `{title:Blah}` or `{t:Blah}` tag in the song file. Any text file that is downloaded that does *
-  *not** have a title declared **within** it is assumed **not** to be a song file, and will not be
-  treated as one.
+	`{title:Blah}` or `{t:Blah}` tag in the song file. Any text file that is downloaded that does *
+	*not** have a title declared **within** it is assumed **not** to be a song file, and will not be
+	treated as one.
 
 ## Acknowledgements
 

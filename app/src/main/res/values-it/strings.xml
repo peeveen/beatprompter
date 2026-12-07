@@ -101,6 +101,7 @@
     <string name="pref_showBeatStyleIcons_summary">Mostra lo stile di scorrimento della canzone come icona nella lista principale.</string>
     <string name="smoothScrollingStyle">Liscio</string>
     <string name="smooth_scrolling">Liscio Scorrimento</string>
+    <string name="smooth_mode_duration">Durata scorrimento continuo</string>
     <string name="song_options">Opzioni Canzone</string>
     <string name="sort_songs">Ordina …</string>
     <string name="sortSongs">Ordina canzone …</string>
@@ -483,4 +484,5 @@ testi e accordi [Em]nel tempo con una battuta.\n
     <string name="pref_sendInitialMidiMessagesPoint_summary">Quando devono essere inviati i messaggi MIDI iniziali?</string>
     <string name="at_title_screen">Nella schermata del titolo</string>
     <string name="after_title_screen">Dopo la schermata del titolo</string>
+    <string name="placeholder_not_yet_available">Il segnaposto {%1$s} è stato utilizzato prima di definire il tag.</string>
 </resources>
