@@ -1,0 +1,8 @@
+{t:BeatStartOwnLineTest}
+{st:Test}{bpm:170}{bpl:1}
+
+Blah blah
+
+{beatstart}
+One two three four
+One two three four

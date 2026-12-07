@@ -109,6 +109,7 @@ class SongInfoParser(private val cachedCloudFile: CachedFile) :
 	private var midiProgramChangeTrigger: MidiTrigger? = null
 	private var midiSongSelectTrigger: MidiTrigger? = null
 	private val mixedModeVariations = mutableSetOf<String>()
+	private var hasBeatStartOrStop = false
 	private var lines = 0
 	private var rating = 0
 	private var year: Int? = null
@@ -181,8 +182,10 @@ class SongInfoParser(private val cachedCloudFile: CachedFile) :
 		if (timeTag != null)
 			duration = timeTag.duration
 
-		if (beatStartTag != null || beatStopTag != null)
+		if (beatStartTag != null || beatStopTag != null) {
+			hasBeatStartOrStop = true
 			mixedModeVariations.addAll(variations.subtract(variationExclusions.flatten().toSet()))
+		}
 
 		if (ratingTag != null)
 			rating = ratingTag.rating
@@ -209,8 +212,15 @@ class SongInfoParser(private val cachedCloudFile: CachedFile) :
 	private val firstChord: String?
 		get() = chords.firstOrNull { Chord.isChord(it) }
 
-	override fun getResult(): SongFile =
-		if (title.isNullOrBlank())
+	override fun getResult(): SongFile {
+		val effectiveVariations =
+			if (variations.isEmpty()) listOf(BeatPrompter.appResources.getString(R.string.defaultVariationName)) else variations
+		val finalMixedModeVariations =
+			if (hasBeatStartOrStop)
+				mixedModeVariations + effectiveVariations.subtract(variationExclusions.flatten().toSet())
+			else
+				mixedModeVariations
+		return if (title.isNullOrBlank())
 			throw InvalidBeatPrompterFileException(R.string.noTitleFound, cachedCloudFile.name)
 		else
 			SongFile(
@@ -222,7 +232,7 @@ class SongInfoParser(private val cachedCloudFile: CachedFile) :
 				key,
 				bpm,
 				duration,
-				mixedModeVariations.toList(),
+				finalMixedModeVariations.toList(),
 				totalPauseDuration,
 				variationAudioTags.mapValues { kvp -> kvp.value.map { it.normalizedFilename } },
 				imageFiles,
@@ -235,10 +245,11 @@ class SongInfoParser(private val cachedCloudFile: CachedFile) :
 				rating,
 				year,
 				icon,
-				if (variations.isEmpty()) listOf(BeatPrompter.appResources.getString(R.string.defaultVariationName)) else variations,
+				effectiveVariations,
 				chords,
 				firstChord,
 				capo,
 				errors
 			)
+	}
 }

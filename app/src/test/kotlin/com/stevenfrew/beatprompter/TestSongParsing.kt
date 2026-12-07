@@ -74,4 +74,30 @@ class TestSongParsing {
 			assertTrue(it.isSmoothScrollable)
 		}
 	}
+
+	@Test
+	fun testBeatStartStopScrollBeat() {
+		TestUtils.testSongFileEvents("012-BeatStartStopScrollBeat.txt")
+	}
+
+	@Test
+	fun testAudioNone() {
+		val songFile = TestUtils.getTestFile("songs", "013-AudioNone.txt")
+		val (songVar2, errors) = TestUtils.parseSong(songFile, ScrollingMode.Beat, variation = "Var2")
+		assertTrue(errors.isEmpty())
+		assertEquals(listOf("mock_audio.mp3"), songVar2.songInfo.audioFiles["Var1"])
+		assertEquals(listOf("none"), songVar2.songInfo.audioFiles["Var2"])
+		assertEquals(listOf("mock_audio.mp3"), songVar2.songInfo.audioFiles["Var3"])
+		assertTrue(songVar2.audioEvents.isEmpty())
+	}
+
+	@Test
+	fun testBeatStartOwnLine() {
+		TestUtils.testSongFileEvents("014-BeatStartOwnLine.txt")
+	}
+
+	@Test
+	fun testBeatStopOwnLine() {
+		TestUtils.testSongFileEvents("015-BeatStopOwnLine.txt")
+	}
 }

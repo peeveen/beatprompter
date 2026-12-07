@@ -64,6 +64,7 @@ object TestUtils {
 	internal fun parseSong(
 		songFile: File,
 		scrollingMode: ScrollingMode = ScrollingMode.Beat,
+		variation: String? = null,
 		songFileValidator: ((SongFile) -> Unit)? = null
 	): Pair<Song, List<ContentParsingError>> {
 		val cachedFile =
@@ -80,7 +81,7 @@ object TestUtils {
 		songFileValidator?.invoke(parsedSongFile)
 		val songLoadInfo = SongLoadInfo(
 			parsedSongFile,
-			parsedSongFile.variations.first(),
+			variation ?: parsedSongFile.variations.first(),
 			scrollingMode,
 			TestDisplaySettings,
 			TestDisplaySettings
@@ -97,7 +98,7 @@ object TestUtils {
 		songFileValidator: ((SongFile) -> Unit)? = null
 	): Song {
 		val songFile = getTestFile("songs", filename)
-		val (song, errors) = parseSong(songFile, scrollingMode, songFileValidator)
+		val (song, errors) = parseSong(songFile, scrollingMode, songFileValidator = songFileValidator)
 		checkExpectedSongEvents(songFile, song, errors)
 		return song
 	}
