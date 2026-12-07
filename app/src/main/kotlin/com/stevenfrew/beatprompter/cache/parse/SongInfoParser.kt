@@ -8,6 +8,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.midi.trigger.MidiProgramChang
 import com.stevenfrew.beatprompter.cache.parse.tag.midi.trigger.MidiSongSelectTriggerTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.ActivateMidiAliasesTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.ArtistTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.AudioLatencyTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.AudioTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.BarMarkerTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.BarsPerLineTag
@@ -36,6 +37,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.song.SendMIDIClockTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfHighlightTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfVariationExclusionTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfVariationInclusionTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.SymbolicTitleTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.TagTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.TimeTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.TitleTag
@@ -53,6 +55,7 @@ import org.w3c.dom.Element
 	MidiSongSelectTriggerTag::class,
 	MidiProgramChangeTriggerTag::class,
 	TitleTag::class,
+	SymbolicTitleTag::class,
 	ArtistTag::class,
 	KeyTag::class,
 	RatingTag::class,
@@ -81,6 +84,7 @@ import org.w3c.dom.Element
 )
 @IgnoreTags(
 	LegacyTag::class,
+	AudioLatencyTag::class,
 	SendMIDIClockTag::class,
 	CommentTag::class,
 	CountTag::class,
@@ -93,7 +97,10 @@ import org.w3c.dom.Element
  */
 class SongInfoParser(private val cachedCloudFile: CachedFile) :
 	SongContentParser<SongFile>(cachedCloudFile, ScrollingMode.Beat, false, null, false) {
-	private var title: String? = null
+	private var mTitle: String? = null
+	private var mSymbolicTitle: String? = null
+	override val title: String? get() = mTitle
+	override val symbolicTitle: String? get() = mSymbolicTitle
 	private var artist: String? = null
 	private var key: String? = null
 	private var capo: Int = 0
@@ -133,6 +140,7 @@ class SongInfoParser(private val cachedCloudFile: CachedFile) :
 
 		val tagSequence = line.tags.asSequence()
 		val titleTag = tagSequence.filterIsInstance<TitleTag>().firstOrNull()
+		val symbolicTitleTag = tagSequence.filterIsInstance<SymbolicTitleTag>().firstOrNull()
 		val artistTag = tagSequence.filterIsInstance<ArtistTag>().firstOrNull()
 		val keyTag = tagSequence.filterIsInstance<KeyTag>().firstOrNull()
 		val chordTags = tagSequence.filterIsInstance<ChordTag>()
@@ -154,7 +162,10 @@ class SongInfoParser(private val cachedCloudFile: CachedFile) :
 		val capoTag = tagSequence.filterIsInstance<CapoTag>().firstOrNull()
 
 		if (titleTag != null)
-			title = titleTag.title
+			mTitle = titleTag.title
+
+		if (symbolicTitleTag != null)
+			mSymbolicTitle = symbolicTitleTag.symbolicTitle
 
 		if (artistTag != null)
 			artist = artistTag.artist
@@ -220,14 +231,15 @@ class SongInfoParser(private val cachedCloudFile: CachedFile) :
 				mixedModeVariations + effectiveVariations.subtract(variationExclusions.flatten().toSet())
 			else
 				mixedModeVariations
-		return if (title.isNullOrBlank())
+		return if (mTitle.isNullOrBlank())
 			throw InvalidBeatPrompterFileException(R.string.noTitleFound, cachedCloudFile.name)
 		else
 			SongFile(
 				cachedCloudFile,
 				lines,
 				bars,
-				title!!,
+				mTitle!!,
+				mSymbolicTitle ?: mTitle!!,
 				artist ?: "",
 				key,
 				bpm,

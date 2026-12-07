@@ -65,6 +65,7 @@ object TestUtils {
 		songFile: File,
 		scrollingMode: ScrollingMode = ScrollingMode.Beat,
 		variation: String? = null,
+		customTime: Long = 0L,
 		songFileValidator: ((SongFile) -> Unit)? = null
 	): Pair<Song, List<ContentParsingError>> {
 		val cachedFile =
@@ -84,7 +85,8 @@ object TestUtils {
 			variation ?: parsedSongFile.variations.first(),
 			scrollingMode,
 			TestDisplaySettings,
-			TestDisplaySettings
+			TestDisplaySettings,
+			customTime = customTime
 		)
 		val songParser =
 			SongParser(songLoadInfo, MockSupportFileResolver(TEST_DATA_FOLDER_PATH.pathString))
@@ -98,7 +100,9 @@ object TestUtils {
 		songFileValidator: ((SongFile) -> Unit)? = null
 	): Song {
 		val songFile = getTestFile("songs", filename)
-		val (song, errors) = parseSong(songFile, scrollingMode, songFileValidator = songFileValidator)
+		val parseResult = parseSong(songFile, scrollingMode, songFileValidator = songFileValidator)
+		val song = parseResult.first
+		val errors = parseResult.second
 		checkExpectedSongEvents(songFile, song, errors)
 		return song
 	}

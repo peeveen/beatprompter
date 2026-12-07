@@ -101,6 +101,7 @@
     <string name="pref_showBeatStyleIcons_summary">Mostra o estilo de rolagem da música como um ícone na lista principal.</string>
     <string name="smoothScrollingStyle">Suave</string>
     <string name="smooth_scrolling">Rolagem Suave</string>
+    <string name="smooth_mode_duration">Duração da rolagem suave</string>
     <string name="song_options">Opções de Música</string>
     <string name="sort_songs">Organize …</string>
     <string name="sortSongs">Classificar músicas …</string>
@@ -483,4 +484,5 @@ letras e [em]acordes no tempo, com uma batida.\n
     <string name="pref_sendInitialMidiMessagesPoint_summary">Quando devem ser enviadas as mensagens MIDI iniciais?</string>
     <string name="at_title_screen">No ecrã de título</string>
     <string name="after_title_screen">Após o ecrã de título</string>
+    <string name="placeholder_not_yet_available">O marcador de posição {%1$s} foi usado antes de definir a marca.</string>
 </resources>

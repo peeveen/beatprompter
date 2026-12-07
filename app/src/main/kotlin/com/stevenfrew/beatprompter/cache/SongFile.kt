@@ -22,6 +22,7 @@ class SongFile(
 	override val lines: Int,
 	override val bars: Int,
 	override val title: String,
+	override val symbolicTitle: String = title,
 	override val artist: String,
 	val key: String?,
 	override val bpm: Double,
@@ -66,6 +67,7 @@ class SongFile(
 	override fun writeToXML(doc: Document, element: Element) {
 		super.writeToXML(doc, element)
 		element.setAttribute(TITLE_ATTRIBUTE, title)
+		element.setAttribute(SYMBOLIC_TITLE_ATTRIBUTE, symbolicTitle)
 		element.setAttribute(ARTIST_ATTRIBUTE, artist)
 		element.setAttribute(LINES_ATTRIBUTE, "$lines")
 		element.setAttribute(BARS_ATTRIBUTE, "$bars")
@@ -99,6 +101,7 @@ class SongFile(
 
 	companion object {
 		private const val TITLE_ATTRIBUTE = "title"
+		private const val SYMBOLIC_TITLE_ATTRIBUTE = "symbolicTitle"
 		private const val ARTIST_ATTRIBUTE = "artist"
 		private const val LINES_ATTRIBUTE = "lines"
 		private const val BARS_ATTRIBUTE = "bars"
@@ -129,6 +132,9 @@ class SongFile(
 		fun readSongInfoFromAttributes(element: Element?, cachedFile: CachedFile): SongFile? =
 			if (element?.hasAttribute(TITLE_ATTRIBUTE) == true && element.hasAttribute(ARTIST_ATTRIBUTE)) {
 				val title = element.getAttribute(TITLE_ATTRIBUTE)
+				var symbolicTitle = element.getAttribute(SYMBOLIC_TITLE_ATTRIBUTE)
+				if (symbolicTitle.isNullOrBlank())
+					symbolicTitle = title
 				val artist = element.getAttribute(ARTIST_ATTRIBUTE)
 				var key: String? = element.getAttribute(KEY_ATTRIBUTE)
 				if (key.isNullOrBlank())
@@ -183,6 +189,7 @@ class SongFile(
 						lines,
 						bars,
 						title,
+						symbolicTitle,
 						artist,
 						key,
 						bpm,

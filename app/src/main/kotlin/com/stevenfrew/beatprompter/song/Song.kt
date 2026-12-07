@@ -41,7 +41,7 @@ class Song(
 	val beatCounterTextOverlayScreenString: ScreenString,
 	val songTitleHeaderLocation: PointF,
 	val loadId: UUID,
-	private val audioLatency: Int,
+	internal val audioLatency: Int,
 	val activeMidiAliasSets: Set<AliasSet>
 ) {
 	internal var currentLine: Line = lines.first()

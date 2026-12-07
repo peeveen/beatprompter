@@ -101,6 +101,7 @@
     <string name="pref_showBeatStyleIcons_summary">Muestra el estilo de desplazamiento de la canción como un icono en la lista principal.</string>
     <string name="smoothScrollingStyle">Suave</string>
     <string name="smooth_scrolling">Desplazamiento suave</string>
+    <string name="smooth_mode_duration">Duración del desplazamiento suave</string>
     <string name="song_options">Canciones Options</string>
     <string name="sort_songs">Ordenar …</string>
     <string name="sortSongs">Ordenar canciones …</string>
@@ -483,4 +484,5 @@ letras y acordes [Em]en el tiempo con el ritmo.\n
     <string name="pref_sendInitialMidiMessagesPoint_summary">¿Cuándo deben enviarse los mensajes MIDI iniciales?</string>
     <string name="at_title_screen">En la pantalla de título</string>
     <string name="after_title_screen">Después de la pantalla de título</string>
+    <string name="placeholder_not_yet_available">El marcador de posición {%1$s} se usó antes de definir la etiqueta.</string>
 </resources>

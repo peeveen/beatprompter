@@ -16,7 +16,8 @@ data class SongLoadInfo(
 	val wasStartedByMidiTrigger: Boolean = false,
 	val noAudio: Boolean = false,
 	val audioLatency: Int = 0,
-	val transposeShift: Int = 0
+	val transposeShift: Int = 0,
+	val customTime: Long = 0L
 ) {
 	val loadId = UUID.randomUUID()!!
 	val initialScrollMode

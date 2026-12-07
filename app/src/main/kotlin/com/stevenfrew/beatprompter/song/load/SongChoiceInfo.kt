@@ -14,5 +14,6 @@ data class SongChoiceInfo(
 	val screenSize: Rect,
 	val noAudio: Boolean,
 	val audioLatency: Int,
-	val transposeShift: Int
+	val transposeShift: Int,
+	val customTime: Long = 0L
 )
