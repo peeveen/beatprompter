@@ -17,6 +17,7 @@ Versions prior to 1.70 are not listed.
 	on the same line.
 - If a variation filter is selected, the default variation that plays will be based on what is
 	selected.
+- Fix filter dropdown sorting bug.
 - You can now specify `{audio:none}` for variations where there is no audio involved.
 - Smooth mode is now _always_ an option in the song play dialog. You can choose the amount of time,
 	with limits of 1 minute and 30 minutes.
