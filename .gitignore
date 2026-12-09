@@ -77,3 +77,7 @@ fastlane/readme.md
 
 *.parsedEvents.xml
 *.salive
+
+# Release mapping and release build folders
+app/release/
+mapping.txt
