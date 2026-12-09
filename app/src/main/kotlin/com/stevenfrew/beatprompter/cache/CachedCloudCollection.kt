@@ -9,6 +9,7 @@ import com.stevenfrew.beatprompter.storage.FileInfo
 import com.stevenfrew.beatprompter.storage.ItemInfo
 import com.stevenfrew.beatprompter.util.flattenAll
 import com.stevenfrew.beatprompter.util.normalize
+import com.stevenfrew.beatprompter.util.splitAndTrim
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 import kotlin.reflect.full.findAnnotation
@@ -136,6 +137,29 @@ class CachedCloudCollection {
 	fun getMappedImageFiles(vararg filenames: String): List<ImageFile> =
 		getMappedFiles(imageFiles, filenames)
 
+	fun getReferencedFragmentFiles(
+		cachedFile: CachedFile,
+		visitedFragmentNames: MutableSet<String> = mutableSetOf()
+	): List<FragmentFile> {
+		if (!cachedFile.file.exists()) return emptyList()
+		val result = mutableListOf<FragmentFile>()
+		val rawText = cachedFile.file.readText()
+		CachedFile.INCLUDE_TAG_REGEX.findAll(rawText).forEach { match ->
+			val tagContent = match.groupValues[1].trim()
+			val tokens = tagContent.splitAndTrim(",")
+			val fragmentName = tokens.firstOrNull() ?: ""
+			val normalized = fragmentName.normalize()
+			if (normalized.isNotBlank() && visitedFragmentNames.add(normalized)) {
+				val fragmentFile = getFragment(fragmentName)
+				if (fragmentFile != null) {
+					result.add(fragmentFile)
+					result.addAll(getReferencedFragmentFiles(fragmentFile, visitedFragmentNames))
+				}
+			}
+		}
+		return result
+	}
+
 	fun getFilesToRefresh(
 		fileToRefresh: CachedFile?,
 		includeDependencies: Boolean
@@ -152,6 +176,7 @@ class CachedCloudCollection {
 						}
 					})
 					addAll(fileToRefresh.imageFiles.flatMap { getMappedImageFiles(it) })
+					addAll(getReferencedFragmentFiles(fileToRefresh))
 				}
 			}
 		}

@@ -322,4 +322,54 @@ class FragmentIncludeTest {
 		val errors = parseResult.second
 		assertTrue(errors.isNotEmpty())
 	}
+
+	@Test
+	fun testSongDependenciesIncludeFragmentFiles() {
+		val fragAFile = java.io.File.createTempFile("test_frag_a_dep", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{fragment: FragA}
+				{include: FragB}
+				""".trimIndent()
+			)
+		}
+		val fragBFile = java.io.File.createTempFile("test_frag_b_dep", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{fragment: FragB}
+				[C]Line from FragB
+				""".trimIndent()
+			)
+		}
+
+		val fragACached = FragmentFileParser(CachedFile(fragAFile, "fragA_dep_id", fragAFile.name, java.util.Date(), "hash", emptyList())).parse()
+		val fragBCached = FragmentFileParser(CachedFile(fragBFile, "fragB_dep_id", fragBFile.name, java.util.Date(), "hash", emptyList())).parse()
+
+		val songFile = java.io.File.createTempFile("test_song_dep", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{title: Song Dep Test}
+				{include: FragA}
+				Verse 1
+				""".trimIndent()
+			)
+		}
+
+		val songCachedFile = CachedFile(songFile, "song_dep_id", songFile.name, java.util.Date(), "hash", emptyList())
+		val parsedSong = com.stevenfrew.beatprompter.cache.parse.SongInfoParser(songCachedFile).parse()
+
+		val collection = CachedCloudCollection().apply {
+			add(fragACached)
+			add(fragBCached)
+			add(parsedSong)
+		}
+
+		val refreshList = collection.getFilesToRefresh(parsedSong, includeDependencies = true)
+		assertTrue(refreshList.contains(parsedSong))
+		assertTrue(refreshList.contains(fragACached))
+		assertTrue(refreshList.contains(fragBCached))
+	}
 }

@@ -40,11 +40,13 @@ Versions prior to 1.70 are not listed.
 	cannot end with `?`.
 - Bug fix for temporarily missing scrollbeat indicator when using `{beatstart}`/`{beatstop}`.
 - Audio filenames in `{audio}` tags and image filenames in `{image}` tags can now end with `?` to
-  mark them as optional (e.g. `{audio:track.mp3?}`, `{image:chart.png?}`). If an optional file is
-  missing, no error is generated.
+	mark them as optional (e.g. `{audio:track.mp3?}`, `{image:chart.png?}`). If an optional file is
+	missing, no error is generated.
 - Any `{audio}` or `{image}` tag within an optional variation section (e.g. `{varstart:Acoustic?}`)
-  is automatically treated as optional.
+	is automatically treated as optional.
 - Fixed incorrect line numbers in error messages.
+- "Force refresh (including dependencies)" now refetches included song fragment files as
+  dependencies.
 
 ## 1.84
 
