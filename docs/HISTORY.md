@@ -38,7 +38,7 @@ Versions prior to 1.70 are not listed.
 	`{varstart:Acoustic?}`). If the named variation does not exist in the song, no error is generated
 	and the section is safely ignored or included. Variation names defined in `{variations}` tags
 	cannot end with `?`.
-- Bug fix for temporarily missing scrollbeat indicator when using `{beatstart`/`{beatstop}`.
+- Bug fix for temporarily missing scrollbeat indicator when using `{beatstart}`/`{beatstop}`.
 - Audio filenames in `{audio}` tags can now end with `?` to mark them as optional (e.g.
 	`{audio:track.mp3?}`). If an optional audio file is missing, no error is generated and it is
 	treated as `{audio:none}`.
