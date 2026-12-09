@@ -42,6 +42,7 @@ Versions prior to 1.70 are not listed.
 - Audio filenames in `{audio}` tags can now end with `?` to mark them as optional (e.g.
 	`{audio:track.mp3?}`). If an optional audio file is missing, no error is generated and it is
 	treated as `{audio:none}`.
+- Fixed incorrect line numbers in error messages.
 
 ## 1.84
 

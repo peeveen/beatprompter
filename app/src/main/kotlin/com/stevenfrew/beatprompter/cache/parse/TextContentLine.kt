@@ -11,6 +11,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.TagParsingHelper
 open class TextContentLine<TFileType>(
 	line: String,
 	val lineNumber: Int,
+	val sourceFile: String? = null,
 	tagParseHelper: TagParsingHelper<TFileType>,
 	parser: TextContentParser<TFileType>,
 	private val useUnicodeEllipsis: Boolean,
@@ -35,6 +36,7 @@ open class TextContentLine<TFileType>(
 			parser.addError(
 				ContentParsingError(
 					lineNumber,
+					sourceFile,
 					R.string.lineTooLong,
 					lineNumber,
 					MAX_LINE_LENGTH
@@ -50,11 +52,11 @@ open class TextContentLine<TFileType>(
 			val lineWithoutTag =
 				currentLine.substring(0, tagString.start) + currentLine.substring(tagString.end + 1)
 			try {
-				val tag = parser.parseTag(tagString, lineNumber, tagParseHelper)
+				val tag = parser.parseTag(tagString, lineNumber, sourceFile, tagParseHelper)
 				if (tag != null)
 					tagCollection.add(tag)
 			} catch (mte: MalformedTagException) {
-				parser.addError(ContentParsingError(lineNumber, mte))
+				parser.addError(ContentParsingError(lineNumber, sourceFile, mte))
 			}
 			currentLine = lineWithoutTag.trim()
 		}

@@ -143,6 +143,45 @@ class TestSongParsing {
 	}
 
 	@Test
+	fun testCrlfErrorLineNumbers() {
+		val crlfSongText = "{t:Error Line Number Bug}\r\n" +
+				"{st:Google Drive}\r\n" +
+				"{variation:Unaccompanied}\r\n" +
+				"{bpm:120}\r\n" +
+				"\r\n" +
+				"{bpl:2}\r\n" +
+				",[COUNT-IN]\r\n" +
+				"{audio:DoesNotExist.mp3}\r\n" +
+				"Oh something something something"
+
+		val crlfFile = java.io.File.createTempFile("test_crlf_err", ".txt").apply {
+			deleteOnExit()
+			writeText(crlfSongText)
+		}
+
+		val emptyResolver = object : com.stevenfrew.beatprompter.cache.parse.SupportFileResolver {
+			override fun getMappedAudioFiles(filename: String) = emptyList<com.stevenfrew.beatprompter.cache.AudioFile>()
+			override fun getMappedImageFiles(filename: String) = emptyList<com.stevenfrew.beatprompter.cache.ImageFile>()
+		}
+
+		val cachedFile = com.stevenfrew.beatprompter.cache.CachedFile(
+			crlfFile, "id", crlfFile.name, java.util.Date(), "hash", emptyList()
+		)
+		val songInfo = com.stevenfrew.beatprompter.cache.parse.SongInfoParser(cachedFile).parse()
+		val loadInfo = com.stevenfrew.beatprompter.song.load.SongLoadInfo(
+			songInfo, "Default", com.stevenfrew.beatprompter.song.ScrollingMode.Beat,
+			com.stevenfrew.beatprompter.graphics.DisplaySettings(1, 8.0f, 80.0f, com.stevenfrew.beatprompter.graphics.Rect(0, 0, 1000, 1000)),
+			com.stevenfrew.beatprompter.graphics.DisplaySettings(1, 8.0f, 80.0f, com.stevenfrew.beatprompter.graphics.Rect(0, 0, 1000, 1000))
+		)
+		val parser = com.stevenfrew.beatprompter.cache.parse.SongParser(loadInfo, emptyResolver)
+		parser.parse()
+		val errors = parser.errors
+
+		val err3 = errors.first { it.lineNumber == 3 }
+		assertEquals(3, err3.lineNumber)
+	}
+
+	@Test
 	fun testPlaceholderError() {
 		val errorTempFile = java.io.File.createTempFile("test_placeholders_error", ".txt").apply {
 			deleteOnExit()

@@ -17,7 +17,7 @@ class FragmentFileParser(private val cachedCloudFile: CachedFile) :
 			return it
 		}
 		val rawContent = if (cachedCloudFile.file.exists()) cachedCloudFile.file.readText() else ""
-		val firstLine = rawContent.split('\r', '\n')
+		val firstLine = rawContent.lines()
 			.map { it.trim().removeControlCharacters() }
 			.firstOrNull { it.isNotEmpty() && !it.startsWith('#') } ?: ""
 		val match = FragmentFile.FRAGMENT_HEADER_REGEX.find(firstLine)

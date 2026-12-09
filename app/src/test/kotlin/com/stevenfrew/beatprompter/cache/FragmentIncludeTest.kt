@@ -195,6 +195,51 @@ class FragmentIncludeTest {
 	}
 
 	@Test
+	fun testSourceLineAndFileTrackingInErrors() {
+		val fragFile = java.io.File.createTempFile("test_frag_err", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{fragment: frag_err_test}
+				{unknown_tag_in_frag}
+				[C]Line 2 of frag
+				""".trimIndent()
+			)
+		}
+		val fragCachedFile = CachedFile(fragFile, "frag_err_id", fragFile.name, java.util.Date(), "hash", emptyList())
+		val fragmentFile = FragmentFileParser(fragCachedFile).parse()
+
+		val collection = CachedCloudCollection().apply {
+			add(fragmentFile)
+		}
+		Cache.cachedCloudItems = collection
+
+		val songTempFile = java.io.File.createTempFile("test_song_line_err", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{title: Source Line Error Test}
+				{include: frag_err_test}
+				{unknown_tag_in_song}
+				Verse 1
+				""".trimIndent()
+			)
+		}
+
+		val songParseResult = TestUtils.parseSong(songTempFile)
+		val errors = songParseResult.second
+
+		assertEquals(2, errors.size)
+		val fragError = errors.first { it.sourceFile == "frag_err_test" }
+		assertEquals(2, fragError.lineNumber)
+		assertTrue(fragError.toString().startsWith("frag_err_test (2):"))
+
+		val songError = errors.first { it.sourceFile == null }
+		assertEquals(3, songError.lineNumber)
+		assertTrue(songError.toString().startsWith("3:"))
+	}
+
+	@Test
 	fun testCircularIncludeError() {
 		val fragAFile = java.io.File.createTempFile("test_frag_a", ".txt").apply {
 			deleteOnExit()

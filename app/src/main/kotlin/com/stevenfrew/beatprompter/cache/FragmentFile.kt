@@ -26,6 +26,28 @@ class FragmentFile internal constructor(
 			text
 	}
 
+	fun getRawSourceLines(): List<SourceLine> {
+		if (!file.exists()) return emptyList()
+		val rawLines = file.readText().removeControlCharacters().lines()
+		var headerFound = false
+		val result = mutableListOf<SourceLine>()
+		rawLines.forEachIndexed { idx, lineStr ->
+			val lineNum = idx + 1
+			if (!headerFound) {
+				val trimmed = lineStr.trim()
+				if (trimmed.isNotEmpty() && !trimmed.startsWith('#')) {
+					val match = FRAGMENT_HEADER_REGEX.find(trimmed)
+					if (match != null) {
+						headerFound = true
+						return@forEachIndexed
+					}
+				}
+			}
+			result.add(SourceLine(lineStr, lineNum, fragmentName))
+		}
+		return result
+	}
+
 	override fun writeToXML(doc: Document, element: Element) {
 		super.writeToXML(doc, element)
 		element.setAttribute(FRAGMENT_NAME_ATTRIBUTE, fragmentName)

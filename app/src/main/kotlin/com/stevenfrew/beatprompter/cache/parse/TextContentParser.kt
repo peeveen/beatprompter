@@ -18,6 +18,7 @@ import com.stevenfrew.beatprompter.util.removeControlCharacters
 import org.w3c.dom.Element
 import java.lang.reflect.InvocationTargetException
 import kotlin.reflect.KClass
+import kotlin.reflect.KParameter
 import kotlin.reflect.full.findAnnotation
 import kotlin.reflect.full.primaryConstructor
 
@@ -33,28 +34,29 @@ abstract class TextContentParser<TFileResult>(
 ) : ContentParser<TFileResult> {
 	override fun parse(element: Element?): TFileResult {
 		val tagParseHelper = TagParsingUtility.getTagParsingHelper(this)
-		var lineNumber = 0
 		val fileTags = mutableSetOf<KClass<out Tag>>()
 		val livePairings = mutableSetOf<Pair<KClass<out Tag>, KClass<out Tag>>>()
-		val content: String = contentProvider.getContent()
+		val sourceLines = contentProvider.getSourceLines()
 		if (contentProvider is CachedFile) {
 			contentProvider.includeErrors.forEach { e ->
 				when (e) {
-					is CircularIncludeException -> addError(ContentParsingError(1, R.string.circular_include_error, e.fragmentName))
-					is FragmentNotFoundException -> addError(ContentParsingError(1, R.string.fragment_not_found_error, e.fragmentName))
+					is CircularIncludeException -> addError(ContentParsingError(lineNumber = 1, sourceFile = e.fragmentName, resourceId = R.string.circular_include_error, e.fragmentName))
+					is FragmentNotFoundException -> addError(ContentParsingError(lineNumber = 1, sourceFile = e.fragmentName, resourceId = R.string.fragment_not_found_error, e.fragmentName))
 				}
 			}
 		}
-		content.split('\r', '\n').forEach { strLine ->
-			++lineNumber
-			val txt = strLine.trim().removeControlCharacters()
+		sourceLines.forEach { sourceLine ->
+			val lineNumber = sourceLine.lineNumber
+			val sourceFile = sourceLine.sourceFile
+			val txt = sourceLine.text.trim().removeControlCharacters()
 
 			// Ignore empty lines and comments
 			if (txt.isNotEmpty() && !txt.startsWith('#')) {
-				val processedTxt = preprocessLine(txt, lineNumber)
+				val processedTxt = preprocessLine(txt, lineNumber, sourceFile)
 				val textLine = TextContentLine(
 					processedTxt,
 					lineNumber,
+					sourceFile,
 					tagParseHelper,
 					this,
 					useUnicodeEllipsis,
@@ -127,7 +129,7 @@ abstract class TextContentParser<TFileResult>(
 
 	open fun resolvePlaceholder(placeholderName: String, lineNumber: Int): String? = null
 
-	private fun preprocessLine(line: String, lineNumber: Int): String {
+	private fun preprocessLine(line: String, lineNumber: Int, sourceFile: String? = null): String {
 		var result = line
 		PLACEHOLDER_REGEX.findAll(line).forEach { match ->
 			val fullPlaceholder = match.value
@@ -139,6 +141,7 @@ abstract class TextContentParser<TFileResult>(
 				addError(
 					ContentParsingError(
 						lineNumber,
+						sourceFile,
 						R.string.placeholder_not_yet_available,
 						fullPlaceholder
 					)
@@ -154,6 +157,7 @@ abstract class TextContentParser<TFileResult>(
 	fun parseTag(
 		foundTag: FoundTag,
 		lineNumber: Int,
+		sourceFile: String?,
 		parseHelper: TagParsingHelper<TFileResult>
 	): Tag? {
 		// Should we ignore this tag?
@@ -166,10 +170,11 @@ abstract class TextContentParser<TFileResult>(
 				// Construct a tag of this class
 				try {
 					tagClass.primaryConstructor?.apply {
-						return if (parameters.size == 4)
-							call(foundTag.name, lineNumber, foundTag.start, foundTag.value)
-						else
-							call(foundTag.name, lineNumber, foundTag.start)
+						return when (parameters.size) {
+							5 -> call(foundTag.name, lineNumber, foundTag.start, foundTag.value, sourceFile)
+							4 -> call(foundTag.name, lineNumber, foundTag.start, foundTag.value)
+							else -> call(foundTag.name, lineNumber, foundTag.start)
+						}
 					}
 				} catch (ite: InvocationTargetException) {
 					throw ite.targetException

@@ -13,6 +13,7 @@ import com.stevenfrew.beatprompter.cache.parse.SongInfoParser
 import com.stevenfrew.beatprompter.cache.parse.TextContentProvider
 import com.stevenfrew.beatprompter.storage.SuccessfulDownloadResult
 import com.stevenfrew.beatprompter.util.normalize
+import com.stevenfrew.beatprompter.util.removeControlCharacters
 import com.stevenfrew.beatprompter.util.splitAndTrim
 import org.w3c.dom.Document
 import org.w3c.dom.Element
@@ -98,40 +99,67 @@ open class CachedFile : CachedItem, TextContentProvider {
 			}
 
 		fun expandIncludes(
-			text: String,
+			lines: List<SourceLine>,
 			includeStack: Set<String>,
 			includeErrors: MutableList<IncludeException>
-		): String {
-			var result = text
-			INCLUDE_TAG_REGEX.findAll(text).forEach { match ->
-				val fullTag = match.value
-				val tagContent = match.groupValues[1].trim()
-				val tokens = tagContent.splitAndTrim(",")
-				val fragmentName = tokens.firstOrNull() ?: ""
-				val parameters = tokens.drop(1)
-				val normalized = fragmentName.normalize()
-
-				if (includeStack.contains(normalized)) {
-					includeErrors.add(CircularIncludeException(fragmentName))
-					result = result.replace(fullTag, "")
+		): List<SourceLine> {
+			val result = mutableListOf<SourceLine>()
+			for (sourceLine in lines) {
+				val text = sourceLine.text
+				val matches = INCLUDE_TAG_REGEX.findAll(text).toList()
+				if (matches.isEmpty()) {
+					result.add(sourceLine)
 				} else {
-					val fragmentFile = Cache.getFragment(fragmentName)
-					if (fragmentFile == null) {
-						includeErrors.add(FragmentNotFoundException(fragmentName))
-						result = result.replace(fullTag, "")
-					} else {
-						var fragmentRaw = fragmentFile.getRawContent()
-						parameters.forEachIndexed { idx, param ->
-							val placeholderRegex = Regex("""\[\[%${idx + 1}\??]]""", RegexOption.IGNORE_CASE)
-							fragmentRaw = placeholderRegex.replace(fragmentRaw) { param }
+					var lineExpanded = false
+					var currentLineText = text
+					val expandedLinesForThisSourceLine = mutableListOf<SourceLine>()
+
+					for (match in matches) {
+						val fullTag = match.value
+						val tagContent = match.groupValues[1].trim()
+						val tokens = tagContent.splitAndTrim(",")
+						val fragmentName = tokens.firstOrNull() ?: ""
+						val parameters = tokens.drop(1)
+						val normalized = fragmentName.normalize()
+
+						if (includeStack.contains(normalized)) {
+							includeErrors.add(CircularIncludeException(fragmentName))
+							currentLineText = currentLineText.replace(fullTag, "")
+						} else {
+							val fragmentFile = Cache.getFragment(fragmentName)
+							if (fragmentFile == null) {
+								includeErrors.add(FragmentNotFoundException(fragmentName))
+								currentLineText = currentLineText.replace(fullTag, "")
+							} else {
+								var fragSourceLines = fragmentFile.getRawSourceLines()
+								fragSourceLines = fragSourceLines.map { fragLine ->
+									var fText = fragLine.text
+									parameters.forEachIndexed { idx, param ->
+										val placeholderRegex = Regex("""\[\[%${idx + 1}\??]]""", RegexOption.IGNORE_CASE)
+										fText = placeholderRegex.replace(fText) { param }
+									}
+									fText = UNRESOLVED_OPTIONAL_PARAM_REGEX.replace(fText, "")
+									fragLine.copy(text = fText)
+								}
+								val expandedFragLines = expandIncludes(
+									fragSourceLines,
+									includeStack + normalized,
+									includeErrors
+								)
+								if (currentLineText.replace(fullTag, "").isBlank()) {
+									expandedLinesForThisSourceLine.addAll(expandedFragLines)
+									lineExpanded = true
+								} else {
+									val fragText = expandedFragLines.joinToString("\n") { it.text }
+									currentLineText = currentLineText.replace(fullTag, fragText)
+								}
+							}
 						}
-						fragmentRaw = UNRESOLVED_OPTIONAL_PARAM_REGEX.replace(fragmentRaw, "")
-						val fragmentContent = expandIncludes(
-							fragmentRaw,
-							includeStack + normalized,
-							includeErrors
-						)
-						result = result.replace(fullTag, fragmentContent)
+					}
+					if (lineExpanded) {
+						result.addAll(expandedLinesForThisSourceLine)
+					} else {
+						result.add(sourceLine.copy(text = currentLineText))
 					}
 				}
 			}
@@ -141,10 +169,15 @@ open class CachedFile : CachedItem, TextContentProvider {
 
 	val includeErrors = mutableListOf<IncludeException>()
 
-	override fun getContent(): String {
+	override fun getSourceLines(): List<SourceLine> {
 		includeErrors.clear()
-		if (!file.exists()) return ""
-		val rawText = file.readText()
-		return expandIncludes(rawText, emptySet(), includeErrors)
+		if (!file.exists()) return emptyList()
+		val rawLines = file.readText().removeControlCharacters().lines()
+			.mapIndexed { idx, line -> SourceLine(line, idx + 1, null) }
+		return expandIncludes(rawLines, emptySet(), includeErrors)
+	}
+
+	override fun getContent(): String {
+		return getSourceLines().joinToString("\n") { it.text }
 	}
 }

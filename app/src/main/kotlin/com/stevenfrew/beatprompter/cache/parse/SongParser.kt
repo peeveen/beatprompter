@@ -1127,13 +1127,14 @@ class SongParser(
 			spacePerMessageLine = min(spacePerMessageLine, tenPercent)
 			var errorCounter = 0
 			for (error in uniqueErrors) {
+				val errorColor = if (error.sourceFile != null) START_SCREEN_FRAGMENT_ERROR_COLOR else START_SCREEN_ERROR_COLOR
 				startScreenStrings.add(
 					ScreenString.create(
 						error.toString(),
 						paint,
 						nativeDeviceSettings.screenSize.width,
 						spacePerMessageLine,
-						START_SCREEN_ERROR_COLOR,
+						errorColor,
 						false
 					)
 				)
@@ -1435,6 +1436,7 @@ class SongParser(
 
 		private const val DEFAULT_START_SCREEN_COMMENT_COLOR = Color.WHITE
 		private const val START_SCREEN_ERROR_COLOR = Color.RED
+		private const val START_SCREEN_FRAGMENT_ERROR_COLOR = 0xFFFF8C00.toInt()
 		private const val START_SCREEN_TITLE_COLOR = Color.YELLOW
 		private const val START_SCREEN_ARTIST_COLOR = Color.YELLOW
 		private const val START_SCREEN_BPM_COLOR = Color.CYAN
