@@ -303,6 +303,10 @@ class FragmentIncludeTest {
 		val parseResult = TestUtils.parseSong(songFile)
 		val errors = parseResult.second
 		assertTrue(errors.isNotEmpty())
+		val err = errors.first { it.message.contains("non_existent_fragment") }
+		assertEquals(2, err.lineNumber)
+		assertEquals(null, err.sourceFile)
+		assertTrue(err.toString().startsWith("2:"))
 	}
 
 	@Test
@@ -371,5 +375,60 @@ class FragmentIncludeTest {
 		assertTrue(refreshList.contains(parsedSong))
 		assertTrue(refreshList.contains(fragACached))
 		assertTrue(refreshList.contains(fragBCached))
+	}
+
+	@Test
+	fun testCacheRebuildParsesFragmentFilesBeforeSongFiles() {
+		val fragFile = java.io.File.createTempFile("test_rebuild_frag", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{fragment: RepertoireAudio}
+				{audio: repertoire.wav}
+				""".trimIndent()
+			)
+		}
+		val songFile = java.io.File.createTempFile("test_rebuild_song", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{title: Rebuild Test}
+				{include: RepertoireAudio}
+				Verse 1
+				""".trimIndent()
+			)
+		}
+
+		val fragCachedFile = CachedFile(fragFile, "rebuild_frag_id", fragFile.name, java.util.Date(), "hash", emptyList())
+		val songCachedFile = CachedFile(songFile, "rebuild_song_id", songFile.name, java.util.Date(), "hash", emptyList())
+
+		val fragFileObj = FragmentFileParser(fragCachedFile).parse()
+
+		val docBuilder = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder()
+		val doc = docBuilder.newDocument()
+		val root = doc.createElement("beatprompterDatabase")
+		doc.appendChild(root)
+
+		val initialCollection = CachedCloudCollection().apply {
+			add(fragFileObj)
+			add(com.stevenfrew.beatprompter.cache.parse.SongInfoParser(songCachedFile).parse())
+		}
+		initialCollection.writeToXML(doc, root)
+
+		val rebuildCollection = CachedCloudCollection()
+		Cache.cachedCloudItems = rebuildCollection
+
+		val fragElements = root.getElementsByTagName("fragment")
+		assertEquals(1, fragElements.length)
+		val fragElem = fragElements.item(0) as org.w3c.dom.Element
+		rebuildCollection.add(FragmentFileParser(fragCachedFile).parse(fragElem))
+
+		val songElements = root.getElementsByTagName("song")
+		assertEquals(1, songElements.length)
+		val songElem = songElements.item(0) as org.w3c.dom.Element
+		val rebuiltSong = com.stevenfrew.beatprompter.cache.parse.SongInfoParser(songCachedFile).parse(songElem)
+		rebuildCollection.add(rebuiltSong)
+
+		assertTrue(rebuiltSong.errors.isEmpty())
 	}
 }

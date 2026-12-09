@@ -39,9 +39,11 @@ abstract class TextContentParser<TFileResult>(
 		val sourceLines = contentProvider.getSourceLines()
 		if (contentProvider is CachedFile) {
 			contentProvider.includeErrors.forEach { e ->
+				val lineNum = e.sourceLine?.lineNumber ?: 1
+				val srcFile = e.sourceLine?.sourceFile
 				when (e) {
-					is CircularIncludeException -> addError(ContentParsingError(lineNumber = 1, sourceFile = e.fragmentName, resourceId = R.string.circular_include_error, e.fragmentName))
-					is FragmentNotFoundException -> addError(ContentParsingError(lineNumber = 1, sourceFile = e.fragmentName, resourceId = R.string.fragment_not_found_error, e.fragmentName))
+					is CircularIncludeException -> addError(ContentParsingError(lineNumber = lineNum, sourceFile = srcFile, resourceId = R.string.circular_include_error, e.fragmentName))
+					is FragmentNotFoundException -> addError(ContentParsingError(lineNumber = lineNum, sourceFile = srcFile, resourceId = R.string.fragment_not_found_error, e.fragmentName))
 				}
 			}
 		}

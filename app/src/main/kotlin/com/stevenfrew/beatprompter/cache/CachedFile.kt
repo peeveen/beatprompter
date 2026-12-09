@@ -123,12 +123,12 @@ open class CachedFile : CachedItem, TextContentProvider {
 						val normalized = fragmentName.normalize()
 
 						if (includeStack.contains(normalized)) {
-							includeErrors.add(CircularIncludeException(fragmentName))
+							includeErrors.add(CircularIncludeException(fragmentName, sourceLine))
 							currentLineText = currentLineText.replace(fullTag, "")
 						} else {
 							val fragmentFile = Cache.getFragment(fragmentName)
 							if (fragmentFile == null) {
-								includeErrors.add(FragmentNotFoundException(fragmentName))
+								includeErrors.add(FragmentNotFoundException(fragmentName, sourceLine))
 								currentLineText = currentLineText.replace(fullTag, "")
 							} else {
 								var fragSourceLines = fragmentFile.getRawSourceLines()

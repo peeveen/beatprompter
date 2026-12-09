@@ -15,7 +15,7 @@ android {
 		multiDexEnabled true
 		targetSdk = 37
 		resourceConfigurations += ['en', 'fr', 'pt', 'de', 'es', 'it']
-		versionCode 614
+		versionCode 615
 		versionName "1.85"
 	}
 	signingConfigs {
