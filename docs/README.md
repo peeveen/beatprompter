@@ -667,7 +667,7 @@ I created BeatPrompter for my own use in live performances. I “eat my own dog 
 marketing people like to say, so I really don’t want it to fail.
 
 I am an ignorant Brit, so the translations for the various languages were done using Google
-Translate. If there is anything unpleasant in there, then I blame Google.
+Translate and Gemini. If there is anything unpleasant in there, then I blame Google.
 
 BeatPrompter was created with Android Studio, and was tested, and confirmed as working, with the
 following devices:
@@ -698,8 +698,6 @@ So far, MIDI functionality has been tested with the following devices and softwa
 	versions of the app via Bluetooth, expect crashes. Just make sure everyone is using the latest (or
 	at least, the same) version.
 - Metronome functionality in mixed-mode songs has not yet been properly implemented.
-- Due to how Google Drive converts carriage returns in Google Docs files to text, the line numbers
-	in any error messages might be slightly off.
 
 ## Troubleshooting
 

@@ -46,7 +46,8 @@ Versions prior to 1.70 are not listed.
 	is automatically treated as optional.
 - Fixed incorrect line numbers in error messages.
 - "Force refresh (including dependencies)" now refetches included song fragment files as
-  dependencies.
+	dependencies.
+- Ran an AI agent over the non-English translations.
 
 ## 1.84
 
