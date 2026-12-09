@@ -416,9 +416,15 @@ class FragmentIncludeTest {
 			)
 		}
 
-		val parseResult = TestUtils.parseSong(songFile)
-		val errors = parseResult.second
-		assertTrue(errors.isEmpty())
+		val parseResultOpenMic = TestUtils.parseSong(songFile, com.stevenfrew.beatprompter.song.ScrollingMode.Beat, variation = "OpenMic")
+		val songOpenMic = parseResultOpenMic.first
+		val errorsOpenMic = parseResultOpenMic.second
+		assertTrue(errorsOpenMic.isEmpty())
+
+		val parseResultGuitaraoke = TestUtils.parseSong(songFile, com.stevenfrew.beatprompter.song.ScrollingMode.Beat, variation = "Guitaraoke")
+		val songGuitaraoke = parseResultGuitaraoke.first
+		val errorsGuitaraoke = parseResultGuitaraoke.second
+		assertTrue(errorsGuitaraoke.isEmpty())
 	}
 
 	@Test
