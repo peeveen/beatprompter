@@ -378,6 +378,50 @@ class FragmentIncludeTest {
 	}
 
 	@Test
+	fun testInlineIncludeExpansion() {
+		val fragFile = java.io.File.createTempFile("test_inline_frag", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{fragment: RepertoireAudio}
+				{varstart: Guitaraoke?}
+				{audio: [[symtitle]]_Guitaraoke[[%1?]].wav}
+				{varend}
+				{varstart: OpenMic?}
+				{audio: [[symtitle]]_OpenMic[[%1?]].wav}
+				{varend}
+				{varstart: Unaccompanied?}
+				{audio: none}
+				{varend}
+				""".trimIndent()
+			)
+		}
+		val fragCachedFile = CachedFile(fragFile, "inline_frag_id", fragFile.name, java.util.Date(), "hash", emptyList())
+		val fragmentFile = FragmentFileParser(fragCachedFile).parse()
+
+		val collection = CachedCloudCollection().apply {
+			add(fragmentFile)
+		}
+		Cache.cachedCloudItems = collection
+
+		val songFile = java.io.File.createTempFile("test_inline_song", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{title: Inline Include Test}
+				{variations: Guitaraoke, OpenMic}
+				{beatstart}{bpm:123.213}{bpl:2}{include: RepertoireAudio, Part1}
+				,As they [F]ask her to focus on
+				""".trimIndent()
+			)
+		}
+
+		val parseResult = TestUtils.parseSong(songFile)
+		val errors = parseResult.second
+		assertTrue(errors.isEmpty())
+	}
+
+	@Test
 	fun testCacheRebuildParsesFragmentFilesBeforeSongFiles() {
 		val fragFile = java.io.File.createTempFile("test_rebuild_frag", ".txt").apply {
 			deleteOnExit()

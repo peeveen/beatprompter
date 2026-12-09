@@ -105,63 +105,79 @@ open class CachedFile : CachedItem, TextContentProvider {
 		): List<SourceLine> {
 			val result = mutableListOf<SourceLine>()
 			for (sourceLine in lines) {
-				val text = sourceLine.text
-				val matches = INCLUDE_TAG_REGEX.findAll(text).toList()
-				if (matches.isEmpty()) {
-					result.add(sourceLine)
-				} else {
-					var lineExpanded = false
-					var currentLineText = text
-					val expandedLinesForThisSourceLine = mutableListOf<SourceLine>()
-
-					for (match in matches) {
-						val fullTag = match.value
-						val tagContent = match.groupValues[1].trim()
-						val tokens = tagContent.splitAndTrim(",")
-						val fragmentName = tokens.firstOrNull() ?: ""
-						val parameters = tokens.drop(1)
-						val normalized = fragmentName.normalize()
-
-						if (includeStack.contains(normalized)) {
-							includeErrors.add(CircularIncludeException(fragmentName, sourceLine))
-							currentLineText = currentLineText.replace(fullTag, "")
+				var currentLines = listOf(sourceLine)
+				while (true) {
+					var hasIncludeMatch = false
+					val nextPassLines = mutableListOf<SourceLine>()
+					for (curLine in currentLines) {
+						val text = curLine.text
+						val match = INCLUDE_TAG_REGEX.find(text)
+						if (match == null || hasIncludeMatch) {
+							nextPassLines.add(curLine)
 						} else {
-							val fragmentFile = Cache.getFragment(fragmentName)
-							if (fragmentFile == null) {
-								includeErrors.add(FragmentNotFoundException(fragmentName, sourceLine))
-								currentLineText = currentLineText.replace(fullTag, "")
+							hasIncludeMatch = true
+							val fullTag = match.value
+							val tagContent = match.groupValues[1].trim()
+							val tokens = tagContent.splitAndTrim(",")
+							val fragmentName = tokens.firstOrNull() ?: ""
+							val parameters = tokens.drop(1)
+							val normalized = fragmentName.normalize()
+
+							if (includeStack.contains(normalized)) {
+								includeErrors.add(CircularIncludeException(fragmentName, curLine))
+								val strippedText = text.replace(fullTag, "")
+								nextPassLines.add(curLine.copy(text = strippedText))
 							} else {
-								var fragSourceLines = fragmentFile.getRawSourceLines()
-								fragSourceLines = fragSourceLines.map { fragLine ->
-									var fText = fragLine.text
-									parameters.forEachIndexed { idx, param ->
-										val placeholderRegex = Regex("""\[\[%${idx + 1}\??]]""", RegexOption.IGNORE_CASE)
-										fText = placeholderRegex.replace(fText) { param }
-									}
-									fText = UNRESOLVED_OPTIONAL_PARAM_REGEX.replace(fText, "")
-									fragLine.copy(text = fText)
-								}
-								val expandedFragLines = expandIncludes(
-									fragSourceLines,
-									includeStack + normalized,
-									includeErrors
-								)
-								if (currentLineText.replace(fullTag, "").isBlank()) {
-									expandedLinesForThisSourceLine.addAll(expandedFragLines)
-									lineExpanded = true
+								val fragmentFile = Cache.getFragment(fragmentName)
+								if (fragmentFile == null) {
+									includeErrors.add(FragmentNotFoundException(fragmentName, curLine))
+									val strippedText = text.replace(fullTag, "")
+									nextPassLines.add(curLine.copy(text = strippedText))
 								} else {
-									val fragText = expandedFragLines.joinToString("\n") { it.text }
-									currentLineText = currentLineText.replace(fullTag, fragText)
+									var fragSourceLines = fragmentFile.getRawSourceLines()
+									fragSourceLines = fragSourceLines.map { fragLine ->
+										var fText = fragLine.text
+										parameters.forEachIndexed { idx, param ->
+											val placeholderRegex = Regex("""\[\[%${idx + 1}\??]]""", RegexOption.IGNORE_CASE)
+											fText = placeholderRegex.replace(fText) { param }
+										}
+										fText = UNRESOLVED_OPTIONAL_PARAM_REGEX.replace(fText, "")
+										fragLine.copy(text = fText)
+									}
+									val expandedFragLines = expandIncludes(
+										fragSourceLines,
+										includeStack + normalized,
+										includeErrors
+									)
+									val tagIndex = text.indexOf(fullTag)
+									val prefix = text.substring(0, tagIndex)
+									val suffix = text.substring(tagIndex + fullTag.length)
+
+									if (expandedFragLines.isEmpty()) {
+										val newText = prefix + suffix
+										if (newText.isNotBlank()) {
+											nextPassLines.add(curLine.copy(text = newText))
+										}
+									} else if (expandedFragLines.size == 1) {
+										val firstFrag = expandedFragLines.first()
+										nextPassLines.add(firstFrag.copy(text = prefix + firstFrag.text + suffix))
+									} else {
+										expandedFragLines.forEachIndexed { idx, fragLine ->
+											when (idx) {
+												0 -> nextPassLines.add(fragLine.copy(text = prefix + fragLine.text))
+												expandedFragLines.size - 1 -> nextPassLines.add(fragLine.copy(text = fragLine.text + suffix))
+												else -> nextPassLines.add(fragLine)
+											}
+										}
+									}
 								}
 							}
 						}
 					}
-					if (lineExpanded) {
-						result.addAll(expandedLinesForThisSourceLine)
-					} else {
-						result.add(sourceLine.copy(text = currentLineText))
-					}
+					currentLines = nextPassLines
+					if (!hasIncludeMatch) break
 				}
+				result.addAll(currentLines)
 			}
 			return result
 		}
