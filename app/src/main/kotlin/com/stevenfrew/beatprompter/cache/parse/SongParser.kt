@@ -872,7 +872,6 @@ class SongParser(
 
 		// Okay, we can now create the beat events for this line.
 		(0 until currentLineBeatInfo.beats).forEach { beatIndex ->
-			currentLineBeatInfo.beats - beatIndex
 			val beatsRemaining = currentLineBeatInfo.beats - beatIndex
 			// Calculate the scroll beat.
 			// If the number of beats remaining in this line is greater than the BPB,
