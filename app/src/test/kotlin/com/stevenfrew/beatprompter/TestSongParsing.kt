@@ -182,6 +182,88 @@ class TestSongParsing {
 	}
 
 	@Test
+	fun testAudioAndImageInOptionalVariationSection() {
+		val songText = """
+			{title: Optional Section Audio Test}
+			{variations: Default}
+			{varstart: NonExistent?}
+			{audio: missing_audio.wav}
+			{image: missing_image.png}
+			{varend}
+			Verse 1
+		""".trimIndent()
+
+		val songTempFile = java.io.File.createTempFile("test_opt_section_audio", ".txt").apply {
+			deleteOnExit()
+			writeText(songText)
+		}
+
+		val emptyResolver = object : com.stevenfrew.beatprompter.cache.parse.SupportFileResolver {
+			override fun getMappedAudioFiles(filename: String) = emptyList<com.stevenfrew.beatprompter.cache.AudioFile>()
+			override fun getMappedImageFiles(filename: String) = emptyList<com.stevenfrew.beatprompter.cache.ImageFile>()
+		}
+
+		val cachedFile = com.stevenfrew.beatprompter.cache.CachedFile(
+			songTempFile, "id", songTempFile.name, java.util.Date(), "hash", emptyList()
+		)
+		val songInfo = com.stevenfrew.beatprompter.cache.parse.SongInfoParser(cachedFile).parse()
+		val loadInfo = com.stevenfrew.beatprompter.song.load.SongLoadInfo(
+			songInfo, "Default", com.stevenfrew.beatprompter.song.ScrollingMode.Beat,
+			com.stevenfrew.beatprompter.graphics.DisplaySettings(1, 8.0f, 80.0f, com.stevenfrew.beatprompter.graphics.Rect(0, 0, 1000, 1000)),
+			com.stevenfrew.beatprompter.graphics.DisplaySettings(1, 8.0f, 80.0f, com.stevenfrew.beatprompter.graphics.Rect(0, 0, 1000, 1000))
+		)
+		val parser = com.stevenfrew.beatprompter.cache.parse.SongParser(loadInfo, emptyResolver)
+		parser.parse()
+		assertTrue(parser.errors.isEmpty())
+	}
+
+	@Test
+	fun testOptionalImageTag() {
+		val tag = com.stevenfrew.beatprompter.cache.parse.tag.song.ImageTag("image", 1, 0, "chart.png?")
+		assertTrue(tag.isOptional)
+		assertEquals("chart.png", tag.filename)
+
+		val emptyResolver = object : com.stevenfrew.beatprompter.cache.parse.SupportFileResolver {
+			override fun getMappedAudioFiles(filename: String) = emptyList<com.stevenfrew.beatprompter.cache.AudioFile>()
+			override fun getMappedImageFiles(filename: String) = emptyList<com.stevenfrew.beatprompter.cache.ImageFile>()
+		}
+
+		val optImageFile = java.io.File.createTempFile("test_opt_image", ".txt").apply {
+			deleteOnExit()
+			writeText("{title: Opt Image}\n{image: missing_chart.png?}")
+		}
+		val cachedFile = com.stevenfrew.beatprompter.cache.CachedFile(
+			optImageFile, "id", optImageFile.name, java.util.Date(), "hash", emptyList()
+		)
+		val songInfo = com.stevenfrew.beatprompter.cache.parse.SongInfoParser(cachedFile).parse()
+		val loadInfo = com.stevenfrew.beatprompter.song.load.SongLoadInfo(
+			songInfo, "Default", com.stevenfrew.beatprompter.song.ScrollingMode.Beat,
+			com.stevenfrew.beatprompter.graphics.DisplaySettings(1, 8.0f, 80.0f, com.stevenfrew.beatprompter.graphics.Rect(0, 0, 1000, 1000)),
+			com.stevenfrew.beatprompter.graphics.DisplaySettings(1, 8.0f, 80.0f, com.stevenfrew.beatprompter.graphics.Rect(0, 0, 1000, 1000))
+		)
+		val parserOpt = com.stevenfrew.beatprompter.cache.parse.SongParser(loadInfo, emptyResolver)
+		parserOpt.parse()
+		assertTrue(parserOpt.errors.isEmpty())
+
+		val reqImageFile = java.io.File.createTempFile("test_req_image", ".txt").apply {
+			deleteOnExit()
+			writeText("{title: Req Image}\n{image: missing_chart.png}")
+		}
+		val reqCachedFile = com.stevenfrew.beatprompter.cache.CachedFile(
+			reqImageFile, "id2", reqImageFile.name, java.util.Date(), "hash", emptyList()
+		)
+		val reqSongInfo = com.stevenfrew.beatprompter.cache.parse.SongInfoParser(reqCachedFile).parse()
+		val reqLoadInfo = com.stevenfrew.beatprompter.song.load.SongLoadInfo(
+			reqSongInfo, "Default", com.stevenfrew.beatprompter.song.ScrollingMode.Beat,
+			com.stevenfrew.beatprompter.graphics.DisplaySettings(1, 8.0f, 80.0f, com.stevenfrew.beatprompter.graphics.Rect(0, 0, 1000, 1000)),
+			com.stevenfrew.beatprompter.graphics.DisplaySettings(1, 8.0f, 80.0f, com.stevenfrew.beatprompter.graphics.Rect(0, 0, 1000, 1000))
+		)
+		val parserReq = com.stevenfrew.beatprompter.cache.parse.SongParser(reqLoadInfo, emptyResolver)
+		parserReq.parse()
+		assertTrue(parserReq.errors.isNotEmpty())
+	}
+
+	@Test
 	fun testPlaceholderError() {
 		val errorTempFile = java.io.File.createTempFile("test_placeholders_error", ".txt").apply {
 			deleteOnExit()

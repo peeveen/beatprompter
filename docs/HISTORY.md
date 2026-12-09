@@ -39,9 +39,11 @@ Versions prior to 1.70 are not listed.
 	and the section is safely ignored or included. Variation names defined in `{variations}` tags
 	cannot end with `?`.
 - Bug fix for temporarily missing scrollbeat indicator when using `{beatstart}`/`{beatstop}`.
-- Audio filenames in `{audio}` tags can now end with `?` to mark them as optional (e.g.
-	`{audio:track.mp3?}`). If an optional audio file is missing, no error is generated and it is
-	treated as `{audio:none}`.
+- Audio filenames in `{audio}` tags and image filenames in `{image}` tags can now end with `?` to
+  mark them as optional (e.g. `{audio:track.mp3?}`, `{image:chart.png?}`). If an optional file is
+  missing, no error is generated.
+- Any `{audio}` or `{image}` tag within an optional variation section (e.g. `{varstart:Acoustic?}`)
+  is automatically treated as optional.
 - Fixed incorrect line numbers in error messages.
 
 ## 1.84
