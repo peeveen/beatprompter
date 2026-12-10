@@ -387,13 +387,8 @@ object Cache {
 					if (useXmlData) element else null
 				)
 			},
-			SongFile::class to { element, useXmlData ->
-				SongInfoParser(CachedFile(element)).parse(
-					if (useXmlData) element else null
-				)
-			},
-			SetListFile::class to { element, useXmlData ->
-				SetListFileParser(CachedFile(element)).parse(
+			FragmentFile::class to { element, useXmlData ->
+				FragmentFileParser(CachedFile(element)).parse(
 					if (useXmlData) element else null
 				)
 			},
@@ -402,8 +397,13 @@ object Cache {
 					if (useXmlData) element else null
 				)
 			},
-			FragmentFile::class to { element, useXmlData ->
-				FragmentFileParser(CachedFile(element)).parse(
+			SongFile::class to { element, useXmlData ->
+				SongInfoParser(CachedFile(element)).parse(
+					if (useXmlData) element else null
+				)
+			},
+			SetListFile::class to { element, useXmlData ->
+				SetListFileParser(CachedFile(element)).parse(
 					if (useXmlData) element else null
 				)
 			},

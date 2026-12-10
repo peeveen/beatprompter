@@ -26,10 +26,13 @@ class ImageTag internal constructor(
 ) : ValueTag(name, lineNumber, position, value) {
 	val filename: String
 	val scalingMode: ImageScalingMode
+	var isOptional: Boolean
 
 	init {
 		val bits = value.splitAndTrim(":")
-		filename = File(bits[0]).name
+		val rawFilename = File(bits[0]).name
+		isOptional = rawFilename.endsWith("?")
+		filename = if (isOptional) rawFilename.dropLast(1) else rawFilename
 		scalingMode =
 			if (bits.size > 1)
 				parseImageScalingMode(bits[1])

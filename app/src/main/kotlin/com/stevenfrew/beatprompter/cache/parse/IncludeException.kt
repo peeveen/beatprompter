@@ -1,9 +1,11 @@
 package com.stevenfrew.beatprompter.cache.parse
 
-sealed class IncludeException(val fragmentName: String, message: String) : Exception(message)
+import com.stevenfrew.beatprompter.cache.SourceLine
 
-class CircularIncludeException(fragmentName: String) :
-	IncludeException(fragmentName, "Circular include detected for fragment '$fragmentName'")
+sealed class IncludeException(val fragmentName: String, val sourceLine: SourceLine?, message: String) : Exception(message)
 
-class FragmentNotFoundException(fragmentName: String) :
-	IncludeException(fragmentName, "Fragment '$fragmentName' was not found")
+class CircularIncludeException(fragmentName: String, sourceLine: SourceLine? = null) :
+	IncludeException(fragmentName, sourceLine, "Circular include detected for fragment '$fragmentName'")
+
+class FragmentNotFoundException(fragmentName: String, sourceLine: SourceLine? = null) :
+	IncludeException(fragmentName, sourceLine, "Fragment '$fragmentName' was not found")

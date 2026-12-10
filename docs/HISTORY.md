@@ -23,7 +23,7 @@ Versions prior to 1.70 are not listed.
 	with limits of 1 minute and 30 minutes.
 - Added new `{symtitle}` tag for defining a "symbolic title". For example, if the song title is "My
 	Song", the symbolic title could be "mysong" or "MySong". If unassigned, the symbolic title
-  defaults to the song title with all whitespace and invalid filename characters removed.
+	defaults to the song title with all whitespace and invalid filename characters removed.
 - POTENTIAL BREAKING CHANGE: Song files can now use `[[...]]` as placeholders. These will be
 	replaced when the song is loaded. Currently supported placeholder values are `title` and
 	`symtitle`. This allows you to define tags like `{audio:[[symtitle]].wav}`.
@@ -39,9 +39,16 @@ Versions prior to 1.70 are not listed.
 	`{varstart:Acoustic?}`). If the named variation does not exist in the song, no error is generated
 	and the section is safely ignored or included. Variation names defined in `{variations}` tags
 	cannot end with `?`.
-- Audio filenames in `{audio}` tags can now end with `?` to mark them as optional (e.g.
-	`{audio:track.mp3?}`). If an optional audio file is missing, no error is generated and it is
-	treated as `{audio:none}`.
+- Bug fix for temporarily missing scrollbeat indicator when using `{beatstart}`/`{beatstop}`.
+- Audio filenames in `{audio}` tags and image filenames in `{image}` tags can now end with `?` to
+	mark them as optional (e.g. `{audio:track.mp3?}`, `{image:chart.png?}`). If an optional file is
+	missing, no error is generated.
+- Any `{audio}` or `{image}` tag within an optional variation section (e.g. `{varstart:Acoustic?}`)
+	is automatically treated as optional.
+- Fixed incorrect line numbers in error messages.
+- "Force refresh (including dependencies)" now refetches included song fragment files as
+	dependencies.
+- Ran an AI agent over the non-English translations.
 
 ## 1.84
 

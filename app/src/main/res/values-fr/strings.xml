@@ -51,7 +51,7 @@
     <string name="fileNotFound">Le fichier "%1$s" non trouvé!</string>
     <string name="pref_fixedLineHeight_title">Hauteur de la ligne fixe</string>
     <string name="fontSizes">Les tailles de police</string>
-    <string name="force_refresh">Refresh Force (fichier chanson uniquement)</string>
+    <string name="force_refresh">Forcer le rafraîchissement (fichier chanson uniquement)</string>
     <string name="pref_highlightColor_title">Couleur de surbrillance</string>
     <string name="pref_highlightColor_summary">Couleur de surbrillance à appliquer à mis en évidence le texte lyrique.</string>
     <string name="pref_defaultPause_message">Si une chanson est affiché en mode "défilement régulier", ce paramètre crée une pause automatique au début de la chanson, pris en compte dans la durée de la chanson totale.</string>
@@ -81,13 +81,13 @@
     <string name="doubleValueTooLow">La valeur minimale est %1$d, valeur trouvée était %2$.2f.</string>
     <string name="pref_minLines_title">Lignes visibles minimum</string>
     <string name="pref_trackOffset_text">ms</string>
-    <string name="noTitleFound">Non {title} trouvée dans le fichier de la chanson "%1$s"</string>
+    <string name="noTitleFound">Aucun {title} trouvé dans le fichier de la chanson "%1$s"</string>
     <string name="no_audio">Aucune piste d\'accompagnement</string>
-    <string name="metronomeOff">De</string>
-    <string name="metronomeOn">Sur</string>
-    <string name="play">Jouer</string>
-    <string name="play_submenu">Jouer …</string>
-    <string name="play_options">Options de jeu</string>
+    <string name="metronomeOff">Désactivé</string>
+    <string name="metronomeOn">Activé</string>
+    <string name="play">Lire</string>
+    <string name="play_submenu">Lire …</string>
+    <string name="play_options">Options de lecture</string>
     <string name="rightJustified">Droite</string>
     <string name="scroll_mode">Mode de défilement</string>
     <string name="pref_scrollingStyle_title">Le style scrolling</string>
@@ -186,7 +186,7 @@
     <string name="channel_specifier_cannot_merge_with_channel_specifier">La valeur chaîne spécificateur ne peut pas contenir de soulignement.</string>
     <string name="clear_set">Setlist temporaire effacer</string>
     <string name="cloud_sync_explanation">BeatPrompter lit tous vos fichiers de chanson, vos fichiers audio, vos listes de sets et plus encore à partir du stockage en nuage ou local. Il supporte actuellement Google Drive, Dropbox ou Microsoft OneDrive.</string>
-    <string name="connect_to_leader_string">Se connecter au chef</string>
+    <string name="connect_to_leader_string">Se connecter au leader de groupe</string>
     <string name="default_alias_set_name">Par défaut MIDI Alias Set</string>
     <string name="empty_tag">Le tag est vide.</string>
     <string name="force_refresh_midi_alias">Forcer l\'actualisation du fichier d\'alias MIDI</string>
@@ -293,7 +293,7 @@ Paroles et [Em]accords dans le temps avec un battement.\n
     <string name="bluetoothModeBandLeader">Band Leader (serveur)</string>
     <string name="bluetoothModeBandMember">Membre du groupe (client)</string>
     <string name="none">Aucun</string>
-    <string name="disconnectedFromBandLeader">Connexion perdue au chef de bande</string>
+    <string name="disconnectedFromBandLeader">Connexion perdue avec le leader de groupe</string>
     <string name="hasDisconnected">s\'est déconnecté</string>
     <string name="pref_bluetoothMode_dialogTitle">Mode Bluetooth</string>
     <string name="pref_bluetoothMode_summary">Configurez la façon dont votre appareil communique avec les membres de la bande.</string>

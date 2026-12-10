@@ -25,7 +25,7 @@ class AudioTag internal constructor(
 	val filename: String
 	val normalizedFilename: String
 	val volume: Int
-	val isOptional: Boolean
+	var isOptional: Boolean
 
 	val isNone: Boolean
 		get() = isNoneFilename(normalizedFilename)

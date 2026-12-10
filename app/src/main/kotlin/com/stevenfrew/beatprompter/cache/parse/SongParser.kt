@@ -543,7 +543,8 @@ class SongParser(
 				if (imageTag != null) {
 					val imageFiles =
 						supportFileResolver.getMappedImageFiles(imageTag.filename)
-					if (imageFiles.isNotEmpty())
+					val imageFileExists = imageFiles.isNotEmpty() && imageFiles.first().file.exists()
+					if (imageFileExists)
 						try {
 							lineObj = ImageLine(
 								imageFiles.first(),
@@ -561,8 +562,10 @@ class SongParser(
 							addError(ContentParsingError(imageTag, t))
 						}
 					else {
-						workLine = BeatPrompter.appResources.getString(R.string.missing_image_file_warning)
-						addError(ContentParsingError(imageTag, R.string.missing_image_file_warning))
+						if (!imageTag.isOptional) {
+							workLine = BeatPrompter.appResources.getString(R.string.missing_image_file_warning)
+							addError(ContentParsingError(imageTag, R.string.missing_image_file_warning))
+						}
 						imageTag = null
 					}
 				}
@@ -872,7 +875,6 @@ class SongParser(
 
 		// Okay, we can now create the beat events for this line.
 		(0 until currentLineBeatInfo.beats).forEach { beatIndex ->
-			currentLineBeatInfo.beats - beatIndex
 			val beatsRemaining = currentLineBeatInfo.beats - beatIndex
 			// Calculate the scroll beat.
 			// If the number of beats remaining in this line is greater than the BPB,
@@ -1128,13 +1130,14 @@ class SongParser(
 			spacePerMessageLine = min(spacePerMessageLine, tenPercent)
 			var errorCounter = 0
 			for (error in uniqueErrors) {
+				val errorColor = if (error.sourceFile != null) START_SCREEN_FRAGMENT_ERROR_COLOR else START_SCREEN_ERROR_COLOR
 				startScreenStrings.add(
 					ScreenString.create(
 						error.toString(),
 						paint,
 						nativeDeviceSettings.screenSize.width,
 						spacePerMessageLine,
-						START_SCREEN_ERROR_COLOR,
+						errorColor,
 						false
 					)
 				)
@@ -1436,6 +1439,7 @@ class SongParser(
 
 		private const val DEFAULT_START_SCREEN_COMMENT_COLOR = Color.WHITE
 		private const val START_SCREEN_ERROR_COLOR = Color.RED
+		private const val START_SCREEN_FRAGMENT_ERROR_COLOR = 0xFFFF8C00.toInt()
 		private const val START_SCREEN_TITLE_COLOR = Color.YELLOW
 		private const val START_SCREEN_ARTIST_COLOR = Color.YELLOW
 		private const val START_SCREEN_BPM_COLOR = Color.CYAN

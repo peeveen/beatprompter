@@ -9,8 +9,9 @@ open class ValueTag internal constructor(
 	name: String,
 	lineNumber: Int,
 	position: Int,
-	value: String
-) : Tag(name, lineNumber, position) {
+	value: String,
+	sourceFile: String? = null
+) : Tag(name, lineNumber, position, sourceFile) {
 	init {
 		value.ifBlank { throw MalformedTagException(R.string.tag_has_blank_value, name) }
 	}

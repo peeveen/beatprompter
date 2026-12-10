@@ -6,5 +6,6 @@ package com.stevenfrew.beatprompter.cache.parse.tag
 abstract class Tag protected constructor(
 	val name: String,
 	internal val lineNumber: Int,
-	val position: Int
+	val position: Int,
+	internal val sourceFile: String? = null
 )

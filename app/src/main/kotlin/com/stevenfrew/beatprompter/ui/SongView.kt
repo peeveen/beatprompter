@@ -398,7 +398,7 @@ class SongView
 			paint.color = backgroundColorLookup[100]
 			canvas.drawRect(originalBeatCountRect, paint)
 			paint.color = scrollMarkerColor
-			if (currentLine.scrollMode === ScrollingMode.Beat && showScrollIndicator)
+			if (this.currentLine.scrollMode === ScrollingMode.Beat && showScrollIndicator)
 				canvas.drawRect(scrollIndicatorRect, paint)
 			paint.color = beatCounterColor
 			paint.strokeWidth = 1.0f
@@ -848,7 +848,7 @@ class SongView
 		nanosecondsPerBeat = Utils.nanosecondsPerBeat(event.bpm)
 		val beatWidth = song!!.displaySettings.screenSize.width.toDouble() / event.bpb.toDouble()
 		val currentBeatCounterWidth = (beatWidth * (event.beat + 1).toDouble()).toInt()
-		if (event.willScrollOnBeat != -1) {
+		if (event.willScrollOnBeat >= 0) {
 			val thirdWidth = beatWidth / 3
 			val thirdHeight = song!!.beatCounterRect.height / 3.0
 			val scrollIndicatorStart = (beatWidth * event.willScrollOnBeat + thirdWidth).toInt()

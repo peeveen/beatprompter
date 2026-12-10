@@ -52,6 +52,7 @@ abstract class SongContentParser<TResultType>(
 	protected val variations = mutableListOf<String>()
 
 	protected val variationExclusions: ArrayDeque<List<String>> = ArrayDeque()
+	private val optionalVariationSectionStack = ArrayDeque<Boolean>()
 
 	abstract val title: String?
 	abstract val symbolicTitle: String?
@@ -108,6 +109,17 @@ abstract class SongContentParser<TResultType>(
 			if (variations.contains(entry.name)) entry.name else null
 		}.toSet()
 
+		if (variationExclusionStartTag != null || variationInclusionStartTag != null) {
+			val isOptionalSection = variationEntries.any { it.isOptional }
+			optionalVariationSectionStack.addLast(isOptionalSection)
+		}
+
+		val inOptionalSection = optionalVariationSectionStack.any { it }
+		if (inOptionalSection) {
+			line.tags.filterIsInstance<AudioTag>().forEach { it.isOptional = true }
+			line.tags.filterIsInstance<ImageTag>().forEach { it.isOptional = true }
+		}
+
 		if (variationExclusionStartTag != null)
 			variationExclusions.add(effectiveTagVariations.toList())
 		if (variationInclusionStartTag != null)
@@ -122,8 +134,11 @@ abstract class SongContentParser<TResultType>(
 			tagSequence.filterIsInstance<EndOfVariationExclusionTag>().firstOrNull()
 		val variationInclusionEndTag =
 			tagSequence.filterIsInstance<EndOfVariationInclusionTag>().firstOrNull()
-		if (variationExclusionEndTag != null || variationInclusionEndTag != null)
+		if (variationExclusionEndTag != null || variationInclusionEndTag != null) {
 			variationExclusions.removeLast()
+			if (optionalVariationSectionStack.isNotEmpty())
+				optionalVariationSectionStack.removeLast()
+		}
 		// If we're in an exclusion section, bail out. We do not process any other tags or text.
 		if (excludeLine)
 			return false
