@@ -64,6 +64,7 @@ class MockPreferences(
 	override val minimumManualFontSize: Int = 8,
 	override val maximumManualFontSize: Int = 80,
 	override val tabTextSize: Int = 28,
+	override val fullWidthTabs: Boolean = true,
 	override val useExternalStorage: Boolean = false,
 	override val mimicBandLeaderDisplay: Boolean = true,
 	override val playNextSong: String = "",

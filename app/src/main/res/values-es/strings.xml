@@ -494,4 +494,6 @@ letras y acordes [Em]en el tiempo con el ritmo.\n
 	<string name="pref_tabFirstNoteColor_title">Color de primera nota de tablatura animada</string>
 	<string name="pref_tabTextSize_title">Tamaño de texto de tablatura</string>
 	<string name="pref_tabTextSize_summary">Tamaño de fuente y elemento para gráficos de tablatura de guitarra.</string>
+	<string name="pref_fullWidthTabs_title">Tablaturas de guitarra a ancho completo</string>
+	<string name="pref_fullWidthTabs_summary">Extender gráficos de tablatura de guitarra en todo el ancho de la pantalla.</string>
 </resources>

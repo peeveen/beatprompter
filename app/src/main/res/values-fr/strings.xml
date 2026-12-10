@@ -494,4 +494,6 @@ Paroles et [Em]accords dans le temps avec un battement.\n
     <string name="pref_tabFirstNoteColor_title">Couleur de première note de tab animée</string>
     <string name="pref_tabTextSize_title">Taille de texte des tabs</string>
     <string name="pref_tabTextSize_summary">Taille de police et d\'élément pour les graphiques de tablature de guitare.</string>
+    <string name="pref_fullWidthTabs_title">Tabs guitare en pleine largeur</string>
+    <string name="pref_fullWidthTabs_summary">Étendre les graphiques de tablature de guitare sur toute la largeur de l\'écran.</string>
 </resources>

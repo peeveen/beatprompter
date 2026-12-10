@@ -494,4 +494,6 @@ Em]zeigt den Beat Progression.\n
 	<string name="pref_tabFirstNoteColor_title">Farbe der ersten Tab-Note</string>
 	<string name="pref_tabTextSize_title">Tab-Textgröße</string>
 	<string name="pref_tabTextSize_summary">Schrift- und Elementgröße für Gitarren-Tabulatur-Grafiken.</string>
+	<string name="pref_fullWidthTabs_title">Gitarren-Tabs in voller Breite</string>
+	<string name="pref_fullWidthTabs_summary">Gitarren-Tabulatur-Grafiken über die gesamte Bildschirmbreite erstrecken.</string>
 </resources>

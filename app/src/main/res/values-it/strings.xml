@@ -494,4 +494,6 @@ testi e accordi [Em]nel tempo con una battuta.\n
 	<string name="pref_tabFirstNoteColor_title">Colore prima nota di intavolatura animata</string>
 	<string name="pref_tabTextSize_title">Dimensione testo intavolatura</string>
 	<string name="pref_tabTextSize_summary">Dimensione carattere ed elemento per la grafica dell\'intavolatura della chitarra.</string>
+	<string name="pref_fullWidthTabs_title">Intavolature chitarra a larghezza intera</string>
+	<string name="pref_fullWidthTabs_summary">Estendi la grafica dell\'intavolatura della chitarra su tutta la larghezza dello schermo.</string>
 </resources>

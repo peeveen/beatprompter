@@ -169,6 +169,20 @@ class TestTabParsing {
 	}
 
 	@Test
+	fun testOpenStringNoteParsing() {
+		val rawLines = listOf(
+			"e --0--5--7--8--",
+			"B --------------",
+			"G --------------"
+		)
+
+		val tab = TabParser.parse(rawLines, TabMode.Animated)
+		val openNote = tab.notes.first { it.fret == 0 }
+		assertEquals(0, openNote.fret)
+		assertEquals(5, tab.minFret)
+	}
+
+	@Test
 	fun testInvalidTabDelayValues() {
 		val songFileTooLow = java.io.File.createTempFile("test_song_tab_low", ".txt").apply {
 			deleteOnExit()
