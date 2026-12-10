@@ -26,6 +26,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.song.ChordMapTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.ChordTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.CommentTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.CountTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.VariableTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfChorusTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfHighlightTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfVariationExclusionTag
@@ -99,6 +100,7 @@ import kotlin.math.roundToInt
 
 @ParseTags(
 	ImageTag::class,
+	VariableTag::class,
 	PauseTag::class,
 	SendMIDIClockTag::class,
 	CommentTag::class,

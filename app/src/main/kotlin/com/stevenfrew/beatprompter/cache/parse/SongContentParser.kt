@@ -15,6 +15,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.song.BeatStopTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.BeatsPerBarTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.BeatsPerMinuteTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.ChordTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.VariableTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfVariationExclusionTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfVariationInclusionTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.FragmentTag
@@ -53,18 +54,31 @@ abstract class SongContentParser<TResultType>(
 
 	protected val variationExclusions: ArrayDeque<List<String>> = ArrayDeque()
 	private val optionalVariationSectionStack = ArrayDeque<Boolean>()
+	protected val definedVariables = mutableMapOf<String, String>()
 
 	abstract val title: String?
 	abstract val symbolicTitle: String?
 
-	override fun resolvePlaceholder(placeholderName: String, lineNumber: Int): String? =
-		when {
-			placeholderName.equals("title", ignoreCase = true) -> title
-			placeholderName.equals("symtitle", ignoreCase = true) -> symbolicTitle ?: title?.let { Utils.makeDefaultSymbolicTitle(it) }
-			else -> super.resolvePlaceholder(placeholderName, lineNumber)
+	override fun resolvePlaceholder(placeholderName: String, lineNumber: Int): String? {
+		val isOptional = placeholderName.endsWith("?")
+		val cleanName = if (isOptional) placeholderName.dropLast(1) else placeholderName
+		val lowercaseName = cleanName.lowercase()
+
+		val resolvedValue = when {
+			definedVariables.containsKey(lowercaseName) -> definedVariables[lowercaseName]
+			lowercaseName == "title" -> title
+			lowercaseName == "symtitle" -> symbolicTitle ?: title?.let { Utils.makeDefaultSymbolicTitle(it) }
+			else -> super.resolvePlaceholder(cleanName, lineNumber)
 		}
 
+		return resolvedValue ?: if (isOptional) "" else null
+	}
+
 	override fun parseLine(line: TextContentLine<TResultType>): Boolean {
+		line.tags.filterIsInstance<VariableTag>().forEach { tag ->
+			definedVariables[tag.variableName.lowercase()] = tag.variableValue
+		}
+
 		val lastLineBeatInfo = currentLineBeatInfo
 
 		val commaBars = line.tags.filterIsInstance<BarMarkerTag>().size

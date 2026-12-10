@@ -22,6 +22,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.song.CapoTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.ChordTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.CommentTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.CountTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.VariableTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfHighlightTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfVariationExclusionTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfVariationInclusionTag
@@ -54,6 +55,7 @@ import org.w3c.dom.Element
 @ParseTags(
 	TimeTag::class,
 	ImageTag::class,
+	VariableTag::class,
 	MidiSongSelectTriggerTag::class,
 	MidiProgramChangeTriggerTag::class,
 	TitleTag::class,

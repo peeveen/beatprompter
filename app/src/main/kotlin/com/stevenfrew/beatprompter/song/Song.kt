@@ -23,7 +23,7 @@ class Song(
 	val songInfo: SongInfo,
 	val displaySettings: DisplaySettings,
 	firstEvent: LinkedEvent,
-	private val lines: List<Line>,
+	internal val lines: List<Line>,
 	internal val audioEvents: List<AudioEvent>,
 	val initialMidiMessages: List<MidiMessage>,
 	private val beatBlocks: List<BeatBlock>,

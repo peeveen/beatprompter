@@ -48,6 +48,9 @@ Versions prior to 1.70 are not listed.
 - Fixed incorrect line numbers in error messages.
 - "Force refresh (including dependencies)" now refetches included song fragment files as
 	dependencies.
+- Added `{var:name,value}` (synonym `{variable:name,value}`) tag for defining ad-hoc variables, with
+  `[[name]]` placeholder substitution. Variable names must start with a letter and cannot end with
+  `?`.
 - Sometimes a `{beatstart}` section is only onscreen by a few pixels, making it hard to spot, so the
 	scroll indicator bar now also pulses with the beatstart section highlight color when a
 	`{beatstart}` section is visible on screen in Manual mode.

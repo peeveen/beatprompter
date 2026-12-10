@@ -489,4 +489,5 @@ letras y acordes [Em]en el tiempo con el ritmo.\n
 	<string name="circular_include_error">Inclusión circular detectada para el fragmento \'%1$s\'.</string>
 	<string name="fragment_tag_not_allowed_in_song">La etiqueta {fragment} solo se puede utilizar al principio de un archivo de fragmentos.</string>
 	<string name="variation_name_cannot_end_with_question_mark">Los nombres de variación definidos en la etiqueta {variations} no pueden terminar con \'?\'.</string>
+	<string name="invalid_variable_tag_name">Los nombres de variables definidos en la etiqueta {var} o {variable} deben comenzar con un carácter alfabético y no pueden terminar con \'?\'.</string>
 </resources>
