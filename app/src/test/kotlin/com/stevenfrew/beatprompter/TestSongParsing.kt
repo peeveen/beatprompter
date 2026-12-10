@@ -314,6 +314,12 @@ class TestSongParsing {
 	}
 
 	@Test
+	fun testImageTagInBeatMode() {
+		val tag = com.stevenfrew.beatprompter.cache.parse.tag.song.ImageTag("image", 1, 0, "chart.png")
+		assertEquals("chart.png", tag.filename)
+	}
+
+	@Test
 	fun testPlaceholderError() {
 		val errorTempFile = java.io.File.createTempFile("test_placeholders_error", ".txt").apply {
 			deleteOnExit()
