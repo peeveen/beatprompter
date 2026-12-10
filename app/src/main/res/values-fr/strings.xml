@@ -490,4 +490,8 @@ Paroles et [Em]accords dans le temps avec un battement.\n
     <string name="fragment_tag_not_allowed_in_song">La balise {fragment} ne peut être utilisée qu\'au début d\'un fichier de fragments.</string>
     <string name="variation_name_cannot_end_with_question_mark">Les noms de variantes définis dans la balise {variations} ne peuvent pas se terminer par \'?\'.</string>
     <string name="invalid_variable_tag_name">Les noms de variables définis dans la balise {var} ou {variable} doivent commencer par un caractère alphabétique et ne peuvent pas se terminer par \'?\'.</string>
+    <string name="pref_tabActiveNoteColor_title">Couleur de note active de tab animée</string>
+    <string name="pref_tabFirstNoteColor_title">Couleur de première note de tab animée</string>
+    <string name="pref_tabTextSize_title">Taille de texte des tabs</string>
+    <string name="pref_tabTextSize_summary">Taille de police et d\'élément pour les graphiques de tablature de guitare.</string>
 </resources>

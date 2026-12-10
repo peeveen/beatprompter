@@ -490,4 +490,8 @@ testi e accordi [Em]nel tempo con una battuta.\n
 	<string name="fragment_tag_not_allowed_in_song">Il tag {fragment} può essere utilizzato solo all\'inizio di un file frammento.</string>
 	<string name="variation_name_cannot_end_with_question_mark">I nomi delle varianti definiti nel tag {variations} non possono terminare con \'?\'.</string>
 	<string name="invalid_variable_tag_name">I nomi delle variabili definiti nel tag {var} o {variable} devono iniziare con un carattere alfabetico e non possono terminare con \'?\'.</string>
+	<string name="pref_tabActiveNoteColor_title">Colore nota attiva di intavolatura animata</string>
+	<string name="pref_tabFirstNoteColor_title">Colore prima nota di intavolatura animata</string>
+	<string name="pref_tabTextSize_title">Dimensione testo intavolatura</string>
+	<string name="pref_tabTextSize_summary">Dimensione carattere ed elemento per la grafica dell\'intavolatura della chitarra.</string>
 </resources>

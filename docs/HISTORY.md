@@ -7,11 +7,11 @@ Versions prior to 1.70 are not listed.
 - Bug fixes:
 	- Fix for bug where `{scrollbeat}` was offset after a `{beatstart}`, `{beatstop}` section.
 	- Fix for bug where `{beatstart}` section didn't work unless a `{variation}` or `{audio}` tag was
-	  defined beforehand.
+		defined beforehand.
 	- Fix for bug where `{beatstart}`/`{beatstop}` did not take effect unless song content was defined
-	  on the same line.
+		on the same line.
 	- Fix for bug where scrollbeat indicator was temporarily missing when using `{beatstart}`/
-	  `{beatstop}`.
+		`{beatstop}`.
 	- Fix for filter dropdown sorting bug.
 	- Fixed incorrect line numbers in error messages.
 - Bluetooth device names that appear in UI will now use the user-defined alias name (if available).
@@ -33,6 +33,7 @@ Versions prior to 1.70 are not listed.
 	(allowing tags like `{audio:[[symtitle]].wav}`). Ad-hoc variables can also be defined using
 	`{var:name,value}` (synonym `{variable:name,value}`) and substituted via `[[name]]` or
 	`[[name?]]`. Variable names must start with a letter and cannot end with `?`.
+- Added guitar tablature support with `{start_of_tab}` / `{sot}` and `{end_of_tab}` / `{eot}` tags. Supports `{sot:static}` (default static staff) and `{sot:animated}` (animated fretboard sequence loop). Animated mode supports an optional step delay parameter in milliseconds (e.g. `{sot:animated, 300}`), which loops after `delay * 2` milliseconds.
 - Introduced song fragment files and `{include:fragment_name}` tag. Support for parameterized
 	fragments (e.g. `{include:fragment_name, param1, param2}`) with positional placeholders `[[%1]]`,
 	`[[%2]]`. Fragment names and positional placeholders ending with `?` (e.g. `{include:fragment?}`,

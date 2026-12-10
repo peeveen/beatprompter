@@ -490,4 +490,8 @@ letras e [em]acordes no tempo, com uma batida.\n
 	<string name="fragment_tag_not_allowed_in_song">A etiqueta {fragment} só pode ser utilizada no início de um ficheiro de fragmentos.</string>
 	<string name="variation_name_cannot_end_with_question_mark">Os nomes das variações definidos na etiqueta {variations} não podem terminar com \'?\'.</string>
 	<string name="invalid_variable_tag_name">Os nomes de variáveis definidos na etiqueta {var} ou {variable} devem começar com um caractere alfabético e não podem terminar com \'?\'.</string>
+	<string name="pref_tabActiveNoteColor_title">Cor da nota ativa da tablatura animada</string>
+	<string name="pref_tabFirstNoteColor_title">Cor da primeira nota da tablatura animada</string>
+	<string name="pref_tabTextSize_title">Tamanho do texto da tablatura</string>
+	<string name="pref_tabTextSize_summary">Tamanho de fonte e elemento para gráficos de tablatura de guitarra.</string>
 </resources>

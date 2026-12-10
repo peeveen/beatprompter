@@ -490,4 +490,8 @@ Em]zeigt den Beat Progression.\n
 	<string name="fragment_tag_not_allowed_in_song">Das {fragment}-Tag kann nur am Anfang einer Fragmentdatei verwendet werden.</string>
 	<string name="variation_name_cannot_end_with_question_mark">Im {variations}-Tag definierte Variationsnamen dürfen nicht mit \'?\' enden.</string>
 	<string name="invalid_variable_tag_name">Im {var}- oder {variable}-Tag definierte Variablennamen müssen mit einem Buchstaben beginnen und dürfen nicht mit \'?\' enden.</string>
+	<string name="pref_tabActiveNoteColor_title">Farbe der aktiven Tab-Note</string>
+	<string name="pref_tabFirstNoteColor_title">Farbe der ersten Tab-Note</string>
+	<string name="pref_tabTextSize_title">Tab-Textgröße</string>
+	<string name="pref_tabTextSize_summary">Schrift- und Elementgröße für Gitarren-Tabulatur-Grafiken.</string>
 </resources>

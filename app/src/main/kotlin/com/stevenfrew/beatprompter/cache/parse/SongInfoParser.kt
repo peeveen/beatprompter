@@ -38,6 +38,8 @@ import com.stevenfrew.beatprompter.cache.parse.tag.song.ScrollBeatModifierTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.ScrollBeatTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.SendMIDIClockTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfHighlightTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfTabTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfTabTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfVariationExclusionTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfVariationInclusionTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.SymbolicTitleTag
@@ -56,6 +58,8 @@ import org.w3c.dom.Element
 	TimeTag::class,
 	ImageTag::class,
 	VariableTag::class,
+	StartOfTabTag::class,
+	EndOfTabTag::class,
 	MidiSongSelectTriggerTag::class,
 	MidiProgramChangeTriggerTag::class,
 	TitleTag::class,

@@ -6,10 +6,6 @@ import com.stevenfrew.beatprompter.cache.parse.tag.TagType
 import com.stevenfrew.beatprompter.cache.parse.tag.find.Type
 
 @TagName(
-	"start_of_tab",
-	"end_of_tab",
-	"sot",
-	"eot",
 	"define",
 	"textfont",
 	"tf",

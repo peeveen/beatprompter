@@ -46,6 +46,9 @@ import com.stevenfrew.beatprompter.cache.parse.tag.song.ScrollBeatTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.SendMIDIClockTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfChorusTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfHighlightTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfTabTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfTabTag
+import com.stevenfrew.beatprompter.cache.parse.tab.TabParser
 import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfVariationExclusionTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfVariationInclusionTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.SymbolicTitleTag
@@ -83,6 +86,7 @@ import com.stevenfrew.beatprompter.song.event.PauseEvent
 import com.stevenfrew.beatprompter.song.event.StartEvent
 import com.stevenfrew.beatprompter.song.line.ImageLine
 import com.stevenfrew.beatprompter.song.line.Line
+import com.stevenfrew.beatprompter.song.line.TabLine
 import com.stevenfrew.beatprompter.song.line.TextLine
 import com.stevenfrew.beatprompter.song.load.SongLoadCancelEvent
 import com.stevenfrew.beatprompter.song.load.SongLoadCancelledException
@@ -101,6 +105,8 @@ import kotlin.math.roundToInt
 @ParseTags(
 	ImageTag::class,
 	VariableTag::class,
+	StartOfTabTag::class,
+	EndOfTabTag::class,
 	PauseTag::class,
 	SendMIDIClockTag::class,
 	CommentTag::class,
@@ -204,6 +210,8 @@ class SongParser(
 	private var pendingAudioTag: AudioTag? = null
 	private var pendingBeatStartTag: BeatStartTag? = null
 	private var audioTagIndex: Int = 0
+	private var activeTabTag: StartOfTabTag? = null
+	private val activeTabLines = mutableListOf<String>()
 	private var chordMap: ChordMap? = songLoadInfo.songInfo.firstChord?.let {
 		ChordMap(
 			songLoadInfo.songInfo.chords.toSet(),
@@ -331,6 +339,22 @@ class SongParser(
 				chordMap = lineChordMap
 		}
 
+		val startOfTabTag = line.tags.filterIsInstance<StartOfTabTag>().firstOrNull()
+		val endOfTabTag = line.tags.filterIsInstance<EndOfTabTag>().firstOrNull()
+
+		if (startOfTabTag != null) {
+			activeTabTag = startOfTabTag
+			activeTabLines.clear()
+			return true
+		}
+
+		if (activeTabTag != null && endOfTabTag == null) {
+			if (line.lineWithNoTags.isNotBlank()) {
+				activeTabLines.add(line.lineWithNoTags)
+			}
+			return true
+		}
+
 		var workLine = line.lineWithNoTags
 
 		// Generate clicking beats if the metronome is on.
@@ -392,6 +416,7 @@ class SongParser(
 			|| chordsFoundButNotShowingThem
 			|| chordsFound
 			|| imageTag != null
+			|| (activeTabTag != null && endOfTabTag != null)
 			|| shorthandBarTag != null
 			|| (barsTag != null && barsTag.bars > 0))
 
@@ -498,7 +523,7 @@ class SongParser(
 
 			// Measuring a blank line will result in a 0x0 measurement, so we
 			// need to have SOMETHING to measure. A nice wee "down arrow" should look OK.
-			if (workLine.isBlank() && (!chordsFound || chordsFoundButNotShowingThem))
+			if (activeTabTag == null && imageTag == null && workLine.isBlank() && (!chordsFound || chordsFoundButNotShowingThem))
 				workLine = "▼"
 
 			// Generate pause events if required (may return null)
@@ -542,7 +567,21 @@ class SongParser(
 
 				// Create the line
 				var lineObj: Line? = null
-				if (imageTag != null) {
+				if (activeTabTag != null && endOfTabTag != null) {
+					val tabObj = TabParser.parse(activeTabLines.toList(), activeTabTag!!.tabMode, activeTabTag!!.stepDelayMillis)
+					activeTabTag = null
+					activeTabLines.clear()
+					lineObj = TabLine(
+						tabObj,
+						lineStartTime,
+						lineDuration,
+						currentLineBeatInfo.scrollMode,
+						nativeDeviceSettings,
+						songHeight,
+						thisLineIsInChorus,
+						startAndStopScrollTimes
+					)
+				} else if (imageTag != null) {
 					val imageFiles =
 						supportFileResolver.getMappedImageFiles(imageTag.filename)
 					val imageFileExists = imageFiles.isNotEmpty() && imageFiles.first().file.exists()
@@ -571,7 +610,7 @@ class SongParser(
 						imageTag = null
 					}
 				}
-				if (imageTag == null)
+				if (imageTag == null && lineObj == null)
 					lineObj = TextLine(
 						workLine,
 						tags,

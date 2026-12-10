@@ -7,6 +7,7 @@ import com.stevenfrew.beatprompter.graphics.bitmaps.Bitmap
 import com.stevenfrew.beatprompter.graphics.bitmaps.BitmapCanvas
 
 class MockBitmapCanvas : BitmapCanvas {
+	override val nativeCanvas = android.graphics.Canvas()
 	override fun drawBitmap(bitmap: Bitmap, x: Float, y: Float, paint: Paint) {
 		// Do nothing
 	}
