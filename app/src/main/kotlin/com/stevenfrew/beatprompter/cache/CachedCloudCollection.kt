@@ -143,11 +143,20 @@ class CachedCloudCollection {
 	): List<FragmentFile> {
 		if (!cachedFile.file.exists()) return emptyList()
 		val result = mutableListOf<FragmentFile>()
+		if (cachedFile is SongFile && visitedFragmentNames.add("global".normalize())) {
+			val globalFragment = getFragment("Global")
+			if (globalFragment != null) {
+				result.add(globalFragment)
+				result.addAll(getReferencedFragmentFiles(globalFragment, visitedFragmentNames))
+			}
+		}
 		val rawText = cachedFile.file.readText()
 		CachedFile.INCLUDE_TAG_REGEX.findAll(rawText).forEach { match ->
 			val tagContent = match.groupValues[1].trim()
 			val tokens = tagContent.splitAndTrim(",")
-			val fragmentName = tokens.firstOrNull() ?: ""
+			val rawFragmentName = tokens.firstOrNull() ?: ""
+			val isOptionalInclude = rawFragmentName.endsWith("?")
+			val fragmentName = if (isOptionalInclude) rawFragmentName.dropLast(1).trim() else rawFragmentName
 			val normalized = fragmentName.normalize()
 			if (normalized.isNotBlank() && visitedFragmentNames.add(normalized)) {
 				val fragmentFile = getFragment(fragmentName)

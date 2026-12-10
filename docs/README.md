@@ -532,7 +532,13 @@ For that have no related audio, you can use `{audio:none}`.
 You can define song fragment files by starting a file with `{fragment:name_of_fragment}`. Everything
 after this is the fragment content.
 
-You can include fragment content into a song file by using `{include:name_of_fragment}`.
+You can include fragment content into a song file by using `{include:name_of_fragment}`. Fragment
+names in `{include}` tags can end with `?` to mark them as optional (e.g.
+`{include:name_of_fragment?}`). If an optional fragment does not exist, no error is generated.
+
+Any fragment named `Global` (case-insensitive) is automatically included at the beginning of every
+song file (via an implicit `{include:Global?}`). This is ideal for defining global variables or
+common setup tags once for all your songs.
 
 You can also pass positional parameters in `{include}` tags, e.g.:
 
