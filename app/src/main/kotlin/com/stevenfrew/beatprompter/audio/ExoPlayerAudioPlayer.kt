@@ -5,6 +5,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.SeekParameters
@@ -28,6 +29,12 @@ class ExoPlayerAudioPlayer private constructor(
 		seekTo(0)
 		volume = 0.01f * currentVolume
 		repeatMode = if (looping) ExoPlayer.REPEAT_MODE_ALL else ExoPlayer.REPEAT_MODE_OFF
+		addListener(object : Player.Listener {
+			override fun onPlaybackStateChanged(state: Int) {
+				if (state == Player.STATE_ENDED)
+					playWhenReady = false
+			}
+		})
 		prepare()
 	}
 
