@@ -17,7 +17,7 @@ class TagParsingHelper<FileResultType>(parser: TextContentParser<FileResultType>
 	val ignoreTagNames: List<String>
 
 	init {
-		val (unnamedParseClasses, namedParseClasses) = parser::class
+		val [unnamedParseClasses, namedParseClasses] = parser::class
 			.annotations
 			.filterIsInstance<ParseTags>()
 			.flatMap { it.tagClasses.toList() }

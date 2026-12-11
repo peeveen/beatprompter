@@ -30,6 +30,12 @@
 		android:summary="@string/pref_showScrollIndicator_summary"
 		android:title="@string/pref_showScrollIndicator_title"
 		app:iconSpaceReserved="false" />
+	<CheckBoxPreference
+		android:defaultValue="true"
+		android:key="@string/pref_fullWidthTabs_key"
+		android:summary="@string/pref_fullWidthTabs_summary"
+		android:title="@string/pref_fullWidthTabs_title"
+		app:iconSpaceReserved="false" />
 	<com.stevenfrew.beatprompter.ui.pref.SeekBarPreference
 		android:defaultValue="@string/pref_beatCounterHeight_default"
 		android:dialogLayout="@layout/seek_bar_dialog"

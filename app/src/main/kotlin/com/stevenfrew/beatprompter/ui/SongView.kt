@@ -395,12 +395,18 @@ class SongView
 					}
 				}
 			}
+			val beatCountBarColor =
+				if (this.currentLine.scrollMode === ScrollingMode.Manual && highlightBeatSectionStart && manualScrollPositions.mBeatJumpScrollLine != null)
+					beatSectionStartHighlightColors[((time / 1000000.0) % beatSectionStartHighlightColors.size).toInt()]
+				else
+					beatCounterColor
+
 			paint.color = backgroundColorLookup[100]
 			canvas.drawRect(originalBeatCountRect, paint)
 			paint.color = scrollMarkerColor
 			if (this.currentLine.scrollMode === ScrollingMode.Beat && showScrollIndicator)
 				canvas.drawRect(scrollIndicatorRect, paint)
-			paint.color = beatCounterColor
+			paint.color = beatCountBarColor
 			paint.strokeWidth = 1.0f
 			canvas.drawRect(currentBeatCountRect, paint)
 			canvas.drawLine(

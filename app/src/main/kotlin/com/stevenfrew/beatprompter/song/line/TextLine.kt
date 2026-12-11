@@ -19,7 +19,7 @@ import kotlin.math.max
 import kotlin.math.min
 
 class TextLine internal constructor(
-	private val text: String,
+	internal val text: String,
 	private val tags: List<Tag>,
 	lineTime: Long,
 	lineDuration: Long,

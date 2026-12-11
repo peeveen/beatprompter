@@ -111,4 +111,20 @@
 		app:iconSpaceReserved="false"
 		app:colorpicker_showAlpha="false"
 		app:colorpicker_showHex="false" />
+	<com.rarepebble.colorpicker.ColorPreference
+		android:key="@string/pref_tabActiveNoteColor_key"
+		android:title="@string/pref_tabActiveNoteColor_title"
+		android:defaultValue="#ff00ffff"
+		app:iconSpaceReserved="false"
+		app:colorpicker_showAlpha="false"
+		app:colorpicker_showHex="false"
+		/>
+	<com.rarepebble.colorpicker.ColorPreference
+		android:key="@string/pref_tabFirstNoteColor_key"
+		android:title="@string/pref_tabFirstNoteColor_title"
+		android:defaultValue="#ffffd700"
+		app:iconSpaceReserved="false"
+		app:colorpicker_showAlpha="false"
+		app:colorpicker_showHex="false"
+		/>
 </PreferenceScreen>

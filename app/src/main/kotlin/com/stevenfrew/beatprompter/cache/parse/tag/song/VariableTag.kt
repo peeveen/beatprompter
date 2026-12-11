@@ -1,0 +1,38 @@
+package com.stevenfrew.beatprompter.cache.parse.tag.song
+
+import com.stevenfrew.beatprompter.R
+import com.stevenfrew.beatprompter.cache.parse.tag.MalformedTagException
+import com.stevenfrew.beatprompter.cache.parse.tag.TagName
+import com.stevenfrew.beatprompter.cache.parse.tag.TagType
+import com.stevenfrew.beatprompter.cache.parse.tag.ValueTag
+import com.stevenfrew.beatprompter.cache.parse.tag.find.Type
+import com.stevenfrew.beatprompter.util.splitAndTrim
+
+@TagName("var", "variable")
+@TagType(Type.Directive)
+/**
+ * Tag that defines an ad-hoc variable value.
+ */
+class VariableTag internal constructor(
+	name: String,
+	lineNumber: Int,
+	position: Int,
+	value: String,
+	sourceFile: String? = null
+) : ValueTag(name, lineNumber, position, value, sourceFile) {
+	val variableName: String
+	val variableValue: String
+
+	init {
+		val bits = value.splitAndTrim(",")
+		if (bits.isEmpty() || bits[0].isBlank()) {
+			throw MalformedTagException(R.string.invalid_variable_tag_name)
+		}
+		val rawVarName = bits[0]
+		if (!rawVarName[0].isLetter() || rawVarName.endsWith("?")) {
+			throw MalformedTagException(R.string.invalid_variable_tag_name)
+		}
+		variableName = rawVarName
+		variableValue = if (bits.size > 1) bits.subList(1, bits.size).joinToString(",") else ""
+	}
+}

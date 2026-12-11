@@ -4,8 +4,8 @@ import com.stevenfrew.beatprompter.cache.parse.AudioFileParser
 import com.stevenfrew.beatprompter.cache.parse.CircularIncludeException
 import com.stevenfrew.beatprompter.cache.parse.FragmentFileParser
 import com.stevenfrew.beatprompter.cache.parse.FragmentNotFoundException
-import com.stevenfrew.beatprompter.cache.parse.IncludeException
 import com.stevenfrew.beatprompter.cache.parse.ImageFileParser
+import com.stevenfrew.beatprompter.cache.parse.IncludeException
 import com.stevenfrew.beatprompter.cache.parse.InvalidBeatPrompterFileException
 import com.stevenfrew.beatprompter.cache.parse.MidiAliasFileParser
 import com.stevenfrew.beatprompter.cache.parse.SetListFileParser
@@ -118,7 +118,10 @@ open class CachedFile : CachedItem, TextContentProvider {
 						val fullTag = match.value
 						val tagContent = match.groupValues[1].trim()
 						val tokens = tagContent.splitAndTrim(",")
-						val fragmentName = tokens.firstOrNull() ?: ""
+						val rawFragmentName = tokens.firstOrNull() ?: ""
+						val isOptionalInclude = rawFragmentName.endsWith("?")
+						val fragmentName =
+							if (isOptionalInclude) rawFragmentName.dropLast(1).trim() else rawFragmentName
 						val parameters = tokens.drop(1)
 						val normalized = fragmentName.normalize()
 
@@ -128,14 +131,16 @@ open class CachedFile : CachedItem, TextContentProvider {
 						} else {
 							val fragmentFile = Cache.getFragment(fragmentName)
 							if (fragmentFile == null) {
-								includeErrors.add(FragmentNotFoundException(fragmentName, sourceLine))
+								if (!isOptionalInclude)
+									includeErrors.add(FragmentNotFoundException(fragmentName, sourceLine))
 								currentLineText = currentLineText.replace(fullTag, "")
 							} else {
 								var fragSourceLines = fragmentFile.getRawSourceLines()
 								fragSourceLines = fragSourceLines.map { fragLine ->
 									var fText = fragLine.text
 									parameters.forEachIndexed { idx, param ->
-										val placeholderRegex = Regex("""\[\[%${idx + 1}\??]]""", RegexOption.IGNORE_CASE)
+										val placeholderRegex =
+											Regex("""\[\[%${idx + 1}\??]]""", RegexOption.IGNORE_CASE)
 										fText = placeholderRegex.replace(fText) { param }
 									}
 									fText = UNRESOLVED_OPTIONAL_PARAM_REGEX.replace(fText, "")
@@ -164,7 +169,12 @@ open class CachedFile : CachedItem, TextContentProvider {
 									expandedFragLines.forEachIndexed { idx, fragLine ->
 										when (idx) {
 											0 -> expandedLinesForThisSourceLine.add(fragLine.copy(text = prefix + fragLine.text))
-											expandedFragLines.size - 1 -> expandedLinesForThisSourceLine.add(fragLine.copy(text = fragLine.text + suffix))
+											expandedFragLines.size - 1 -> expandedLinesForThisSourceLine.add(
+												fragLine.copy(
+													text = fragLine.text + suffix
+												)
+											)
+
 											else -> expandedLinesForThisSourceLine.add(fragLine)
 										}
 									}
@@ -184,6 +194,7 @@ open class CachedFile : CachedItem, TextContentProvider {
 		}
 	}
 
+	open val isSongFile: Boolean = true
 	val includeErrors = mutableListOf<IncludeException>()
 
 	override fun getSourceLines(): List<SourceLine> {
@@ -191,7 +202,12 @@ open class CachedFile : CachedItem, TextContentProvider {
 		if (!file.exists()) return emptyList()
 		val rawLines = file.readText().removeControlCharacters().lines()
 			.mapIndexed { idx, line -> SourceLine(line, idx + 1, null) }
-		return expandIncludes(rawLines, emptySet(), includeErrors)
+		val initialLines = if (isSongFile) {
+			listOf(SourceLine("{include: Global?}", 1, null)) + rawLines
+		} else {
+			rawLines
+		}
+		return expandIncludes(initialLines, emptySet(), includeErrors)
 	}
 
 	override fun getContent(): String {

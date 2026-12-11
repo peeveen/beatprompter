@@ -329,6 +329,15 @@ class FragmentIncludeTest {
 
 	@Test
 	fun testSongDependenciesIncludeFragmentFiles() {
+		val globalFragFile = java.io.File.createTempFile("test_global_dep", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{fragment: Global}
+				{var: g, 1}
+				""".trimIndent()
+			)
+		}
 		val fragAFile = java.io.File.createTempFile("test_frag_a_dep", ".txt").apply {
 			deleteOnExit()
 			writeText(
@@ -348,6 +357,7 @@ class FragmentIncludeTest {
 			)
 		}
 
+		val globalCached = FragmentFileParser(CachedFile(globalFragFile, "global_dep_id", globalFragFile.name, java.util.Date(), "hash", emptyList())).parse()
 		val fragACached = FragmentFileParser(CachedFile(fragAFile, "fragA_dep_id", fragAFile.name, java.util.Date(), "hash", emptyList())).parse()
 		val fragBCached = FragmentFileParser(CachedFile(fragBFile, "fragB_dep_id", fragBFile.name, java.util.Date(), "hash", emptyList())).parse()
 
@@ -366,6 +376,7 @@ class FragmentIncludeTest {
 		val parsedSong = com.stevenfrew.beatprompter.cache.parse.SongInfoParser(songCachedFile).parse()
 
 		val collection = CachedCloudCollection().apply {
+			add(globalCached)
 			add(fragACached)
 			add(fragBCached)
 			add(parsedSong)
@@ -373,6 +384,7 @@ class FragmentIncludeTest {
 
 		val refreshList = collection.getFilesToRefresh(parsedSong, includeDependencies = true)
 		assertTrue(refreshList.contains(parsedSong))
+		assertTrue(refreshList.contains(globalCached))
 		assertTrue(refreshList.contains(fragACached))
 		assertTrue(refreshList.contains(fragBCached))
 	}
@@ -425,6 +437,114 @@ class FragmentIncludeTest {
 		val songGuitaraoke = parseResultGuitaraoke.first
 		val errorsGuitaraoke = parseResultGuitaraoke.second
 		assertTrue(errorsGuitaraoke.isEmpty())
+	}
+
+	@Test
+	fun testOptionalFragmentInclude() {
+		Cache.cachedCloudItems = CachedCloudCollection()
+
+		val songFileOpt = java.io.File.createTempFile("test_song_opt_inc", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{title: Optional Include Test}
+				{include: non_existent_fragment?}
+				Verse 1
+				""".trimIndent()
+			)
+		}
+		val parseResultOpt = TestUtils.parseSong(songFileOpt)
+		assertTrue(parseResultOpt.second.isEmpty())
+
+		val songFileReq = java.io.File.createTempFile("test_song_req_inc", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{title: Required Include Test}
+				{include: non_existent_fragment}
+				Verse 1
+				""".trimIndent()
+			)
+		}
+		val parseResultReq = TestUtils.parseSong(songFileReq)
+		assertTrue(parseResultReq.second.isNotEmpty())
+	}
+
+	@Test
+	fun testGlobalFragmentAutoInclude() {
+		val globalFragFile = java.io.File.createTempFile("test_global_frag", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{fragment: Global}
+				{var: global_var, GlobalValue}
+				""".trimIndent()
+			)
+		}
+		val fragCachedFile = CachedFile(globalFragFile, "global_frag_id", globalFragFile.name, java.util.Date(), "hash", emptyList())
+		val globalFragmentFile = FragmentFileParser(fragCachedFile).parse()
+
+		val collection = CachedCloudCollection().apply {
+			add(globalFragmentFile)
+		}
+		Cache.cachedCloudItems = collection
+
+		val songFile = java.io.File.createTempFile("test_song_global_inc", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{title: Global Test}
+				Line 1: [[global_var]]
+				""".trimIndent()
+			)
+		}
+
+		val parseResult = TestUtils.parseSong(songFile)
+		val song = parseResult.first
+		val errors = parseResult.second
+		if (errors.isNotEmpty()) {
+			throw Exception("ERRORS: " + errors.map { "${it.sourceFile} (${it.lineNumber}): ${it.message}" })
+		}
+		val textLines = song.lines.filterIsInstance<com.stevenfrew.beatprompter.song.line.TextLine>()
+		assertEquals("Line 1: GlobalValue", textLines[0].text)
+	}
+
+	@Test
+	fun testGlobalFragmentLineNumberIntegrity() {
+		val globalFragFile = java.io.File.createTempFile("test_global_frag_lines", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{fragment: Global}
+				{var: global_var, GlobalValue}
+				""".trimIndent()
+			)
+		}
+		val fragCachedFile = CachedFile(globalFragFile, "global_frag_line_id", globalFragFile.name, java.util.Date(), "hash", emptyList())
+		val globalFragmentFile = FragmentFileParser(fragCachedFile).parse()
+
+		val collection = CachedCloudCollection().apply {
+			add(globalFragmentFile)
+		}
+		Cache.cachedCloudItems = collection
+
+		val songFile = java.io.File.createTempFile("test_song_global_err_line", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{title: Global Error Line Test}
+				{unknown_tag_in_main_song}
+				Verse 1
+				""".trimIndent()
+			)
+		}
+
+		val parseResult = TestUtils.parseSong(songFile)
+		val errors = parseResult.second
+		assertTrue(errors.isNotEmpty())
+		val err = errors.first { it.sourceFile == null }
+		assertEquals(2, err.lineNumber)
+		assertTrue(err.toString().startsWith("2:"))
 	}
 
 	@Test

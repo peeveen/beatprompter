@@ -49,6 +49,8 @@ interface Preferences {
 	val chordColor: Int
 	val chorusHighlightColor: Int
 	val annotationColor: Int
+	val tabActiveNoteColor: Int
+	val tabFirstNoteColor: Int
 	val largePrint: Boolean
 	val proximityScroll: Boolean
 	val anyOtherKeyPageDown: Boolean
@@ -60,6 +62,8 @@ interface Preferences {
 	val maximumSmoothFontSize: Int
 	val minimumManualFontSize: Int
 	val maximumManualFontSize: Int
+	val tabTextSize: Int
+	val fullWidthTabs: Boolean
 	val useExternalStorage: Boolean
 	val mimicBandLeaderDisplay: Boolean
 	val playNextSong: String

@@ -5,6 +5,7 @@ import android.graphics.PorterDuff
 import android.graphics.Rect
 
 interface BitmapCanvas {
+	val nativeCanvas: android.graphics.Canvas
 	fun drawBitmap(bitmap: Bitmap, x: Float, y: Float, paint: Paint)
 	fun drawBitmap(bitmap: Bitmap, srcRect: Rect, destRect: Rect, paint: Paint)
 	fun drawColor(color: Int, mode: PorterDuff.Mode)

@@ -57,4 +57,12 @@
 		android:defaultValue="@string/pref_maxFontSizeManual_default"
 		android:summary="@string/pref_maxFontSizeManual_summary"
 		android:title="@string/pref_maxFontSizeManual_title" />
+	<com.stevenfrew.beatprompter.ui.pref.FontSizePreference
+		android:key="@string/pref_tabTextSize_key"
+		android:dialogLayout="@layout/font_size_preference_dialog"
+		android:positiveButtonText="@android:string/ok"
+		android:negativeButtonText="@android:string/cancel"
+		android:defaultValue="@string/pref_tabTextSize_default"
+		android:summary="@string/pref_tabTextSize_summary"
+		android:title="@string/pref_tabTextSize_title" />
 </PreferenceScreen>

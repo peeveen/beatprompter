@@ -172,11 +172,16 @@ abstract class TextContentParser<TFileResult>(
 				// Construct a tag of this class
 				try {
 					tagClass.primaryConstructor?.apply {
-						return when (parameters.size) {
-							5 -> call(foundTag.name, lineNumber, foundTag.start, foundTag.value, sourceFile)
-							4 -> call(foundTag.name, lineNumber, foundTag.start, foundTag.value)
-							else -> call(foundTag.name, lineNumber, foundTag.start)
+						val args = parameters.map { param ->
+							when (param.name) {
+								"name", "chordText" -> foundTag.name
+								"lineNumber" -> lineNumber
+								"position" -> foundTag.start
+								"sourceFile" -> sourceFile
+								else -> foundTag.value
+							}
 						}
+						return call(*args.toTypedArray<Any?>())
 					}
 				} catch (ite: InvocationTargetException) {
 					throw ite.targetException

@@ -6,7 +6,6 @@ import android.view.View
 import android.widget.SeekBar
 import android.widget.TextView
 import androidx.preference.PreferenceDialogFragmentCompat
-import com.stevenfrew.beatprompter.BeatPrompter
 import com.stevenfrew.beatprompter.R
 import java.util.Locale
 
@@ -22,10 +21,9 @@ class FontSizePreferenceDialog : PreferenceDialogFragmentCompat(), SeekBar.OnSee
 		seekBar!!.setOnSeekBarChangeListener(this)
 		currentValue = (preference as FontSizePreference).fontSize
 		seekBar!!.progress = currentValue
-		textView!!.text = String.format(Locale.getDefault(), "%d", currentValue)
-		//mSeekBar!!.min= FontSizePreference.FONT_SIZE_MIN
 		seekBar!!.max = FontSizePreference.FONT_SIZE_MAX
 		super.onBindDialogView(view)
+		updatePreview(currentValue)
 	}
 
 	override fun onDialogClosed(positiveResult: Boolean) {
@@ -38,12 +36,13 @@ class FontSizePreferenceDialog : PreferenceDialogFragmentCompat(), SeekBar.OnSee
 
 	override fun onProgressChanged(seekBar: SeekBar, progress: Int, fromUser: Boolean) {
 		currentValue = progress
-		val size = currentValue + FontSizePreference.FONT_SIZE_OFFSET
-		textView!!.text = String.format(Locale.getDefault(), "%d", size)
-		textView!!.setTextSize(
-			TypedValue.COMPLEX_UNIT_PX,
-			size * BeatPrompter.platformUtils.fontManager.fontScaling
-		)
+		updatePreview(progress)
+	}
+
+	private fun updatePreview(progress: Int) {
+		val size = progress + FontSizePreference.FONT_SIZE_OFFSET
+		textView?.text = String.format(Locale.getDefault(), "%d", size)
+		textView?.setTextSize(TypedValue.COMPLEX_UNIT_SP, size.toFloat())
 	}
 
 	override fun onStartTrackingTouch(seekBar: SeekBar) {}

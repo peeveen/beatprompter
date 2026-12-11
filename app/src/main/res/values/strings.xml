@@ -933,6 +933,24 @@ lyrics and [Em]chords in time with a beat.\n
     <string name="circular_include_error">Circular include detected for fragment \'%1$s\'.</string>
     <string name="fragment_tag_not_allowed_in_song">The {fragment} tag can only be used at the start of a fragment file.</string>
     <string name="variation_name_cannot_end_with_question_mark">Variation names defined in the {variations} tag cannot end with \'?\'.</string>
+    <string name="invalid_variable_tag_name">Variable names defined in the {var} or {variable} tag must start with an alphabetic character and cannot end with \'?\'.</string>
+
+    <string name="pref_tabActiveNoteColor_key" translatable="false">pref_tabActiveNoteColor</string>
+    <string name="pref_tabActiveNoteColor_title">Animated tab active note colour</string>
+    <string name="pref_tabActiveNoteColor_default" translatable="false">#ff00ffff</string>
+
+    <string name="pref_tabFirstNoteColor_key" translatable="false">pref_tabFirstNoteColor</string>
+    <string name="pref_tabFirstNoteColor_title">Animated tab first note colour</string>
+    <string name="pref_tabFirstNoteColor_default" translatable="false">#ffffd700</string>
+
+    <string name="pref_tabTextSize_key" translatable="false">pref_tabTextSize</string>
+    <string name="pref_tabTextSize_title">Tab text size</string>
+    <string name="pref_tabTextSize_summary">The font and element size for guitar tablature graphics.</string>
+    <string name="pref_tabTextSize_default" translatable="false">28</string>
+
+    <string name="pref_fullWidthTabs_key" translatable="false">pref_fullWidthTabs</string>
+    <string name="pref_fullWidthTabs_title">Full width guitar tabs</string>
+    <string name="pref_fullWidthTabs_summary">Extend guitar tablature graphics across the full width of the screen.</string>
 
     <string name="sendInitialMidiMessagesAtTitleScreenValue" translatable="false">AtTitleScreen</string>
     <string name="sendInitialMidiMessagesAfterTitleScreenValue" translatable="false">AfterTitleScreen</string>

@@ -262,6 +262,28 @@ abstract class AbstractPreferences(
 			R.string.pref_annotationColor_default
 		)
 
+	override val tabActiveNoteColor: Int
+		get() = getColorPreference(
+			R.string.pref_tabActiveNoteColor_key,
+			R.string.pref_tabActiveNoteColor_default
+		)
+
+	override val tabFirstNoteColor: Int
+		get() = getColorPreference(
+			R.string.pref_tabFirstNoteColor_key,
+			R.string.pref_tabFirstNoteColor_default
+		)
+
+	override val tabTextSize: Int
+		get() = getIntPreference(
+			R.string.pref_tabTextSize_key,
+			R.string.pref_tabTextSize_default,
+			minimumFontSizeOffset
+		)
+
+	override val fullWidthTabs: Boolean
+		get() = getBooleanPreference(R.string.pref_fullWidthTabs_key, true)
+
 	override val largePrint: Boolean
 		get() = getBooleanPreference(
 			R.string.pref_largePrintList_key,
