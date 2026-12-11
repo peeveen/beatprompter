@@ -190,6 +190,56 @@ class TestSongParsing {
 	}
 
 	@Test
+	fun testVariableTagAndPlaceholders() {
+		val varSongText = """
+			{var: myvar, Hello World}
+			{variable: numvar, 123}
+			{title: Variable Test}
+			Line 1: [[myvar]]
+			Line 2: [[numvar]]
+			Line 3: [[missing_optional?]]
+			{var: numvar, 456}
+			Line 4: [[numvar]]
+		""".trimIndent()
+
+		val tempFile = java.io.File.createTempFile("test_var_tag", ".txt").apply {
+			deleteOnExit()
+			writeText(varSongText)
+		}
+
+		val parseResult = TestUtils.parseSong(tempFile)
+		val song = parseResult.first
+		val errors = parseResult.second
+		assertTrue(errors.isEmpty())
+		val textLines = song.lines.filterIsInstance<com.stevenfrew.beatprompter.song.line.TextLine>()
+		assertEquals("Line 1: Hello World", textLines[0].text)
+		assertEquals("Line 2: 123", textLines[1].text)
+		assertEquals("Line 3:", textLines[2].text)
+		assertEquals("Line 4: 456", textLines[3].text)
+
+		val badNameFile1 = java.io.File.createTempFile("test_var_bad1", ".txt").apply {
+			deleteOnExit()
+			writeText("{title: Test}\n{var: 123bad, val}\nLine 1")
+		}
+		val badResult1 = TestUtils.parseSong(badNameFile1)
+		assertTrue(badResult1.second.isNotEmpty())
+
+		val badNameFile2 = java.io.File.createTempFile("test_var_bad2", ".txt").apply {
+			deleteOnExit()
+			writeText("{title: Test}\n{var: badvar?, val}\nLine 1")
+		}
+		val badResult2 = TestUtils.parseSong(badNameFile2)
+		assertTrue(badResult2.second.isNotEmpty())
+
+		val missingReqFile = java.io.File.createTempFile("test_var_missing_req", ".txt").apply {
+			deleteOnExit()
+			writeText("{title: Test}\nLine 1: [[undefined_var]]")
+		}
+		val missingReqResult = TestUtils.parseSong(missingReqFile)
+		assertTrue(missingReqResult.second.isNotEmpty())
+	}
+
+	@Test
 	fun testCrlfErrorLineNumbers() {
 		val crlfSongText = "{t:Error Line Number Bug}\r\n" +
 				"{st:Google Drive}\r\n" +
