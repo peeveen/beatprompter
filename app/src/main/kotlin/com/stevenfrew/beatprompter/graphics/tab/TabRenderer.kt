@@ -216,6 +216,25 @@ object TabRenderer {
 		val stringSpacing = if (numStrings > 1) (height - topPadding - tabTextSize * 1.4f) / (numStrings - 1) else height / 2f
 		val fretSpacing = usableWidth / numFrets.toFloat()
 
+		if (tab.notes.isEmpty()) return
+
+		// Group notes by column index to handle simultaneous notes (chords / dyads)
+		val noteColumns = tab.notes.groupBy { it.columnIndex }.values.toList()
+		val totalSteps = noteColumns.size
+		val millisPerStep = tab.stepDelayMillis
+		val pauseAtEnd = millisPerStep * 2L
+		val totalCycleTime = (totalSteps * millisPerStep) + pauseAtEnd
+		val cycleTime = time % totalCycleTime
+
+		val activeStep = if (cycleTime >= totalSteps * millisPerStep) {
+			totalSteps - 1
+		} else {
+			(cycleTime / millisPerStep).toInt().coerceIn(0, totalSteps - 1)
+		}
+
+		val noteProgress = ((cycleTime % millisPerStep).toFloat() / millisPerStep.toFloat()).coerceIn(0f, 1f)
+		val activeNotes = noteColumns.getOrNull(activeStep) ?: emptyList()
+
 		// Draw Fretboard Grid
 		paint.style = Paint.Style.STROKE
 		paint.strokeWidth = 2f
@@ -231,7 +250,44 @@ object TabRenderer {
 
 			paint.style = Paint.Style.STROKE
 			paint.strokeWidth = 2f + (s * 0.5f)
-			canvas.drawLine(marginX, y, marginX + usableWidth, y, paint)
+
+			val activeBend = activeNotes.firstOrNull { it.stringIndex == stringIdx && it.technique is TabTechnique.Bend }
+			if (activeBend != null) {
+				val bend = activeBend.technique as TabTechnique.Bend
+				val hasRelease = bend.releaseFret != null
+				val bendOffsetY = if (hasRelease) {
+					if (noteProgress < 0.5f) {
+						15f * (noteProgress * 2.0f)
+					} else {
+						15f * (1.0f - (noteProgress - 0.5f) * 2.0f)
+					}
+				} else {
+					15f * noteProgress
+				}
+
+				if (bendOffsetY > 0f) {
+					val bendFretX = if (activeBend.fret == 0) {
+						marginX
+					} else {
+						val relFret = (activeBend.fret - tab.minFret).coerceAtLeast(0)
+						marginX + (relFret * fretSpacing) + (fretSpacing / 2f)
+					}
+					val flexWidth = (fretSpacing * 1.5f).coerceAtLeast(40f)
+					val startX = (bendFretX - flexWidth).coerceAtLeast(marginX)
+					val endX = (bendFretX + flexWidth).coerceAtMost(marginX + usableWidth)
+
+					val path = android.graphics.Path()
+					path.moveTo(marginX, y)
+					path.lineTo(startX, y)
+					path.quadTo(bendFretX, y - bendOffsetY, endX, y)
+					path.lineTo(marginX + usableWidth, y)
+					canvas.drawPath(path, paint)
+				} else {
+					canvas.drawLine(marginX, y, marginX + usableWidth, y, paint)
+				}
+			} else {
+				canvas.drawLine(marginX, y, marginX + usableWidth, y, paint)
+			}
 		}
 
 		// Vertical frets
@@ -255,24 +311,6 @@ object TabRenderer {
 			}
 		}
 
-		if (tab.notes.isEmpty()) return
-
-		// Group notes by column index to handle simultaneous notes (chords / dyads)
-		val noteColumns = tab.notes.groupBy { it.columnIndex }.values.toList()
-		val totalSteps = noteColumns.size
-		val millisPerStep = tab.stepDelayMillis
-		val pauseAtEnd = millisPerStep * 2L
-		val totalCycleTime = (totalSteps * millisPerStep) + pauseAtEnd
-		val cycleTime = time % totalCycleTime
-
-		val activeStep = if (cycleTime >= totalSteps * millisPerStep) {
-			totalSteps - 1
-		} else {
-			(cycleTime / millisPerStep).toInt().coerceIn(0, totalSteps - 1)
-		}
-
-		val noteProgress = ((cycleTime % millisPerStep).toFloat() / millisPerStep.toFloat()).coerceIn(0f, 1f)
-
 		// Group notes by unique fretboard position (stringIndex, fret) so each position is drawn ONCE per frame
 		val uniquePositions = tab.notes.flatMap { note ->
 			val targetF = when (val t = note.technique) {
@@ -286,7 +324,6 @@ object TabRenderer {
 				listOf(note)
 			}
 		}.distinctBy { it.stringIndex to it.fret }
-		val activeNotes = noteColumns.getOrNull(activeStep) ?: emptyList()
 		val firstNotes = noteColumns.firstOrNull() ?: emptyList()
 		val prevStepIndex = activeStep - 1
 		val prevNotes = if (prevStepIndex >= 0) noteColumns.getOrNull(prevStepIndex) ?: emptyList() else emptyList()
