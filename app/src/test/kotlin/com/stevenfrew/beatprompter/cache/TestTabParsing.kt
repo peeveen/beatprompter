@@ -64,6 +64,27 @@ class TestTabParsing {
 	}
 
 	@Test
+	fun testBendReleaseParsing() {
+		val rawLines = listOf(
+			"e --6br--6b7r--6b7r6--",
+			"B --------------------"
+		)
+
+		val tab = TabParser.parse(rawLines, TabMode.Animated)
+		val bend1 = tab.notes[0].technique as TabTechnique.Bend
+		assertEquals(null, bend1.targetFret)
+		assertEquals(6, bend1.releaseFret)
+
+		val bend2 = tab.notes[1].technique as TabTechnique.Bend
+		assertEquals(7, bend2.targetFret)
+		assertEquals(6, bend2.releaseFret)
+
+		val bend3 = tab.notes[2].technique as TabTechnique.Bend
+		assertEquals(7, bend3.targetFret)
+		assertEquals(6, bend3.releaseFret)
+	}
+
+	@Test
 	fun testTabParsingInSong() {
 		val songFile = java.io.File.createTempFile("test_song_tab", ".txt").apply {
 			deleteOnExit()

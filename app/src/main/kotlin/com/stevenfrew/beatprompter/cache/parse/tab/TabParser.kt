@@ -140,19 +140,18 @@ object TabParser {
 									val rTarget = parseFretFromColumn(lineStr, col)
 									if (rTarget != null) {
 										col += rTarget.consumedChars
-										releaseFret = rTarget.fret
 									}
+									releaseFret = rTarget?.fret ?: fret
 								}
 								technique = TabTechnique.Bend(target?.fret, releaseFret)
 							}
 							'r' -> {
 								col++
 								val rTarget = parseFretFromColumn(lineStr, col)
-								var releaseFret: Int? = null
 								if (rTarget != null) {
 									col += rTarget.consumedChars
-									releaseFret = rTarget.fret
 								}
+								val releaseFret = rTarget?.fret ?: fret
 								technique = TabTechnique.Bend(null, releaseFret)
 							}
 						}

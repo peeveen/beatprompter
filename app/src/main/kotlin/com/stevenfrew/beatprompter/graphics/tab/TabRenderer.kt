@@ -146,7 +146,7 @@ object TabRenderer {
 					is TabTechnique.HammerOn -> "h"
 					is TabTechnique.PullOff -> "p"
 					is TabTechnique.Slide -> (if (t.isUp) "/" else "\\") + (t.targetFret?.toString() ?: "")
-					is TabTechnique.Bend -> "b" + (t.targetFret?.toString() ?: "") + (if (t.releaseFret != null) "r${t.releaseFret}" else "")
+					is TabTechnique.Bend -> "b" + (t.targetFret?.toString() ?: "") + (if (t.releaseFret != null) "r" + (if (t.releaseFret != note.fret) t.releaseFret else "") else "")
 					else -> ""
 				}
 				val fullText = noteText + techStr
