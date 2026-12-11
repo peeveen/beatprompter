@@ -34,15 +34,12 @@ Versions prior to 1.70 are not listed.
 	be forced to use a silent audio file.
 - Smooth mode is now _always_ an option in the song play dialog.
 	- You can choose the amount of time, with limits of 1 minute and 30 minutes.
-- Added new `{symtitle}` tag for defining a "symbolic title". For example, if the song title is "My
-	Song", the symbolic title could be "mysong" or "MySong".
-	- If unassigned, the symbolic title defaults to the song title with all whitespace and invalid
-		filename characters removed.
 - **POTENTIAL BREAKING CHANGE**: Song files can now use `[[...]]` as placeholders, which are
   replaced
 	when the song is loaded.
 	- The `title` and `symtitle` placeholders are implicitly available (allowing tags like
-		`{audio:[[symtitle]].wav}`).
+		`{audio:[[symtitle]].wav}`). By default, `symtitle` is the song title with all whitespace and
+		invalid filename characters removed, and can be overridden with `{var:symtitle,...}`.
 	- Ad-hoc variables can also be defined using `{var:name,value}` (synonym `{variable:name,value}`)
 		and substituted via `[[name]]` or `[[name?]]`.
 	- Variable names must start with a letter and cannot end with `?`.

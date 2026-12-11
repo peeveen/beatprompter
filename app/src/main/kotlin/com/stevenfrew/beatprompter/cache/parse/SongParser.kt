@@ -52,7 +52,6 @@ import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfHighlightTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfTabTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfVariationExclusionTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfVariationInclusionTag
-import com.stevenfrew.beatprompter.cache.parse.tag.song.SymbolicTitleTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.TagTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.TimeTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.TitleTag
@@ -153,7 +152,6 @@ import kotlin.math.roundToInt
 	MidiSongSelectTriggerTag::class,
 	MidiProgramChangeTriggerTag::class,
 	TitleTag::class,
-	SymbolicTitleTag::class,
 	ArtistTag::class,
 	KeyTag::class,
 	RatingTag::class,
@@ -181,7 +179,6 @@ class SongParser(
 	true
 ) {
 	override val title: String get() = songLoadInfo.songInfo.title
-	override val symbolicTitle: String get() = songLoadInfo.songInfo.symbolicTitle
 	private var audioLatency: Int = songLoadInfo.audioLatency
 	private val activeMidiAliasSets: MutableSet<AliasSet> =
 		Cache.cachedCloudItems.midiAliasSets.filter { it.useByDefault }.toMutableSet()

@@ -64,7 +64,6 @@ abstract class SongContentParser<TResultType>(
 	protected val definedVariables = mutableMapOf<String, String>()
 
 	abstract val title: String?
-	abstract val symbolicTitle: String?
 
 	override val isExcludingLines: Boolean
 		get() = (variation != null && variationExclusions.any { it.contains(variation) }) ||
@@ -79,7 +78,7 @@ abstract class SongContentParser<TResultType>(
 		val resolvedValue = when {
 			definedVariables.containsKey(lowercaseName) -> definedVariables[lowercaseName]
 			lowercaseName == "title" -> title
-			lowercaseName == "symtitle" -> symbolicTitle ?: title?.let { Utils.makeDefaultSymbolicTitle(it) }
+			lowercaseName == "symtitle" -> title?.let { Utils.makeDefaultSymbolicTitle(it) }
 			else -> super.resolvePlaceholder(cleanName, lineNumber)
 		}
 

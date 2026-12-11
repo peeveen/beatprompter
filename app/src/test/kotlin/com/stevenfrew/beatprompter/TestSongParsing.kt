@@ -84,7 +84,7 @@ class TestSongParsing {
 	}
 
 	@Test
-	fun testSymbolicTitleTag() {
+	fun testTitleTag() {
 		val titleTag = com.stevenfrew.beatprompter.cache.parse.tag.song.TitleTag(
 			"title",
 			1,
@@ -92,14 +92,6 @@ class TestSongParsing {
 			"Song Title, with a comma"
 		)
 		assertEquals("Song Title, with a comma", titleTag.title)
-
-		val symTitleTag = com.stevenfrew.beatprompter.cache.parse.tag.song.SymbolicTitleTag(
-			"symtitle",
-			2,
-			0,
-			"Symbolic Title"
-		)
-		assertEquals("Symbolic Title", symTitleTag.symbolicTitle)
 	}
 
 	@Test
@@ -109,19 +101,25 @@ class TestSongParsing {
 			writeText(
 				"""
 				{title: My Main Title}
-				{symtitle: My Sym Title}
+				{var: symtitle, My Sym Title}
 				Line 1: [[title]]
 				Line 2: [[symtitle]]
 				Line 3: [[TITLE]] and [[SYMTITLE]]
 				""".trimIndent()
 			)
 		}
-		val parseResult = TestUtils.parseSong(tempFile)
-		val song = parseResult.first
-		val errors = parseResult.second
+		val [song, errors] = TestUtils.parseSong(tempFile)
 		assertTrue(errors.isEmpty())
 		assertEquals("My Main Title", song.songInfo.title)
-		assertEquals("My Sym Title", song.songInfo.symbolicTitle)
+		val textLines = song.lines.filterIsInstance<com.stevenfrew.beatprompter.song.line.TextLine>()
+		assertEquals(
+			listOf(
+				"Line 1: My Main Title",
+				"Line 2: My Sym Title",
+				"Line 3: My Main Title and My Sym Title"
+			),
+			textLines.map { it.text }
+		)
 	}
 
 	@Test
@@ -135,11 +133,10 @@ class TestSongParsing {
 				""".trimIndent()
 			)
 		}
-		val parseResult = TestUtils.parseSong(tempFile)
-		val song = parseResult.first
-		val errors = parseResult.second
+		val [song, errors] = TestUtils.parseSong(tempFile)
 		assertTrue(errors.isEmpty())
-		assertEquals("IsYouIs,OrIsYouAin'tMyBaby", song.songInfo.symbolicTitle)
+		val textLines = song.lines.filterIsInstance<com.stevenfrew.beatprompter.song.line.TextLine>()
+		assertEquals(listOf("Line 1: IsYouIs,OrIsYouAin'tMyBaby"), textLines.map { it.text })
 	}
 
 	@Test

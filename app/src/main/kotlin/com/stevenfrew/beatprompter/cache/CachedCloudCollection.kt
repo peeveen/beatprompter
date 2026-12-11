@@ -8,6 +8,7 @@ import com.stevenfrew.beatprompter.midi.alias.Alias
 import com.stevenfrew.beatprompter.midi.alias.AliasSet
 import com.stevenfrew.beatprompter.storage.FileInfo
 import com.stevenfrew.beatprompter.storage.ItemInfo
+import com.stevenfrew.beatprompter.util.Utils
 import com.stevenfrew.beatprompter.util.flattenAll
 import com.stevenfrew.beatprompter.util.normalize
 import com.stevenfrew.beatprompter.util.splitAndTrim
@@ -145,7 +146,8 @@ class CachedCloudCollection {
 		val variableValues = mutableMapOf<String, MutableSet<String>>()
 		if (cachedFile is SongFile) {
 			variableValues.getOrPut("title") { mutableSetOf() }.add(cachedFile.title)
-			variableValues.getOrPut("symtitle") { mutableSetOf() }.add(cachedFile.symbolicTitle)
+			variableValues.getOrPut("symtitle") { mutableSetOf() }
+				.add(Utils.makeDefaultSymbolicTitle(cachedFile.title))
 		}
 		return collectReferencedFragmentFiles(
 			cachedFile,
