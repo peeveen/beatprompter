@@ -179,7 +179,7 @@ class TestTabParsing {
 		val tab = TabParser.parse(rawLines, TabMode.Animated)
 		val openNote = tab.notes.first { it.fret == 0 }
 		assertEquals(0, openNote.fret)
-		assertEquals(5, tab.minFret)
+		assertEquals(1, tab.minFret)
 	}
 
 	@Test
@@ -218,6 +218,61 @@ class TestTabParsing {
 		assertTrue(notesOnE[3].technique is TabTechnique.Bend)
 		val bend = notesOnE[3].technique as TabTechnique.Bend
 		assertEquals(14, bend.targetFret) // E = 14
+	}
+
+	@Test
+	fun testOneBarTabDuration() {
+		val songFileOneBar = java.io.File.createTempFile("test_song_tab_1bar", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{title: One Bar Tab Test Song}
+				{bpm: 120}{bpb: 4}{bpl: 2}
+				,{sot}
+				e ------5h8p5--------
+				B -----------12b14---
+				G -------------------
+				D ------5/12---------
+				A -------------------
+				E -------------------
+				{eot}
+				Verse 1
+				""".trimIndent()
+			)
+		}
+
+		val parseResultOneBar = TestUtils.parseSong(songFileOneBar)
+		val songOneBar = parseResultOneBar.first
+		val errorsOneBar = parseResultOneBar.second
+		assertTrue(errorsOneBar.isEmpty())
+		val tabLine = songOneBar.lines.filterIsInstance<com.stevenfrew.beatprompter.song.line.TabLine>().firstOrNull()
+		assertTrue(tabLine != null)
+
+		val songFileTwoBars = java.io.File.createTempFile("test_song_tab_2bar", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{title: Two Bar Tab Test Song}
+				{bpm: 120}{bpb: 4}{bpl: 2}
+				{sot}
+				e ------5h8p5--------
+				B -----------12b14---
+				G -------------------
+				D ------5/12---------
+				A -------------------
+				E -------------------
+				{eot}
+				Verse 1
+				""".trimIndent()
+			)
+		}
+
+		val parseResultTwoBars = TestUtils.parseSong(songFileTwoBars)
+		val songTwoBars = parseResultTwoBars.first
+		val tabLineTwoBars = songTwoBars.lines.filterIsInstance<com.stevenfrew.beatprompter.song.line.TabLine>().firstOrNull()
+		assertTrue(tabLineTwoBars != null)
+
+		assertEquals(tabLineTwoBars.lineDuration / 2, tabLine.lineDuration)
 	}
 
 	@Test

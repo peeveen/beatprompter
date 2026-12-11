@@ -167,9 +167,10 @@ object TabParser {
 
 		val sortedNotes = notes.sortedWith(compareBy({ it.columnIndex }, { it.stringIndex }))
 
-		val frets = sortedNotes.map { it.fret }.filter { it > 0 }
+		val frets = sortedNotes.map { it.fret }
 		val minF = if (frets.isEmpty()) 1 else frets.minOrNull() ?: 1
 		val maxF = if (frets.isEmpty()) 12 else frets.maxOrNull() ?: 12
+		val minFretToUse = if (minF == 0) 1 else minF
 
 		val stringIndices = if (sortedNotes.isEmpty()) stringNames.indices.toList() else sortedNotes.map { it.stringIndex }
 		val minS = stringIndices.minOrNull() ?: 0
@@ -179,7 +180,7 @@ object TabParser {
 			mode,
 			stringNames,
 			sortedNotes,
-			minFret = minF,
+			minFret = minFretToUse,
 			maxFret = maxF,
 			minStringIndex = minS,
 			maxStringIndex = maxS,

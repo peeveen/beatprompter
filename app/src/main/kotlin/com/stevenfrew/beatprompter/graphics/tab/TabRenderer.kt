@@ -44,7 +44,7 @@ object TabRenderer {
 			val minCol = tab.notes.minOfOrNull { it.columnIndex } ?: 0
 			val maxCol = tab.notes.maxOfOrNull { it.columnIndex } ?: 1
 			val colSpan = max(1, maxCol - minCol + 1)
-			colSpan * (tabTextSize * 1.8f)
+			colSpan * (tabTextSize * 0.65f)
 		}
 
 		return (marginX + usableWidth + 20f).toInt().coerceAtMost(maxScreenWidth)
@@ -101,7 +101,7 @@ object TabRenderer {
 		val usableWidth = if (isFullWidth) {
 			width - marginX - 30f
 		} else {
-			((colSpan + 1) * (tabTextSize * 1.8f)).coerceAtMost(width - marginX - 20f)
+			((colSpan + 1) * (tabTextSize * 0.65f)).coerceAtMost(width - marginX - 20f)
 		}
 
 		val topPadding = tabTextSize * 1.2f
@@ -123,36 +123,61 @@ object TabRenderer {
 
 		if (tab.notes.isEmpty()) return
 
-		// Draw notes
+		// Draw notes per string
 		paint.style = Paint.Style.FILL
 		paint.textSize = tabTextSize * 0.85f
+		val dashWidth = if (isFullWidth) {
+			usableWidth / max(1, maxCol - minCol + 1).toFloat()
+		} else {
+			tabTextSize * 0.65f
+		}
 
-		for (note in tab.notes) {
-			val relString = note.stringIndex - tab.minStringIndex
-			val y = topPadding + (relString * stringSpacing)
-			val relCol = if (colSpan > 0) (note.columnIndex - minCol).toFloat() / colSpan.toFloat() else 0f
-			val x = marginX + (tabTextSize * 0.5f) + (relCol * max(0f, usableWidth - tabTextSize * 1.0f))
+		for (s in 0 until numStrings) {
+			val stringIdx = tab.minStringIndex + s
+			val y = topPadding + (s * stringSpacing)
+			val stringNotes = tab.notes.filter { it.stringIndex == stringIdx }.sortedBy { it.columnIndex }
+			var currentX = marginX
 
-			val noteText = note.fretText
-			val textWidth = paint.measureText(noteText)
+			for (k in stringNotes.indices) {
+				val note = stringNotes[k]
+				val noteText = note.fretText
+				val techStr = when (val t = note.technique) {
+					is TabTechnique.HammerOn -> "h"
+					is TabTechnique.PullOff -> "p"
+					is TabTechnique.Slide -> (if (t.isUp) "/" else "\\") + (t.targetFret?.toString() ?: "")
+					is TabTechnique.Bend -> "b" + (t.targetFret?.toString() ?: "") + (if (t.releaseFret != null) "r${t.releaseFret}" else "")
+					else -> ""
+				}
+				val fullText = noteText + techStr
+				val textWidth = paint.measureText(fullText)
 
-			// Clear string line behind fret text
-			paint.color = Color.BLACK
-			canvas.drawRect(x - 4f, y - (tabTextSize * 0.45f), x + textWidth + 4f, y + (tabTextSize * 0.45f), paint)
+				val prevEndCol = if (k == 0) minCol else {
+					val prev = stringNotes[k - 1]
+					val prevTechStr = when (val t = prev.technique) {
+						is TabTechnique.HammerOn -> "h"
+						is TabTechnique.PullOff -> "p"
+						is TabTechnique.Slide -> (if (t.isUp) "/" else "\\") + (t.targetFret?.toString() ?: "")
+						is TabTechnique.Bend -> "b" + (t.targetFret?.toString() ?: "") + (if (t.releaseFret != null) "r${t.releaseFret}" else "")
+						else -> ""
+					}
+					prev.columnIndex + (prev.fretText + prevTechStr).length
+				}
 
-			paint.color = textColor
-			canvas.drawText(noteText, x, y + (tabTextSize * 0.3f), paint)
+				val gapDashes = (note.columnIndex - prevEndCol).coerceAtLeast(0)
+				val x = if (k == 0) {
+					marginX + (gapDashes * dashWidth)
+				} else {
+					currentX + (gapDashes * dashWidth)
+				}
 
-			// Draw technique symbols directly ON the string line
-			val techStr = when (val t = note.technique) {
-				is TabTechnique.HammerOn -> "h"
-				is TabTechnique.PullOff -> "p"
-				is TabTechnique.Slide -> if (t.isUp) "/" else "\\"
-				is TabTechnique.Bend -> "b"
-				else -> ""
-			}
-			if (techStr.isNotEmpty()) {
-				canvas.drawText(techStr, x + textWidth + 2f, y + (tabTextSize * 0.3f), paint)
+				// Clear string line behind full text
+				paint.color = Color.BLACK
+				canvas.drawRect(x - 2f, y - (tabTextSize * 0.45f), x + textWidth + 2f, y + (tabTextSize * 0.45f), paint)
+
+				paint.color = textColor
+				canvas.drawText(fullText, x, y + (tabTextSize * 0.3f), paint)
+
+				currentX = x + textWidth
 			}
 		}
 	}
@@ -252,6 +277,14 @@ object TabRenderer {
 		val firstNotes = noteColumns.firstOrNull() ?: emptyList()
 		val prevStepIndex = activeStep - 1
 		val prevNotes = if (prevStepIndex >= 0) noteColumns.getOrNull(prevStepIndex) ?: emptyList() else emptyList()
+		val prevActiveNotePositions = prevNotes.map { prevNote ->
+			val effectiveFret = when (val t = prevNote.technique) {
+				is TabTechnique.Slide -> t.targetFret ?: prevNote.fret
+				is TabTechnique.Bend -> t.targetFret ?: prevNote.fret
+				else -> prevNote.fret
+			}
+			prevNote.stringIndex to effectiveFret
+		}.toSet()
 
 		// Draw inactive & active notes
 		for (posNote in uniquePositions) {
@@ -271,7 +304,7 @@ object TabRenderer {
 			var isStepActive = matchingActiveNote != null
 			val isFirstStep = firstNotes.any { it.stringIndex == posNote.stringIndex && it.fret == posNote.fret }
 
-			val wasActiveInPrevStep = prevNotes.any { it.stringIndex == posNote.stringIndex && it.fret == posNote.fret }
+			val wasActiveInPrevStep = prevActiveNotePositions.contains(posNote.stringIndex to posNote.fret)
 
 			// If this note is played in consecutive steps (repeated note), briefly flicker to unplayed for the first 15% of the step duration
 			if (isStepActive && wasActiveInPrevStep && noteProgress < 0.15f) {

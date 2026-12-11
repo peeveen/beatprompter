@@ -212,6 +212,9 @@ class SongParser(
 	private var audioTagIndex: Int = 0
 	private var activeTabTag: StartOfTabTag? = null
 	private val activeTabLines = mutableListOf<String>()
+	private var pendingTabLineDuration: Long? = null
+	private var pendingTabStartAndStopScrollTimes: Pair<Long, Long>? = null
+	private var pendingTabBeatEvents: EventBlock? = null
 	private var chordMap: ChordMap? = songLoadInfo.songInfo.firstChord?.let {
 		ChordMap(
 			songLoadInfo.songInfo.chords.toSet(),
@@ -357,10 +360,9 @@ class SongParser(
 		if (startOfTabTag != null) {
 			activeTabTag = startOfTabTag
 			activeTabLines.clear()
-			return true
 		}
 
-		if (activeTabTag != null && endOfTabTag == null) {
+		if (activeTabTag != null && startOfTabTag == null && endOfTabTag == null) {
 			if (line.lineWithNoTags.isNotBlank()) {
 				activeTabLines.add(line.lineWithNoTags)
 			}
@@ -428,6 +430,7 @@ class SongParser(
 			|| chordsFoundButNotShowingThem
 			|| chordsFound
 			|| imageTag != null
+			|| startOfTabTag != null
 			|| (activeTabTag != null && endOfTabTag != null)
 			|| shorthandBarTag != null
 			|| (barsTag != null && barsTag.bars > 0))
@@ -579,19 +582,30 @@ class SongParser(
 
 				// Create the line
 				var lineObj: Line? = null
-				if (activeTabTag != null && endOfTabTag != null) {
+				var effectiveBeatEvents = beatEvents
+				if (startOfTabTag != null) {
+					pendingTabLineDuration = lineDuration
+					pendingTabStartAndStopScrollTimes = startAndStopScrollTimes
+					pendingTabBeatEvents = beatEvents
+				} else if (activeTabTag != null && endOfTabTag != null) {
 					val tabObj = TabParser.parse(activeTabLines.toList(), activeTabTag!!.tabMode, activeTabTag!!.stepDelayMillis)
+					val tabDuration = pendingTabLineDuration ?: lineDuration
+					val tabScrollTimes = pendingTabStartAndStopScrollTimes ?: startAndStopScrollTimes
+					effectiveBeatEvents = pendingTabBeatEvents ?: beatEvents
 					activeTabTag = null
 					activeTabLines.clear()
+					pendingTabLineDuration = null
+					pendingTabStartAndStopScrollTimes = null
+					pendingTabBeatEvents = null
 					lineObj = TabLine(
 						tabObj,
 						lineStartTime,
-						lineDuration,
+						tabDuration,
 						currentLineBeatInfo.scrollMode,
 						nativeDeviceSettings,
 						songHeight,
 						thisLineIsInChorus,
-						startAndStopScrollTimes
+						tabScrollTimes
 					)
 				} else if (imageTag != null) {
 					val imageFiles =
@@ -622,7 +636,7 @@ class SongParser(
 						imageTag = null
 					}
 				}
-				if (imageTag == null && lineObj == null)
+				if (imageTag == null && lineObj == null && startOfTabTag == null)
 					lineObj = TextLine(
 						workLine,
 						tags,
@@ -649,9 +663,9 @@ class SongParser(
 					// If a pause is going to be generated, then we don't need beats.
 					if (pauseEvents == null) {
 						// Otherwise, add any generated beats
-						if (beatEvents?.mEvents?.isNotEmpty() == true) {
-							events.addAll(beatEvents.mEvents)
-							songTime = beatEvents.mBlockEndTime
+						if (effectiveBeatEvents?.mEvents?.isNotEmpty() == true) {
+							events.addAll(effectiveBeatEvents.mEvents)
+							songTime = effectiveBeatEvents.mBlockEndTime
 						}
 						// Otherwise, forget it, just bump up the song time
 						else
