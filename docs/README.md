@@ -590,8 +590,8 @@ You can specify the display mode in the `{start_of_tab}` tag:
 	string names on the left, horizontal string lines, fret numbers, and technique markers. Note that
 	only a subset of common tab technique markers are supported: hammer-ons (`h`), pull-offs (`p`),
 	slides (`/`, `\`), bends (`b`), and releases (`r`).
-- **Animated mode** (`{sot:animated}` or `{sot:animated, 300}`): Displays an interactive fretboard
-	grid and animates the note sequence left-to-right in a continuous loop.
+- **Animated mode** (`{sot:animated}` or `{sot:animated, 300}`): Displays a fretboard
+	grid and animates the note sequence from left-to-right in a continuous loop.
 	- An optional second parameter specifies the animation step delay in milliseconds (e.g.
 		`{sot:animated, 300}`; default is 400 ms, valid range 50 ms to 5000 ms).
 	- Notes played simultaneously (chords/dyads) animate together in unison.
@@ -736,6 +736,7 @@ So far, MIDI functionality has been tested with the following devices and softwa
 - BOSS RC-10R
 - BOSS OD-200
 - TC-Helicon VoiceLive 3 Extreme
+- Line6 Helix Floor
 - MIDI-OX (Windows PC)
 - `sendmidi.exe` (Windows PC)
 - FL Studio (Windows PC)
