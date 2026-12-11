@@ -1,7 +1,9 @@
 package com.stevenfrew.beatprompter.cache.parse
 
 import com.stevenfrew.beatprompter.R
+import com.stevenfrew.beatprompter.cache.Cache
 import com.stevenfrew.beatprompter.cache.CachedFile
+import com.stevenfrew.beatprompter.cache.SourceLine
 import com.stevenfrew.beatprompter.cache.parse.tag.EndedBy
 import com.stevenfrew.beatprompter.cache.parse.tag.LineExclusive
 import com.stevenfrew.beatprompter.cache.parse.tag.MalformedTagException
@@ -14,7 +16,9 @@ import com.stevenfrew.beatprompter.cache.parse.tag.TagParsingHelper
 import com.stevenfrew.beatprompter.cache.parse.tag.TagParsingUtility
 import com.stevenfrew.beatprompter.cache.parse.tag.find.FoundTag
 import com.stevenfrew.beatprompter.cache.parse.tag.find.TagFinder
+import com.stevenfrew.beatprompter.util.normalize
 import com.stevenfrew.beatprompter.util.removeControlCharacters
+import com.stevenfrew.beatprompter.util.splitAndTrim
 import org.w3c.dom.Element
 import java.lang.reflect.InvocationTargetException
 import kotlin.reflect.KClass
@@ -32,38 +36,53 @@ abstract class TextContentParser<TFileResult>(
 	private val trimTrailingPunctuation: Boolean,
 	private vararg val tagFinders: TagFinder
 ) : ContentParser<TFileResult> {
+	private data class PendingLine(
+		val sourceLine: SourceLine,
+		val includeStack: Set<String>
+	)
+
+	protected open val isExcludingLines: Boolean get() = false
+
 	override fun parse(element: Element?): TFileResult {
 		val tagParseHelper = TagParsingUtility.getTagParsingHelper(this)
 		val fileTags = mutableSetOf<KClass<out Tag>>()
 		val livePairings = mutableSetOf<Pair<KClass<out Tag>, KClass<out Tag>>>()
-		val sourceLines = contentProvider.getSourceLines()
-		if (contentProvider is CachedFile) {
-			contentProvider.includeErrors.forEach { e ->
-				val lineNum = e.sourceLine?.lineNumber ?: 1
-				val srcFile = e.sourceLine?.sourceFile
-				when (e) {
-					is CircularIncludeException -> addError(ContentParsingError(lineNumber = lineNum, sourceFile = srcFile, resourceId = R.string.circular_include_error, e.fragmentName))
-					is FragmentNotFoundException -> addError(ContentParsingError(lineNumber = lineNum, sourceFile = srcFile, resourceId = R.string.fragment_not_found_error, e.fragmentName))
-				}
-			}
+		val pendingLines = ArrayDeque<PendingLine>()
+		contentProvider.getUnexpandedSourceLines().forEach {
+			pendingLines.addLast(PendingLine(it, emptySet()))
 		}
-		sourceLines.forEach { sourceLine ->
+		while (pendingLines.isNotEmpty()) {
+			val current = pendingLines.removeFirst()
+			val sourceLine = current.sourceLine
 			val lineNumber = sourceLine.lineNumber
 			val sourceFile = sourceLine.sourceFile
 			val txt = sourceLine.text.trim().removeControlCharacters()
 
 			// Ignore empty lines and comments
-			if (txt.isNotEmpty() && !txt.startsWith('#')) {
-				val processedTxt = preprocessLine(txt, lineNumber, sourceFile)
-				val textLine = TextContentLine(
-					processedTxt,
-					lineNumber,
-					sourceFile,
-					tagParseHelper,
-					this,
-					useUnicodeEllipsis,
-					trimTrailingPunctuation
-				)
+			if (txt.isEmpty() || txt.startsWith('#'))
+				continue
+
+			val includeMatch = CachedFile.INCLUDE_TAG_REGEX.find(txt)
+			if (includeMatch != null) {
+				expandIncludeMatch(includeMatch, txt, current, pendingLines)
+				continue
+			}
+
+			val processedTxt = preprocessLine(txt, lineNumber, sourceFile)
+			if (processedTxt != txt && CachedFile.INCLUDE_TAG_REGEX.containsMatchIn(processedTxt)) {
+				pendingLines.addFirst(PendingLine(sourceLine.copy(text = processedTxt), current.includeStack))
+				continue
+			}
+
+			val textLine = TextContentLine(
+				processedTxt,
+				lineNumber,
+				sourceFile,
+				tagParseHelper,
+				this,
+				useUnicodeEllipsis,
+				trimTrailingPunctuation
+			)
 				val lineTags = mutableSetOf<KClass<out Tag>>()
 				textLine.tags.forEach { tag ->
 					val tagClass = tag::class
@@ -120,9 +139,140 @@ abstract class TextContentParser<TFileResult>(
 					}
 				}
 				parseLine(textLine)
-			}
 		}
 		return getResult()
+	}
+
+	private fun expandIncludeMatch(
+		includeMatch: MatchResult,
+		txt: String,
+		current: PendingLine,
+		pendingLines: ArrayDeque<PendingLine>
+	) {
+		val sourceLine = current.sourceLine
+		val lineNumber = sourceLine.lineNumber
+		val sourceFile = sourceLine.sourceFile
+		val fullTag = includeMatch.value
+		val tagIndex = includeMatch.range.first
+		val prefix = txt.substring(0, tagIndex)
+		val suffix = txt.substring(tagIndex + fullTag.length)
+
+		if (isExcludingLines) {
+			val remaining = prefix + suffix
+			if (remaining.isNotBlank())
+				pendingLines.addFirst(PendingLine(sourceLine.copy(text = remaining), current.includeStack))
+			return
+		}
+
+		val resolvedTagContent = preprocessLine(includeMatch.groupValues[1], lineNumber, sourceFile).trim()
+		val tokens = resolvedTagContent.splitAndTrim(",")
+		val rawFragmentName = tokens.firstOrNull() ?: ""
+		val isOptionalInclude = rawFragmentName.endsWith("?")
+		val fragmentName =
+			if (isOptionalInclude) rawFragmentName.dropLast(1).trim() else rawFragmentName
+		val parameters = tokens.drop(1)
+		val normalized = fragmentName.normalize()
+
+		val expandedLines = mutableListOf<PendingLine>()
+
+		if (PLACEHOLDER_REGEX.containsMatchIn(rawFragmentName)) {
+			// Unresolved placeholder already reported by preprocessLine; strip the include tag.
+			val remaining = prefix + suffix
+			if (remaining.isNotBlank())
+				expandedLines.add(PendingLine(sourceLine.copy(text = remaining), current.includeStack))
+		} else if (fragmentName.isBlank()) {
+			if (!isOptionalInclude)
+				addError(
+					ContentParsingError(
+						lineNumber = lineNumber,
+						sourceFile = sourceFile,
+						resourceId = R.string.fragment_not_found_error,
+						fragmentName
+					)
+				)
+			val remaining = prefix + suffix
+			if (remaining.isNotBlank())
+				expandedLines.add(PendingLine(sourceLine.copy(text = remaining), current.includeStack))
+		} else if (current.includeStack.contains(normalized)) {
+			addError(
+				ContentParsingError(
+					lineNumber = lineNumber,
+					sourceFile = sourceFile,
+					resourceId = R.string.circular_include_error,
+					fragmentName
+				)
+			)
+			val remaining = prefix + suffix
+			if (remaining.isNotBlank())
+				expandedLines.add(PendingLine(sourceLine.copy(text = remaining), current.includeStack))
+		} else {
+			val fragmentFile = Cache.getFragment(fragmentName)
+			if (fragmentFile == null) {
+				if (!isOptionalInclude)
+					addError(
+						ContentParsingError(
+							lineNumber = lineNumber,
+							sourceFile = sourceFile,
+							resourceId = R.string.fragment_not_found_error,
+							fragmentName
+						)
+					)
+				val remaining = prefix + suffix
+				if (remaining.isNotBlank())
+					expandedLines.add(PendingLine(sourceLine.copy(text = remaining), current.includeStack))
+			} else {
+				val fragSourceLines =
+					CachedFile.applyFragmentParameters(fragmentFile.getRawSourceLines(), parameters)
+				val childStack = current.includeStack + normalized
+				if (fragSourceLines.isEmpty()) {
+					val remaining = prefix + suffix
+					if (remaining.isNotBlank())
+						expandedLines.add(PendingLine(sourceLine.copy(text = remaining), current.includeStack))
+				} else if (fragSourceLines.size == 1) {
+					val firstFrag = fragSourceLines.first()
+					val stack =
+						if (suffix.isNotBlank() &&
+							CachedFile.INCLUDE_TAG_REGEX.containsMatchIn(suffix) &&
+							!CachedFile.INCLUDE_TAG_REGEX.containsMatchIn(firstFrag.text) &&
+							!PLACEHOLDER_REGEX.containsMatchIn(firstFrag.text)
+						)
+							current.includeStack
+						else
+							childStack
+					expandedLines.add(
+						PendingLine(firstFrag.copy(text = prefix + firstFrag.text + suffix), stack)
+					)
+				} else {
+					fragSourceLines.forEachIndexed { idx, fragLine ->
+						when (idx) {
+							0 -> expandedLines.add(
+								PendingLine(fragLine.copy(text = prefix + fragLine.text), childStack)
+							)
+
+							fragSourceLines.size - 1 -> {
+								val stack =
+									if (suffix.isNotBlank() &&
+										CachedFile.INCLUDE_TAG_REGEX.containsMatchIn(suffix) &&
+										!CachedFile.INCLUDE_TAG_REGEX.containsMatchIn(fragLine.text) &&
+										!PLACEHOLDER_REGEX.containsMatchIn(fragLine.text)
+									)
+										current.includeStack
+									else
+										childStack
+								expandedLines.add(
+									PendingLine(fragLine.copy(text = fragLine.text + suffix), stack)
+								)
+							}
+
+							else -> expandedLines.add(PendingLine(fragLine, childStack))
+						}
+					}
+				}
+			}
+		}
+
+		for (i in expandedLines.lastIndex downTo 0)
+			pendingLines.addFirst(expandedLines[i])
 	}
 
 	abstract fun getResult(): TFileResult
@@ -139,7 +289,7 @@ abstract class TextContentParser<TFileResult>(
 			val resolvedValue = resolvePlaceholder(placeholderName, lineNumber)
 			if (resolvedValue != null)
 				result = result.replace(fullPlaceholder, resolvedValue, ignoreCase = true)
-			else
+			else if (!isExcludingLines)
 				addError(
 					ContentParsingError(
 						lineNumber,
@@ -153,7 +303,7 @@ abstract class TextContentParser<TFileResult>(
 	}
 
 	companion object {
-		private val PLACEHOLDER_REGEX = Regex("""\[\[([^]]+)]]""")
+		val PLACEHOLDER_REGEX = Regex("""\[\[([^]]+)]]""")
 	}
 
 	fun parseTag(

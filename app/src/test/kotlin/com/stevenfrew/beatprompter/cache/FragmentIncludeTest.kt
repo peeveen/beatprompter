@@ -601,4 +601,282 @@ class FragmentIncludeTest {
 
 		assertTrue(rebuiltSong.errors.isEmpty())
 	}
+
+	private fun createFragment(name: String, body: String): FragmentFile {
+		val tempFile = java.io.File.createTempFile("test_frag_$name", ".txt").apply {
+			deleteOnExit()
+			writeText("{fragment: $name}\n$body")
+		}
+		val cachedFile =
+			CachedFile(tempFile, "id_$name", tempFile.name, java.util.Date(), "hash", emptyList())
+		return FragmentFileParser(cachedFile).parse()
+	}
+
+	@Test
+	fun testPlaceholderInIncludeTagDefinedEarlierInSong() {
+		val frag = createFragment("TargetAudio", "Hello [[%1]]")
+		Cache.cachedCloudItems = CachedCloudCollection().apply { add(frag) }
+
+		val songFile = java.io.File.createTempFile("test_placeholder_inc", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{title: Placeholder Include Test}
+				{var: AudioFragment, TargetAudio}
+				{var: TargetName, World}
+				{include: [[AudioFragment]], [[TargetName]]}
+				""".trimIndent()
+			)
+		}
+
+		val [song, errors] = TestUtils.parseSong(songFile)
+		assertTrue(errors.isEmpty(), "Unexpected errors: $errors")
+		val textLines = song.lines.filterIsInstance<com.stevenfrew.beatprompter.song.line.TextLine>()
+		assertEquals(listOf("Hello World"), textLines.map { it.text })
+	}
+
+	@Test
+	fun testPlaceholderInIncludeTagDefinedInEarlierInclude() {
+		val globalFrag = createFragment("Global", "{var: GlobalAudioFrag, AudioFromGlobal}")
+		val setupFrag = createFragment("Setup", "{var: SetupAudioFrag, AudioFromSetup}")
+		val audioFromGlobal = createFragment("AudioFromGlobal", "Line from Global choice")
+		val audioFromSetup = createFragment("AudioFromSetup", "Line from Setup choice")
+		Cache.cachedCloudItems = CachedCloudCollection().apply {
+			add(globalFrag)
+			add(setupFrag)
+			add(audioFromGlobal)
+			add(audioFromSetup)
+		}
+
+		val songFile = java.io.File.createTempFile("test_placeholder_inc_earlier", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{title: Earlier Include Var Test}
+				{include: Setup}
+				{include: [[GlobalAudioFrag]]}
+				{include: [[SetupAudioFrag]]}
+				""".trimIndent()
+			)
+		}
+
+		val [song, errors] = TestUtils.parseSong(songFile)
+		assertTrue(errors.isEmpty(), "Unexpected errors: $errors")
+		val textLines = song.lines.filterIsInstance<com.stevenfrew.beatprompter.song.line.TextLine>()
+		assertEquals(
+			listOf("Line from Global choice", "Line from Setup choice"),
+			textLines.map { it.text }
+		)
+	}
+
+	@Test
+	fun testPlaceholderInIncludeTagWithConditionalMidiDevice() {
+		val globalFrag = createFragment(
+			"Global",
+			"""
+			{var: AudioFragment, DefaultAudio}
+			{with_midi_device: Helix}
+			{var: AudioFragment, HelixAudio}
+			{end_with_midi_device}
+			""".trimIndent()
+		)
+		val defaultAudio = createFragment("DefaultAudio", "Using Default Audio")
+		val helixAudio = createFragment("HelixAudio", "Using Helix Audio")
+		Cache.cachedCloudItems = CachedCloudCollection().apply {
+			add(globalFrag)
+			add(defaultAudio)
+			add(helixAudio)
+		}
+
+		val songFile = java.io.File.createTempFile("test_placeholder_midi_inc", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{title: Conditional MIDI Include Test}
+				{include: [[AudioFragment]]}
+				""".trimIndent()
+			)
+		}
+
+		val [songDisconnected, errDisconnected] = TestUtils.parseSong(
+			songFile,
+			connectedMidiDevices = emptySet()
+		)
+		assertTrue(errDisconnected.isEmpty(), "Unexpected errors: $errDisconnected")
+		assertEquals(
+			listOf("Using Default Audio"),
+			songDisconnected.lines
+				.filterIsInstance<com.stevenfrew.beatprompter.song.line.TextLine>()
+				.map { it.text }
+		)
+
+		val [songConnected, errConnected] = TestUtils.parseSong(
+			songFile,
+			connectedMidiDevices = setOf("Helix")
+		)
+		assertTrue(errConnected.isEmpty(), "Unexpected errors: $errConnected")
+		assertEquals(
+			listOf("Using Helix Audio"),
+			songConnected.lines
+				.filterIsInstance<com.stevenfrew.beatprompter.song.line.TextLine>()
+				.map { it.text }
+		)
+	}
+
+	@Test
+	fun testBuiltInSymtitlePlaceholderInIncludeTag() {
+		val extrasFrag = createFragment("MySong_Extras", "Extra line for MySong")
+		Cache.cachedCloudItems = CachedCloudCollection().apply { add(extrasFrag) }
+
+		val songFile = java.io.File.createTempFile("test_symtitle_inc", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{title: My Song}
+				{include: [[symtitle]]_Extras}
+				""".trimIndent()
+			)
+		}
+
+		val [song, errors] = TestUtils.parseSong(songFile)
+		assertTrue(errors.isEmpty(), "Unexpected errors: $errors")
+		assertEquals(
+			listOf("Extra line for MySong"),
+			song.lines
+				.filterIsInstance<com.stevenfrew.beatprompter.song.line.TextLine>()
+				.map { it.text }
+		)
+	}
+
+	@Test
+	fun testOptionalPlaceholderAndUndefinedPlaceholderInIncludeTag() {
+		Cache.cachedCloudItems = CachedCloudCollection()
+
+		val optSongFile = java.io.File.createTempFile("test_opt_placeholder_inc", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{title: Optional Placeholder Include Test}
+				{include: [[AudioFragment?]]?}
+				Verse 1
+				""".trimIndent()
+			)
+		}
+		val [_, optErrors] = TestUtils.parseSong(optSongFile)
+		assertTrue(optErrors.isEmpty(), "Unexpected errors: $optErrors")
+
+		val undefSongFile = java.io.File.createTempFile("test_undef_placeholder_inc", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{title: Undefined Placeholder Include Test}
+				{include: [[UndefinedAudioFragment]]}
+				Verse 1
+				""".trimIndent()
+			)
+		}
+		val [_, undefErrors] = TestUtils.parseSong(undefSongFile)
+		// Should report only the unresolved placeholder error, not a duplicate missing fragment error
+		val uniqueUndefErrors = undefErrors.distinct()
+		assertEquals(1, uniqueUndefErrors.size)
+		assertEquals(2, uniqueUndefErrors[0].lineNumber)
+	}
+
+	@Test
+	fun testCircularIncludeThroughPlaceholder() {
+		val fragA = createFragment(
+			"DynFragA",
+			"""
+			{var: NextFrag, DynFragB}
+			{include: [[NextFrag]]}
+			""".trimIndent()
+		)
+		val fragB = createFragment("DynFragB", "{include: DynFragA}")
+		Cache.cachedCloudItems = CachedCloudCollection().apply {
+			add(fragA)
+			add(fragB)
+		}
+
+		val songFile = java.io.File.createTempFile("test_dyn_cycle", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{title: Dynamic Cycle Test}
+				{include: DynFragA}
+				Verse 1
+				""".trimIndent()
+			)
+		}
+
+		val [_, errors] = TestUtils.parseSong(songFile)
+		assertTrue(errors.isNotEmpty())
+	}
+
+	@Test
+	fun testMultipleIncludesOfSameFragmentOnSameLine() {
+		val wordFrag = createFragment("WordFrag", "Hello")
+		Cache.cachedCloudItems = CachedCloudCollection().apply { add(wordFrag) }
+
+		val songFile = java.io.File.createTempFile("test_multi_same_line_inc", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{title: Same Line Include Test}
+				{include: WordFrag} {include: WordFrag}
+				""".trimIndent()
+			)
+		}
+
+		val [song, errors] = TestUtils.parseSong(songFile)
+		assertTrue(errors.isEmpty(), "Unexpected errors: $errors")
+		assertEquals(
+			listOf("Hello Hello"),
+			song.lines
+				.filterIsInstance<com.stevenfrew.beatprompter.song.line.TextLine>()
+				.map { it.text }
+		)
+	}
+
+	@Test
+	fun testSongDependenciesIncludePlaceholderReferencedFragments() {
+		val globalFrag = createFragment(
+			"Global",
+			"""
+			{var: AudioFragment, DefaultAudio}
+			{with_midi_device: Helix}
+			{var: AudioFragment, HelixAudio}
+			{end_with_midi_device}
+			""".trimIndent()
+		)
+		val defaultAudio = createFragment("DefaultAudio", "Default")
+		val helixAudio = createFragment("HelixAudio", "Helix")
+
+		val collection = CachedCloudCollection().apply {
+			add(globalFrag)
+			add(defaultAudio)
+			add(helixAudio)
+		}
+		Cache.cachedCloudItems = collection
+
+		val songFile = java.io.File.createTempFile("test_song_dyn_dep", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{title: Dynamic Dep Test}
+				{include: [[AudioFragment]]}
+				Verse 1
+				""".trimIndent()
+			)
+		}
+		val songCachedFile =
+			CachedFile(songFile, "song_dyn_dep_id", songFile.name, java.util.Date(), "hash", emptyList())
+		val parsedSong = com.stevenfrew.beatprompter.cache.parse.SongInfoParser(songCachedFile).parse()
+		collection.add(parsedSong)
+
+		val refreshList = collection.getFilesToRefresh(parsedSong, includeDependencies = true)
+		assertTrue(refreshList.contains(parsedSong))
+		assertTrue(refreshList.contains(globalFrag))
+		assertTrue(refreshList.contains(defaultAudio))
+		assertTrue(refreshList.contains(helixAudio))
+	}
 }

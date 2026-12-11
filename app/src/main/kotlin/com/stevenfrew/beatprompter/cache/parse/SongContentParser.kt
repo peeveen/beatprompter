@@ -66,6 +66,11 @@ abstract class SongContentParser<TResultType>(
 	abstract val title: String?
 	abstract val symbolicTitle: String?
 
+	override val isExcludingLines: Boolean
+		get() = (variation != null && variationExclusions.any { it.contains(variation) }) ||
+			(connectedMidiDevices != null &&
+				(midiDeviceInclusionExclusions.any { it } || midiDeviceExclusionExclusions.any { it }))
+
 	override fun resolvePlaceholder(placeholderName: String, lineNumber: Int): String? {
 		val isOptional = placeholderName.endsWith("?")
 		val cleanName = if (isOptional) placeholderName.dropLast(1) else placeholderName

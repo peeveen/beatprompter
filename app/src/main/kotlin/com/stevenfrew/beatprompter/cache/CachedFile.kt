@@ -68,8 +68,23 @@ open class CachedFile : CachedItem, TextContentProvider {
 		private const val CACHED_FILE_PATH_ATTRIBUTE_NAME = "path"
 		private const val CACHED_FILE_LAST_MODIFIED_ATTRIBUTE_NAME = "lastModified"
 		private const val CONTENT_HASH_ATTRIBUTE_NAME = "contentHash"
-		val INCLUDE_TAG_REGEX = Regex("""\{\s*include\s*:\s*([^}]+)\}""", RegexOption.IGNORE_CASE)
+		val INCLUDE_TAG_REGEX = Regex("""\{\s*include\s*:\s*([^}]*)\}""", RegexOption.IGNORE_CASE)
 		val UNRESOLVED_OPTIONAL_PARAM_REGEX = Regex("""\[\[%[0-9]+\?]]""", RegexOption.IGNORE_CASE)
+
+		fun applyFragmentParameters(
+			fragSourceLines: List<SourceLine>,
+			parameters: List<String>
+		): List<SourceLine> =
+			fragSourceLines.map { fragLine ->
+				var fText = fragLine.text
+				parameters.forEachIndexed { idx, param ->
+					val placeholderRegex =
+						Regex("""\[\[%${idx + 1}\??]]""", RegexOption.IGNORE_CASE)
+					fText = placeholderRegex.replace(fText) { param }
+				}
+				fText = UNRESOLVED_OPTIONAL_PARAM_REGEX.replace(fText, "")
+				fragLine.copy(text = fText)
+			}
 
 		fun createCachedCloudFile(result: SuccessfulDownloadResult): CachedFile =
 			try {
@@ -135,17 +150,8 @@ open class CachedFile : CachedItem, TextContentProvider {
 									includeErrors.add(FragmentNotFoundException(fragmentName, sourceLine))
 								currentLineText = currentLineText.replace(fullTag, "")
 							} else {
-								var fragSourceLines = fragmentFile.getRawSourceLines()
-								fragSourceLines = fragSourceLines.map { fragLine ->
-									var fText = fragLine.text
-									parameters.forEachIndexed { idx, param ->
-										val placeholderRegex =
-											Regex("""\[\[%${idx + 1}\??]]""", RegexOption.IGNORE_CASE)
-										fText = placeholderRegex.replace(fText) { param }
-									}
-									fText = UNRESOLVED_OPTIONAL_PARAM_REGEX.replace(fText, "")
-									fragLine.copy(text = fText)
-								}
+								val fragSourceLines =
+									applyFragmentParameters(fragmentFile.getRawSourceLines(), parameters)
 								val expandedFragLines = expandIncludes(
 									fragSourceLines,
 									includeStack + normalized,
@@ -197,17 +203,23 @@ open class CachedFile : CachedItem, TextContentProvider {
 	open val isSongFile: Boolean = true
 	val includeErrors = mutableListOf<IncludeException>()
 
-	override fun getSourceLines(): List<SourceLine> {
-		includeErrors.clear()
+	override fun getUnexpandedSourceLines(): List<SourceLine> {
 		if (!file.exists()) return emptyList()
 		val rawLines = file.readText().removeControlCharacters().lines()
 			.mapIndexed { idx, line -> SourceLine(line, idx + 1, null) }
-		val initialLines = if (isSongFile) {
+		return if (isSongFile)
 			listOf(SourceLine("{include: Global?}", 1, null)) + rawLines
-		} else {
+		else
 			rawLines
-		}
-		return expandIncludes(initialLines, emptySet(), includeErrors)
+	}
+
+	override fun getSourceLines(): List<SourceLine> {
+		includeErrors.clear()
+		val initialLines = getUnexpandedSourceLines()
+		return if (initialLines.isEmpty())
+			emptyList()
+		else
+			expandIncludes(initialLines, emptySet(), includeErrors)
 	}
 
 	override fun getContent(): String {
