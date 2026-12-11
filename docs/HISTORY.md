@@ -6,15 +6,14 @@ Versions prior to 1.70 are not listed.
 
 - Bug fixes:
 	- Fix for filter dropdown sorting bug.
-	- Fix for preferences appearing behind the header on some devices.
-		- Fixed incorrect line numbers in error messages.
+	- Fix for preferences appearing behind the section header on some devices.
+	- Fixed incorrect line numbers in error messages.
 	- Various mixed-mode fixes:
 		- Fix for bug where `{scrollbeat}` was offset after a `{beatstart}`/`{beatstop}` section.
 		- Fix for bug where `{beatstart}` section didn't work unless a `{variation}` or `{audio}` tag
-		  was
-			defined beforehand.
+			was defined beforehand.
 		- Fix for bug where `{beatstart}`/`{beatstop}` did not take effect unless song content was
-		  defined
+			defined
 			on the same line.
 		- Fix for bug where scrollbeat indicator was temporarily missing when using `{beatstart}`/
 			`{beatstop}`.
