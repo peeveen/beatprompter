@@ -8,6 +8,7 @@ import com.stevenfrew.beatprompter.BeatPrompter
 import com.stevenfrew.beatprompter.R
 import com.stevenfrew.beatprompter.cache.AudioFile
 import com.stevenfrew.beatprompter.cache.Cache
+import com.stevenfrew.beatprompter.cache.parse.tab.TabParser
 import com.stevenfrew.beatprompter.cache.parse.tag.midi.trigger.MidiProgramChangeTriggerTag
 import com.stevenfrew.beatprompter.cache.parse.tag.midi.trigger.MidiSongSelectTriggerTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.ActivateMidiAliasesTag
@@ -26,9 +27,9 @@ import com.stevenfrew.beatprompter.cache.parse.tag.song.ChordMapTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.ChordTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.CommentTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.CountTag
-import com.stevenfrew.beatprompter.cache.parse.tag.song.VariableTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfChorusTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfHighlightTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfTabTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfVariationExclusionTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfVariationInclusionTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.FilterOnlyTag
@@ -47,8 +48,6 @@ import com.stevenfrew.beatprompter.cache.parse.tag.song.SendMIDIClockTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfChorusTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfHighlightTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfTabTag
-import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfTabTag
-import com.stevenfrew.beatprompter.cache.parse.tab.TabParser
 import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfVariationExclusionTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfVariationInclusionTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.SymbolicTitleTag
@@ -56,6 +55,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.song.TagTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.TimeTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.TitleTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.TransposeTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.VariableTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.VariationsTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.YearTag
 import com.stevenfrew.beatprompter.chord.Chord
@@ -349,8 +349,8 @@ class SongParser(
 		if (endOfTabTag != null) {
 			val hasTimingTags = tagSequence.any {
 				it is BarMarkerTag || it is BarsTag || it is BeatsPerMinuteTag ||
-						it is BeatsPerBarTag || it is BarsPerLineTag || it is ScrollBeatModifierTag ||
-						it is ScrollBeatTag || it is BeatStartTag || it is BeatStopTag || it is PauseTag
+					it is BeatsPerBarTag || it is BarsPerLineTag || it is ScrollBeatModifierTag ||
+					it is ScrollBeatTag || it is BeatStartTag || it is BeatStopTag || it is PauseTag
 			}
 			if (commaBars > 0 || hasTimingTags) {
 				addError(ContentParsingError(endOfTabTag, R.string.timing_not_allowed_on_end_of_tab))
@@ -588,7 +588,11 @@ class SongParser(
 					pendingTabStartAndStopScrollTimes = startAndStopScrollTimes
 					pendingTabBeatEvents = beatEvents
 				} else if (activeTabTag != null && endOfTabTag != null) {
-					val tabObj = TabParser.parse(activeTabLines.toList(), activeTabTag!!.tabMode, activeTabTag!!.stepDelayMillis)
+					val tabObj = TabParser.parse(
+						activeTabLines.toList(),
+						activeTabTag!!.tabMode,
+						activeTabTag!!.stepDelayMillis
+					)
 					val tabDuration = pendingTabLineDuration ?: lineDuration
 					val tabScrollTimes = pendingTabStartAndStopScrollTimes ?: startAndStopScrollTimes
 					effectiveBeatEvents = pendingTabBeatEvents ?: beatEvents
@@ -873,13 +877,15 @@ class SongParser(
 
 	private fun calculateScrollEndPixel(smoothMode: Boolean, smoothScrollOffset: Int): Int {
 		val manualDisplayEnd = max(0, songHeight - nativeDeviceSettings.usableScreenHeight)
-		val beatDisplayEnd =
-			lines.lastOrNull { it.scrollMode === ScrollingMode.Beat }?.songPixelPosition
+		val lastBeatLine = lines.lastOrNull { it.scrollMode === ScrollingMode.Beat }
+		val firstManualLineAfterBeat =
+			lastBeatLine?.nextLine?.takeIf { it.scrollMode === ScrollingMode.Manual }
+
 		return if (smoothMode)
-			manualDisplayEnd + smoothScrollOffset//+smoothScrollEndOffset
-		else if (beatDisplayEnd != null)
-			if (beatDisplayEnd + nativeDeviceSettings.usableScreenHeight > songHeight)
-				beatDisplayEnd
+			manualDisplayEnd + smoothScrollOffset
+		else if (lastBeatLine != null)
+			if (lastBeatLine.songPixelPosition + nativeDeviceSettings.usableScreenHeight > songHeight)
+				firstManualLineAfterBeat?.songPixelPosition ?: lastBeatLine.songPixelPosition
 			else
 				manualDisplayEnd
 		else
@@ -1197,7 +1203,8 @@ class SongParser(
 			spacePerMessageLine = min(spacePerMessageLine, tenPercent)
 			var errorCounter = 0
 			for (error in uniqueErrors) {
-				val errorColor = if (error.sourceFile != null) START_SCREEN_FRAGMENT_ERROR_COLOR else START_SCREEN_ERROR_COLOR
+				val errorColor =
+					if (error.sourceFile != null) START_SCREEN_FRAGMENT_ERROR_COLOR else START_SCREEN_ERROR_COLOR
 				startScreenStrings.add(
 					ScreenString.create(
 						error.toString(),

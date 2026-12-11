@@ -51,8 +51,11 @@ class Song(
 
 	var cancelled = false
 	val smoothMode: Boolean =
-		lines.asSequence().filter { it.scrollMode === ScrollingMode.Smooth }.any()
+		lines.any { it.scrollMode === ScrollingMode.Smooth }
 	val manualMode: Boolean = lines.all { it.scrollMode === ScrollingMode.Manual }
+	val mixedMode: Boolean =
+		lines.any { it.scrollMode === ScrollingMode.Beat } &&
+			lines.any { it.scrollMode === ScrollingMode.Manual }
 	internal val backingTrack = findBackingTrack(firstEvent)
 
 	private fun getProgressLineEvent(event: LinkedEvent): LineEvent? {

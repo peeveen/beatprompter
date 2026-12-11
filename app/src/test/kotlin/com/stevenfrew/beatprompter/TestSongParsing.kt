@@ -526,4 +526,31 @@ class TestSongParsing {
 	fun testBeatStopOwnLine() {
 		TestUtils.testSongFileEvents("015-BeatStopOwnLine.txt")
 	}
+
+	@Test
+	fun testShortManualSectionScrollEndPixel() {
+		val songFile = java.io.File.createTempFile("test_short_manual", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{title: Short Manual Section Song}
+				{bpm: 120}{bpl: 1}
+				,{beatstart}Verse 1
+				,{beatstop}
+				Manual Line 1
+				Manual Line 2
+				""".trimIndent()
+			)
+		}
+
+		val parseResult = TestUtils.parseSong(songFile)
+		val song = parseResult.first
+		val errors = parseResult.second
+		assertTrue(errors.isEmpty())
+
+		val lastBeatLine = song.lines.last { it.scrollMode === com.stevenfrew.beatprompter.song.ScrollingMode.Beat }
+		val firstManualLine = lastBeatLine.nextLine!!
+		assertEquals(com.stevenfrew.beatprompter.song.ScrollingMode.Manual, firstManualLine.scrollMode)
+		assertEquals(firstManualLine.songPixelPosition, song.scrollEndPixel)
+	}
 }
