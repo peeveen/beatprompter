@@ -76,17 +76,26 @@ class Song(
 		return event.previousLineEvent
 	}
 
+	private val lastManualSectionFirstLine: Line?
+		get() = if (lines.isNotEmpty() && lines.last().scrollMode === ScrollingMode.Manual) {
+			var l = lines.last()
+			while (l.previousLine != null && l.previousLine!!.scrollMode === ScrollingMode.Manual)
+				l = l.previousLine!!
+			l
+		} else null
+
 	internal fun setProgress(nano: Long) {
 		val e = currentEvent
 		val newCurrentEvent = e.findLatestEventOnOrBefore(nano)
 		currentEvent = newCurrentEvent
 		nextEvent = currentEvent.nextEvent
-		// Annoyingly, mPrevLineEvent is sometimes the line event
-		// BEFORE the current one ... this happens if the progress
-		// event is an Audio or Midi event, which are placed higher
-		// in the priority queue.
-		val lineEvent = getProgressLineEvent(newCurrentEvent)
-		currentLine = lineEvent?.line ?: lines.first()
+		val lastManual = lastManualSectionFirstLine
+		if (lastManual != null && nano >= lastManual.lineTime)
+			currentLine = lastManual
+		else {
+			val lineEvent = getProgressLineEvent(newCurrentEvent)
+			currentLine = lineEvent?.line ?: lines.first()
+		}
 	}
 
 	internal fun getNextEvent(time: Long): LinkedEvent? =
