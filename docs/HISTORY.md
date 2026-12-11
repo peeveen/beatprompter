@@ -5,17 +5,21 @@ Versions prior to 1.70 are not listed.
 ## 1.85
 
 - Bug fixes:
-	- Fix for bug where `{scrollbeat}` was offset after a `{beatstart}`, `{beatstop}` section.
-	- Fix for bug where `{beatstart}` section didn't work unless a `{variation}` or `{audio}` tag was
-		defined beforehand.
-	- Fix for bug where `{beatstart}`/`{beatstop}` did not take effect unless song content was defined
-		on the same line.
-	- Fix for bug where scrollbeat indicator was temporarily missing when using `{beatstart}`/
-		`{beatstop}`.
-	- Fix for bug where scrolling or tapping in a trailing manual section after `{beatstop}` caused
-		the beat indicator to reappear, the display to jump back, or audio to restart.
 	- Fix for filter dropdown sorting bug.
-	- Fixed incorrect line numbers in error messages.
+	- Fix for preferences appearing behind the header on some devices.
+		- Fixed incorrect line numbers in error messages.
+	- Various mixed-mode fixes:
+		- Fix for bug where `{scrollbeat}` was offset after a `{beatstart}`/`{beatstop}` section.
+		- Fix for bug where `{beatstart}` section didn't work unless a `{variation}` or `{audio}` tag
+		  was
+			defined beforehand.
+		- Fix for bug where `{beatstart}`/`{beatstop}` did not take effect unless song content was
+		  defined
+			on the same line.
+		- Fix for bug where scrollbeat indicator was temporarily missing when using `{beatstart}`/
+			`{beatstop}`.
+		- Fix for bug where scrolling or tapping in a trailing manual section after `{beatstop}` caused
+			the beat indicator to reappear, the display to jump back, or audio to restart.
 - Bluetooth device names that appear in UI will now use the user-defined alias name (if available).
 - Added "send initial MIDI messages event" preference. You can now make the app send any
 	initial MIDI messages *at* the title screen or *after* the title screen.
@@ -36,7 +40,7 @@ Versions prior to 1.70 are not listed.
 	`{var:name,value}` (synonym `{variable:name,value}`) and substituted via `[[name]]` or
 	`[[name?]]`. Variable names must start with a letter and cannot end with `?`.
 - Added guitar tablature support with `{start_of_tab}` / `{sot}` and `{end_of_tab}` / `{eot}` tags.
-	Supports `{sot:static}` (default static staff) and `{sot:animated}` (animated fretboard sequence
+	Supports `{sot:static}` (default, static staff) and `{sot:animated}` (animated fretboard sequence
 	loop). Animated mode supports an optional step delay parameter in milliseconds (e.g.
 	`{sot:animated, 300}`), which loops after `delay * 2` milliseconds. All timing information for a
 	tab section must be specified on the `{start_of_tab}` line; placing timing tags or commas on

@@ -236,8 +236,8 @@ object TabRenderer {
 
 		// Vertical frets
 		paint.strokeWidth = 3f
-		val topY = topPadding
-		val bottomY = topY + ((numStrings - 1) * stringSpacing)
+		val topY = if (numStrings > 1) topPadding else topPadding - (tabTextSize * 0.7f)
+		val bottomY = if (numStrings > 1) topPadding + ((numStrings - 1) * stringSpacing) else topPadding + (tabTextSize * 0.7f)
 
 		for (f in 0..numFrets) {
 			val x = marginX + (f * fretSpacing)
@@ -249,7 +249,8 @@ object TabRenderer {
 				paint.textSize = tabTextSize * 0.65f
 				val fNumText = "$fretNum"
 				val fNumWidth = paint.measureText(fNumText)
-				canvas.drawText(fNumText, x + (fretSpacing / 2f) - (fNumWidth / 2f), height - 8f, paint)
+				val fretTextY = if (numStrings > 1) height - 8f else (bottomY + tabTextSize * 0.65f).coerceAtMost(height - 4f)
+				canvas.drawText(fNumText, x + (fretSpacing / 2f) - (fNumWidth / 2f), fretTextY, paint)
 				paint.style = Paint.Style.STROKE
 			}
 		}
@@ -301,7 +302,7 @@ object TabRenderer {
 		// Pass 1: Draw all static notes on the fretboard (STILL at their exact fretboard positions)
 		for (posNote in uniquePositions) {
 			val relString = posNote.stringIndex - tab.minStringIndex
-			val baseStringY = topY + (relString * stringSpacing)
+			val baseStringY = topPadding + (relString * stringSpacing)
 			val baseNoteX = if (posNote.fret == 0) {
 				marginX
 			} else {
@@ -342,7 +343,7 @@ object TabRenderer {
 			}
 
 			val relString = activeNote.stringIndex - tab.minStringIndex
-			val baseStringY = topY + (relString * stringSpacing)
+			val baseStringY = topPadding + (relString * stringSpacing)
 			val baseNoteX = if (activeNote.fret == 0) {
 				marginX
 			} else {

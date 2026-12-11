@@ -242,6 +242,18 @@ class TestTabParsing {
 	}
 
 	@Test
+	fun testSingleStringAnimatedTabParsing() {
+		val rawLines = listOf(
+			"e ------5h8p5--------"
+		)
+
+		val tab = TabParser.parse(rawLines, TabMode.Animated)
+		assertEquals(1, tab.stringNames.size)
+		assertEquals("e", tab.stringNames[0])
+		assertTrue(tab.notes.isNotEmpty())
+	}
+
+	@Test
 	fun testOneBarTabDuration() {
 		val songFileOneBar = java.io.File.createTempFile("test_song_tab_1bar", ".txt").apply {
 			deleteOnExit()
