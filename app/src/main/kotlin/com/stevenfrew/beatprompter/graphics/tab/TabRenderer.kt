@@ -6,6 +6,7 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import com.stevenfrew.beatprompter.BeatPrompter
 import com.stevenfrew.beatprompter.cache.parse.tab.Tab
+import com.stevenfrew.beatprompter.cache.parse.tab.TabNote
 import com.stevenfrew.beatprompter.cache.parse.tab.TabTechnique
 import com.stevenfrew.beatprompter.cache.parse.tag.song.TabMode
 import com.stevenfrew.beatprompter.graphics.Rect
@@ -272,7 +273,18 @@ object TabRenderer {
 		val noteProgress = ((cycleTime % millisPerStep).toFloat() / millisPerStep.toFloat()).coerceIn(0f, 1f)
 
 		// Group notes by unique fretboard position (stringIndex, fret) so each position is drawn ONCE per frame
-		val uniquePositions = tab.notes.distinctBy { it.stringIndex to it.fret }
+		val uniquePositions = tab.notes.flatMap { note ->
+			val targetF = when (val t = note.technique) {
+				is TabTechnique.Slide -> t.targetFret
+				is TabTechnique.Bend -> t.targetFret
+				else -> null
+			}
+			if (targetF != null) {
+				listOf(note, TabNote(note.stringIndex, targetF, "$targetF", note.columnIndex, TabTechnique.None))
+			} else {
+				listOf(note)
+			}
+		}.distinctBy { it.stringIndex to it.fret }
 		val activeNotes = noteColumns.getOrNull(activeStep) ?: emptyList()
 		val firstNotes = noteColumns.firstOrNull() ?: emptyList()
 		val prevStepIndex = activeStep - 1
@@ -286,7 +298,7 @@ object TabRenderer {
 			prevNote.stringIndex to effectiveFret
 		}.toSet()
 
-		// Draw inactive & active notes
+		// Pass 1: Draw all static notes on the fretboard (STILL at their exact fretboard positions)
 		for (posNote in uniquePositions) {
 			val relString = posNote.stringIndex - tab.minStringIndex
 			val baseStringY = topY + (relString * stringSpacing)
@@ -297,26 +309,54 @@ object TabRenderer {
 				marginX + (relFret * fretSpacing) + (fretSpacing / 2f)
 			}
 
+			val isFirstStep = firstNotes.any { it.stringIndex == posNote.stringIndex && it.fret == posNote.fret }
+			val noteColor = if (isFirstStep) BeatPrompter.preferences.tabFirstNoteColor else textColor
+
+			val fretText = posNote.fretText
+			val isTwoDigits = fretText.length > 1
+			val textSizeToUse = if (isTwoDigits) tabTextSize * 0.55f else tabTextSize * 0.65f
+
+			paint.textSize = textSizeToUse
+			val textW = paint.measureText(fretText)
+			val minRadius = max(textW * 0.75f, textSizeToUse * 0.75f)
+			val radius = max(minRadius, tabTextSize * 0.55f)
+
+			paint.style = Paint.Style.FILL
+			paint.color = noteColor
+			paint.alpha = if (isFirstStep) 255 else 120
+
+			canvas.drawCircle(baseNoteX, baseStringY, radius, paint)
+
+			paint.color = Color.BLACK
+			paint.alpha = 255
+			canvas.drawText(fretText, baseNoteX - (textW / 2f), baseStringY + (textSizeToUse * 0.35f), paint)
+		}
+
+		// Pass 2: Draw the active "current note" marker(s) animating across the fretboard
+		for (activeNote in activeNotes) {
+			val wasActiveInPrevStep = prevActiveNotePositions.contains(activeNote.stringIndex to activeNote.fret)
+
+			// If this note is played in consecutive steps (repeated note), briefly flicker to unplayed for the first 15% of the step duration
+			if (wasActiveInPrevStep && noteProgress < 0.15f) {
+				continue
+			}
+
+			val relString = activeNote.stringIndex - tab.minStringIndex
+			val baseStringY = topY + (relString * stringSpacing)
+			val baseNoteX = if (activeNote.fret == 0) {
+				marginX
+			} else {
+				val relFret = (activeNote.fret - tab.minFret).coerceAtLeast(0)
+				marginX + (relFret * fretSpacing) + (fretSpacing / 2f)
+			}
+
 			var noteX = baseNoteX
 			var noteY = baseStringY
 
-			val matchingActiveNote = activeNotes.firstOrNull { it.stringIndex == posNote.stringIndex && it.fret == posNote.fret }
-			var isStepActive = matchingActiveNote != null
-			val isFirstStep = firstNotes.any { it.stringIndex == posNote.stringIndex && it.fret == posNote.fret }
-
-			val wasActiveInPrevStep = prevActiveNotePositions.contains(posNote.stringIndex to posNote.fret)
-
-			// If this note is played in consecutive steps (repeated note), briefly flicker to unplayed for the first 15% of the step duration
-			if (isStepActive && wasActiveInPrevStep && noteProgress < 0.15f) {
-				isStepActive = false
-			}
-
-			val activeNoteToAnimate = matchingActiveNote ?: posNote
-
 			// Handle slide animation
-			if (isStepActive && activeNoteToAnimate.technique is TabTechnique.Slide) {
-				val slide = activeNoteToAnimate.technique
-				val targetF = slide.targetFret ?: (posNote.fret + if (slide.isUp) 3 else -3)
+			if (activeNote.technique is TabTechnique.Slide) {
+				val slide = activeNote.technique
+				val targetF = slide.targetFret ?: (activeNote.fret + if (slide.isUp) 3 else -3)
 				val targetX = if (targetF == 0) {
 					marginX
 				} else {
@@ -326,29 +366,34 @@ object TabRenderer {
 				noteX = baseNoteX + ((targetX - baseNoteX) * noteProgress)
 			}
 
-			// Handle bend animation
-			if (isStepActive && activeNoteToAnimate.technique is TabTechnique.Bend) {
-				noteY = baseStringY - (15f * noteProgress)
+			// Handle bend & release animation
+			if (activeNote.technique is TabTechnique.Bend) {
+				val bend = activeNote.technique
+				val hasRelease = bend.releaseFret != null
+				val offsetY = if (hasRelease) {
+					if (noteProgress < 0.5f) {
+						15f * (noteProgress * 2.0f)
+					} else {
+						15f * (1.0f - (noteProgress - 0.5f) * 2.0f)
+					}
+				} else {
+					15f * noteProgress
+				}
+				noteY = baseStringY - offsetY
 			}
 
-			val noteColor = when {
-				isStepActive -> BeatPrompter.preferences.tabActiveNoteColor
-				isFirstStep -> BeatPrompter.preferences.tabFirstNoteColor
-				else -> textColor
-			}
-
-			val fretText = posNote.fretText
+			val fretText = activeNote.fretText
 			val isTwoDigits = fretText.length > 1
-			val textSizeToUse = if (isStepActive) (if (isTwoDigits) tabTextSize * 0.65f else tabTextSize * 0.75f) else (if (isTwoDigits) tabTextSize * 0.55f else tabTextSize * 0.65f)
+			val textSizeToUse = if (isTwoDigits) tabTextSize * 0.65f else tabTextSize * 0.75f
 
 			paint.textSize = textSizeToUse
 			val textW = paint.measureText(fretText)
 			val minRadius = max(textW * 0.75f, textSizeToUse * 0.75f)
-			val radius = if (isStepActive) max(minRadius * 1.15f, tabTextSize * 0.7f) else max(minRadius, tabTextSize * 0.55f)
+			val radius = max(minRadius * 1.15f, tabTextSize * 0.7f)
 
 			paint.style = Paint.Style.FILL
-			paint.color = noteColor
-			paint.alpha = if (isStepActive || isFirstStep) 255 else 120
+			paint.color = BeatPrompter.preferences.tabActiveNoteColor
+			paint.alpha = 255
 
 			canvas.drawCircle(noteX, noteY, radius, paint)
 
