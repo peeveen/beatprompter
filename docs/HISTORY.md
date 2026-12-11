@@ -28,16 +28,18 @@ Versions prior to 1.70 are not listed.
 	title screen is displayed.
 	- For example, you might want to declare MIDI commands that reset any vocal or instrument effects,
 		so you can talk to your audience in a "normal" voice.
-- If a variation filter is selected, the default variation that plays will be based on what is
-	selected.
-- You can now specify `{audio:none}` for variations where there is no audio involved.
+- If a variation filter is selected, the default variation that plays will be the first variation
+	defined in the song file that is currently selected in the filter.
+- You can now specify `{audio:none}` for variations where there is no audio involved, rather than
+	be forced to use a silent audio file.
 - Smooth mode is now _always_ an option in the song play dialog.
 	- You can choose the amount of time, with limits of 1 minute and 30 minutes.
 - Added new `{symtitle}` tag for defining a "symbolic title". For example, if the song title is "My
 	Song", the symbolic title could be "mysong" or "MySong".
 	- If unassigned, the symbolic title defaults to the song title with all whitespace and invalid
 		filename characters removed.
-- POTENTIAL BREAKING CHANGE: Song files can now use `[[...]]` as placeholders, which are replaced
+- **POTENTIAL BREAKING CHANGE**: Song files can now use `[[...]]` as placeholders, which are
+  replaced
 	when the song is loaded.
 	- The `title` and `symtitle` placeholders are implicitly available (allowing tags like
 		`{audio:[[symtitle]].wav}`).
@@ -64,6 +66,9 @@ Versions prior to 1.70 are not listed.
 	file.
 	- Probably most useful on a per-variation basis, for situations where certain variations
 		involve equipment that introduces more/less audio latency than others.
+- Audio filenames in `{audio}` tags and image filenames in `{image}` tags can now end with `?` to
+	mark them as optional (e.g. `{audio:track.mp3?}`, `{image:chart.png?}`).
+	- If an optional file is missing, no error is generated.
 - Variation names in `{varstart}`/`{varxstart}` tags can now end with `?` (e.g.
 	`{varstart:Acoustic?}`).
 	- If the named variation does not exist in the song, no error is generated
@@ -71,18 +76,14 @@ Versions prior to 1.70 are not listed.
 		cannot end with `?`.
 	- Any `{audio}` or `{image}` tag within an optional variation section (e.g.
 		`{varstart:Acoustic?}`) is automatically treated as optional.
-- Audio filenames in `{audio}` tags and image filenames in `{image}` tags can now end with `?` to
-	mark them as optional (e.g. `{audio:track.mp3?}`, `{image:chart.png?}`).
-	- If an optional file is missing, no error is generated.
 - "Force refresh (including dependencies)" now refetches included song fragment files as
 	dependencies.
 - Sometimes a `{beatstart}` section is only onscreen by a few pixels, making it hard to spot, so the
 	scroll indicator bar now also pulses with the beatstart section highlight color when a
-	`{beatstart}` section is visible on screen in Manual mode.
+	beatstart section is visible on screen in Manual mode.
 - Ran an AI agent over the non-English translations.
 - Added `{with_midi_device:...}` / `{end_with_midi_device}` and `{without_midi_device:...}` /
-	`{end_without_midi_device}` song tags (plus no-underscore synonyms `{withmididevice}`,
-	`{endwithmididevice}`, `{withoutmididevice}`, and `{endwithoutmididevice}`) to include or exclude
+	`{end_without_midi_device}` song tags (plus no-underscore synonyms) to include or exclude
 	sections based on which MIDI devices are connected when the song is loaded.
 	- Supports comma-separated device names (case-insensitively), matching either a device's
 		hardware/system name or its user-defined alias name from Android settings.
