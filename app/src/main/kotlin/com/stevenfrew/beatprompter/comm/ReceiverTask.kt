@@ -12,6 +12,9 @@ class ReceiverTask(
 	val type: CommunicationType
 		get() = receiver.type
 
+	val deviceNames: Set<String>
+		get() = receiver.deviceNames
+
 	override fun doWork() =
 		try {
 			receiver.receive()

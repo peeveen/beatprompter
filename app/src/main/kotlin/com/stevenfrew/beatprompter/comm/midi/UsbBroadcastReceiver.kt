@@ -11,7 +11,6 @@ import android.os.Build
 import com.stevenfrew.beatprompter.comm.CommunicationType
 import com.stevenfrew.beatprompter.comm.ConnectionDescriptor
 import com.stevenfrew.beatprompter.comm.ConnectionNotificationTask
-import com.stevenfrew.beatprompter.comm.Message
 import com.stevenfrew.beatprompter.comm.ReceiverTasks
 import com.stevenfrew.beatprompter.comm.SenderTask
 import com.stevenfrew.beatprompter.comm.midi.UsbMidiController.attemptUsbMidiConnection
@@ -42,6 +41,7 @@ internal class UsbBroadcastReceiver(
 					getDeviceFromIntent(intent)?.apply {
 						val displayName =
 							if (productName.isNullOrBlank()) deviceName else productName!!
+						val usbDeviceNames = getDeviceNames(this)
 						if (intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)) {
 							val midiInterface = getUsbDeviceMidiInterface()
 							if (midiInterface != null) {
@@ -58,7 +58,8 @@ internal class UsbBroadcastReceiver(
 														conn,
 														endPoint,
 														deviceName,
-														CommunicationType.UsbMidi
+														CommunicationType.UsbMidi,
+														usbDeviceNames
 													)
 												)
 											else if (endPoint.direction == UsbConstants.USB_DIR_IN)
@@ -69,7 +70,8 @@ internal class UsbBroadcastReceiver(
 														conn,
 														endPoint,
 														deviceName,
-														CommunicationType.UsbMidi
+														CommunicationType.UsbMidi,
+														usbDeviceNames
 													)
 												)
 											ConnectionNotificationTask.addConnection(
@@ -90,6 +92,15 @@ internal class UsbBroadcastReceiver(
 	}
 
 	companion object {
+		internal fun getDeviceNames(device: UsbDevice): Set<String> = buildSet {
+			device.deviceName.takeIf { it.isNotBlank() }?.let { add(it) }
+			val product = device.productName?.takeIf { it.isNotBlank() }
+			val manufacturer = device.manufacturerName?.takeIf { it.isNotBlank() }
+			product?.let { add(it) }
+			if (manufacturer != null && product != null)
+				add("$manufacturer $product")
+		}
+
 		private fun getDeviceFromIntent(intent: Intent): UsbDevice? =
 			if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU)
 				intent.getParcelableExtra(

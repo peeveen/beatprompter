@@ -77,6 +77,14 @@ Versions prior to 1.70 are not listed.
 	scroll indicator bar now also pulses with the beatstart section highlight color when a
 	`{beatstart}` section is visible on screen in Manual mode.
 - Ran an AI agent over the non-English translations.
+- Added `{with_midi_device:...}` / `{end_with_midi_device}` and `{without_midi_device:...}` /
+	`{end_without_midi_device}` song tags (plus no-underscore synonyms `{withmididevice}`,
+	`{endwithmididevice}`, `{withoutmididevice}`, and `{endwithoutmididevice}`) to include or exclude
+	sections based on which MIDI devices are connected when the song is loaded.
+	- Supports comma-separated device names (case-insensitively), matching either a device's
+		hardware/system name or its user-defined alias name from Android settings.
+	- Device connection status is checked only when the song is loaded/initialized; connecting or
+		disconnecting a device afterwards does not affect the loaded song.
 
 ## 1.84
 

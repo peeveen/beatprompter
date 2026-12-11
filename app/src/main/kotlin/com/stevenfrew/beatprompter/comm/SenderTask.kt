@@ -52,6 +52,16 @@ class SenderTask<T>(private val messageQueue: MessageQueue<T>) : Task(false) whe
 			ConnectionNotificationTask.addDisconnection(ConnectionDescriptor(sender.name, sender.type))
 		}
 
+	fun removeSendersForDevice(deviceIdentifier: String) {
+		val matchingNames = synchronized(sendersLock) {
+			senders
+				.filter { it.name == deviceIdentifier || it.deviceNames.contains(deviceIdentifier) }
+				.map { it.name }
+				.distinct()
+		}
+		matchingNames.forEach { removeSender(it) }
+	}
+
 	fun removeAll(type: CommunicationType? = null) {
 		Logger.logComms("Removing ALL senders of type '${type}' from the collection.")
 		synchronized(sendersLock) {
@@ -76,5 +86,10 @@ class SenderTask<T>(private val messageQueue: MessageQueue<T>) : Task(false) whe
 	val senderCount: Int
 		get() = synchronized(sendersLock) {
 			senders.size
+		}
+
+	val connectedDeviceNames: Set<String>
+		get() = synchronized(sendersLock) {
+			senders.flatMap { it.deviceNames }.toSet()
 		}
 }

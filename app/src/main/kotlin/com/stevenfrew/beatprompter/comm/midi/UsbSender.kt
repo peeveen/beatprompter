@@ -11,7 +11,8 @@ class UsbSender(
 	private val connection: UsbDeviceConnection,
 	private val endpoint: UsbEndpoint,
 	name: String,
-	type: CommunicationType
+	type: CommunicationType,
+	override val deviceNames: Set<String> = setOf(name)
 ) : MidiSenderBase(name, type) {
 	override fun close() = connection.close()
 

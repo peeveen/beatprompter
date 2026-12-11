@@ -32,6 +32,8 @@ import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfHighlightTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfTabTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfVariationExclusionTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfVariationInclusionTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.EndWithMidiDeviceTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.EndWithoutMidiDeviceTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.FilterOnlyTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.FragmentTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.IconTag
@@ -57,6 +59,8 @@ import com.stevenfrew.beatprompter.cache.parse.tag.song.TitleTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.TransposeTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.VariableTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.VariationsTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.WithMidiDeviceTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.WithoutMidiDeviceTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.YearTag
 import com.stevenfrew.beatprompter.chord.Chord
 import com.stevenfrew.beatprompter.chord.ChordMap
@@ -129,6 +133,10 @@ import kotlin.math.roundToInt
 	EndOfVariationExclusionTag::class,
 	StartOfVariationInclusionTag::class,
 	EndOfVariationInclusionTag::class,
+	WithoutMidiDeviceTag::class,
+	EndWithoutMidiDeviceTag::class,
+	WithMidiDeviceTag::class,
+	EndWithMidiDeviceTag::class,
 	StartOfChorusTag::class,
 	VariationsTag::class,
 	EndOfChorusTag::class,
@@ -162,12 +170,14 @@ class SongParser(
 	private val songLoadInfo: SongLoadInfo,
 	private val supportFileResolver: SupportFileResolver,
 	private val songLoadCancelEvent: SongLoadCancelEvent? = null,
-	private val songLoadHandler: Handler? = null
+	private val songLoadHandler: Handler? = null,
+	connectedMidiDevices: Set<String> = emptySet()
 ) : SongContentParser<Song>(
 	songLoadInfo.songInfo.songContentProvider,
 	songLoadInfo.initialScrollMode,
 	songLoadInfo.mixedModeActive,
 	songLoadInfo.variation,
+	connectedMidiDevices,
 	true
 ) {
 	override val title: String get() = songLoadInfo.songInfo.title

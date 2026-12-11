@@ -26,6 +26,8 @@ import com.stevenfrew.beatprompter.cache.parse.tag.song.VariableTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfHighlightTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfVariationExclusionTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfVariationInclusionTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.EndWithMidiDeviceTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.EndWithoutMidiDeviceTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.FilterOnlyTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.FragmentTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.IconTag
@@ -47,6 +49,8 @@ import com.stevenfrew.beatprompter.cache.parse.tag.song.TagTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.TimeTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.TitleTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.VariationsTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.WithMidiDeviceTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.WithoutMidiDeviceTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.YearTag
 import com.stevenfrew.beatprompter.chord.Chord
 import com.stevenfrew.beatprompter.midi.MidiTrigger
@@ -99,13 +103,17 @@ import org.w3c.dom.Element
 	CountTag::class,
 	StartOfHighlightTag::class,
 	EndOfHighlightTag::class,
+	WithoutMidiDeviceTag::class,
+	EndWithoutMidiDeviceTag::class,
+	WithMidiDeviceTag::class,
+	EndWithMidiDeviceTag::class,
 	ActivateMidiAliasesTag::class
 )
 /**
  * Song file parser. This returns ENOUGH information to display the songs in the song list.
  */
 class SongInfoParser(private val cachedCloudFile: CachedFile) :
-	SongContentParser<SongFile>(cachedCloudFile, ScrollingMode.Beat, false, null, false) {
+	SongContentParser<SongFile>(cachedCloudFile, ScrollingMode.Beat, false, null, null, false) {
 	private var mTitle: String? = null
 	private var mSymbolicTitle: String? = null
 	override val title: String? get() = mTitle

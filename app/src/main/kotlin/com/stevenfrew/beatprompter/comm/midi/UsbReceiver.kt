@@ -14,7 +14,8 @@ class UsbReceiver(
 	private val connection: UsbDeviceConnection,
 	private val endpoint: UsbEndpoint,
 	name: String,
-	type: CommunicationType
+	type: CommunicationType,
+	override val deviceNames: Set<String> = setOf(name)
 ) : Receiver(name, type), CoroutineScope {
 	private var innerBuffer = ByteArray(INITIAL_INNER_BUFFER_SIZE)
 
