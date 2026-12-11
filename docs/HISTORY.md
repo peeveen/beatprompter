@@ -85,6 +85,8 @@ Versions prior to 1.70 are not listed.
 		hardware/system name or its user-defined alias name from Android settings.
 	- Device connection status is checked only when the song is loaded/initialized; connecting or
 		disconnecting a device afterwards does not affect the loaded song.
+- Added a "Fragments" entry to the filter dropdown list (between set lists and MIDI aliases) to view
+	cached fragment files, with long-press options to force-refresh or edit them in the cloud.
 
 ## 1.84
 

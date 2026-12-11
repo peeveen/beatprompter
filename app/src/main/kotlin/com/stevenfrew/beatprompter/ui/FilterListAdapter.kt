@@ -11,6 +11,7 @@ import com.stevenfrew.beatprompter.R
 import com.stevenfrew.beatprompter.graphics.bitmaps.Bitmap
 import com.stevenfrew.beatprompter.ui.filter.Filter
 import com.stevenfrew.beatprompter.ui.filter.FolderFilter
+import com.stevenfrew.beatprompter.ui.filter.FragmentFilesFilter
 import com.stevenfrew.beatprompter.ui.filter.MidiAliasFilesFilter
 import com.stevenfrew.beatprompter.ui.filter.MidiCommandsFilter
 import com.stevenfrew.beatprompter.ui.filter.SetListFilter
@@ -86,6 +87,7 @@ class FilterListAdapter(
 				is VariationFilter -> R.drawable.variation
 				is TemporarySetListFilter -> R.drawable.pencil
 				is SetListFilter -> R.drawable.ic_document
+				is FragmentFilesFilter -> R.drawable.ic_fragment
 				is MidiAliasFilesFilter -> R.drawable.midi
 				is MidiCommandsFilter -> R.drawable.midi
 				is FolderFilter -> R.drawable.ic_folder

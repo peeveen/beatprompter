@@ -189,7 +189,10 @@
     <string name="connect_to_leader_string">Se connecter au leader de groupe</string>
     <string name="default_alias_set_name">Par défaut MIDI Alias Set</string>
     <string name="empty_tag">Le tag est vide.</string>
+    <string name="force_refresh_fragment">Forcer l\'actualisation du fichier de fragment</string>
     <string name="force_refresh_midi_alias">Forcer l\'actualisation du fichier d\'alias MIDI</string>
+    <string name="fragment_files">Fragments</string>
+    <string name="fragment_list_options">Fragments</string>
     <string name="invalid_channel_value">Les valeurs des canaux MIDI doivent être comprises entre 1 et 16.</string>
     <string name="invalid_midi_alias_argument_index">Index d\'argument d\'alias MIDI non valide.</string>
     <string name="keep_the_beat">Avec un peu de modification à vos fichiers de chanson, BeatPrompter gardera l\'affichage parfaitement dans le temps avec le battement. Jamais trop vite, jamais trop lent, et toujours agréable et grand et lisible!</string>

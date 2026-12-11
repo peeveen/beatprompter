@@ -80,6 +80,7 @@
     <string name="unknown_image_scaling_mode">Unknown image scaling mode, defaulting to stretch mode.</string>
     <string name="multiple_images_in_one_line">Multiple images found in one line. Only using the first one.</string>
     <string name="text_found_with_image">Text was found on a line where an image was specified. Ignoring text.</string>
+    <string name="fragment_files">Fragments</string>
     <string name="midi_alias_files">MIDI Aliases</string>
     <string name="midi_commands">MIDI Commands</string>
     <string name="midi_alias_file_errors">MIDI Alias File Errors</string>
@@ -94,11 +95,13 @@
     <string name="song_options">Song Options</string>
     <string name="song_list_options">Song List</string>
     <string name="midi_alias_list_options">MIDI Aliases</string>
+    <string name="fragment_list_options">Fragments</string>
     <string name="miscellaneous_options">Miscellaneous</string>
     <string name="song_display_options">Song Display</string>
     <string name="written_by">Created by</string>
     <string name="docs_at">Documentation can be found at</string>
     <string name="force_refresh_set">Force refresh set list</string>
+    <string name="force_refresh_fragment">Force refresh fragment file</string>
     <string name="force_refresh_midi_alias">Force refresh MIDI alias file</string>
     <string name="show_midi_alias_errors">Show MIDI alias file errors</string>
     <string name="clear_set">Clear temporary set list</string>

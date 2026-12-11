@@ -276,6 +276,8 @@ There are various types of filters:
 - Tag filters will only show songs that have the selected tag (s).
 - Variation filters will only show songs that have the selected variation (s).
 - Set list filters will only show songs contained in the selected set list.
+- The "Fragments" filter will list song fragment files (long-press a fragment to force-refresh or
+	edit it in the cloud).
 - The "MIDI Aliases" filter will list MIDI alias files.
 - The "MIDI Commands" filter will list all MIDI commands (e.g. aliases with no parameters that have
 	marked as commands).
