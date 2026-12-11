@@ -576,7 +576,11 @@ G|--5-7------------------------------------------------|
 ```
 
 Everything between `{sot}` and `{eot}` is converted into a guitar tab graphic, and any other text or
-chords on those lines are ignored.
+chords on those lines are ignored. Fret numbers can be specified as standard digits (e.g. `5`, `12`)
+or single uppercase letters for frets 10+ (`A`=10, `B`=11, `C`=12, `D`=13, `E`=14, etc.). Technique
+indicators (`h`, `p`, `/`, `\`, `b`, `r`) must be lowercase. All timing information (commas, `{b}`,
+`{bpm}`, etc.) for a tab section must be defined on the `{start_of_tab}` line (e.g. `,,,{sot}`).
+Placing timing tags or commas on the `{end_of_tab}` line will raise a parser error.
 
 ### Tab Modes (`static` vs `animated`)
 

@@ -934,6 +934,7 @@ lyrics and [Em]chords in time with a beat.\n
     <string name="fragment_tag_not_allowed_in_song">The {fragment} tag can only be used at the start of a fragment file.</string>
     <string name="variation_name_cannot_end_with_question_mark">Variation names defined in the {variations} tag cannot end with \'?\'.</string>
     <string name="invalid_variable_tag_name">Variable names defined in the {var} or {variable} tag must start with an alphabetic character and cannot end with \'?\'.</string>
+    <string name="timing_not_allowed_on_end_of_tab">Timing tags (commas, {b}, {bpm}, etc.) are not allowed on the {end_of_tab} line. Place timing on the {start_of_tab} line instead.</string>
 
     <string name="pref_tabActiveNoteColor_key" translatable="false">pref_tabActiveNoteColor</string>
     <string name="pref_tabActiveNoteColor_title">Animated tab active note colour</string>

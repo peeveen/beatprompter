@@ -183,6 +183,106 @@ class TestTabParsing {
 	}
 
 	@Test
+	fun testConsecutiveDigitsTabParsing() {
+		val rawLines = listOf(
+			"e --23579--",
+			"B ---------",
+			"G ---------"
+		)
+
+		val tab = TabParser.parse(rawLines, TabMode.Animated)
+		val notesOnE = tab.notes.filter { it.stringIndex == 0 }
+		assertEquals(5, notesOnE.size)
+		assertEquals(2, notesOnE[0].fret)
+		assertEquals(3, notesOnE[1].fret)
+		assertEquals(5, notesOnE[2].fret)
+		assertEquals(7, notesOnE[3].fret)
+		assertEquals(9, notesOnE[4].fret)
+	}
+
+	@Test
+	fun testUppercaseLetterFretParsing() {
+		val rawLines = listOf(
+			"e --A-B-C-CbE--",
+			"B --------------",
+			"G --------------"
+		)
+
+		val tab = TabParser.parse(rawLines, TabMode.Animated)
+		val notesOnE = tab.notes.filter { it.stringIndex == 0 }
+		assertEquals(4, notesOnE.size)
+		assertEquals(10, notesOnE[0].fret) // A = 10
+		assertEquals(11, notesOnE[1].fret) // B = 11
+		assertEquals(12, notesOnE[2].fret) // C = 12
+		assertEquals(12, notesOnE[3].fret) // C = 12
+		assertTrue(notesOnE[3].technique is TabTechnique.Bend)
+		val bend = notesOnE[3].technique as TabTechnique.Bend
+		assertEquals(14, bend.targetFret) // E = 14
+	}
+
+	@Test
+	fun testTabTimingOnStartTagValid() {
+		val songFile = java.io.File.createTempFile("test_song_tab_timing_valid", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{title: Tab Timing Valid Test Song}
+				,,,{sot:animated}
+				e ------5h8p5--------
+				B -----------12b14---
+				G -------------------
+				D ------5/12---------
+				A -------------------
+				E -------------------
+				{eot}
+				Verse 1
+				""".trimIndent()
+			)
+		}
+
+		val parseResult = TestUtils.parseSong(songFile)
+		val errors = parseResult.second
+		assertTrue(errors.isEmpty())
+	}
+
+	@Test
+	fun testTabTimingOnEndTagInvalid() {
+		val songFileCommaEnd = java.io.File.createTempFile("test_song_tab_timing_err1", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{title: Tab Timing Error Test Song}
+				{sot:animated}
+				e ------5h8p5--------
+				B -----------12b14---
+				,{eot}
+				Verse 1
+				""".trimIndent()
+			)
+		}
+
+		val parseResult1 = TestUtils.parseSong(songFileCommaEnd)
+		assertTrue(parseResult1.second.isNotEmpty())
+
+		val songFileTagEnd = java.io.File.createTempFile("test_song_tab_timing_err2", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{title: Tab Timing Error Test Song 2}
+				{sot:animated}
+				e ------5h8p5--------
+				B -----------12b14---
+				{eot}{bpm:120}
+				Verse 1
+				""".trimIndent()
+			)
+		}
+
+		val parseResult2 = TestUtils.parseSong(songFileTagEnd)
+		assertTrue(parseResult2.second.isNotEmpty())
+	}
+
+	@Test
 	fun testInvalidTabDelayValues() {
 		val songFileTooLow = java.io.File.createTempFile("test_song_tab_low", ".txt").apply {
 			deleteOnExit()

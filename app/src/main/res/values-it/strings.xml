@@ -496,4 +496,5 @@ testi e accordi [Em]nel tempo con una battuta.\n
 	<string name="pref_tabTextSize_summary">Dimensione carattere ed elemento per la grafica dell\'intavolatura della chitarra.</string>
 	<string name="pref_fullWidthTabs_title">Intavolature chitarra a larghezza intera</string>
 	<string name="pref_fullWidthTabs_summary">Estendi la grafica dell\'intavolatura della chitarra su tutta la larghezza dello schermo.</string>
+	<string name="timing_not_allowed_on_end_of_tab">I tag di tempo (virgole, {b}, {bpm}, ecc.) non sono consentiti sulla riga {end_of_tab}. Inserisci il tempo sulla riga {start_of_tab}.</string>
 </resources>

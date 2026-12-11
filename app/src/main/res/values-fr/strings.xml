@@ -496,4 +496,5 @@ Paroles et [Em]accords dans le temps avec un battement.\n
     <string name="pref_tabTextSize_summary">Taille de police et d\'élément pour les graphiques de tablature de guitare.</string>
     <string name="pref_fullWidthTabs_title">Tabs guitare en pleine largeur</string>
     <string name="pref_fullWidthTabs_summary">Étendre les graphiques de tablature de guitare sur toute la largeur de l\'écran.</string>
+    <string name="timing_not_allowed_on_end_of_tab">Les balises de tempo (virgules, {b}, {bpm}, etc.) ne sont pas autorisées sur la ligne {end_of_tab}. Placez le tempo sur la ligne {start_of_tab} à la place.</string>
 </resources>

@@ -33,7 +33,12 @@ Versions prior to 1.70 are not listed.
 	(allowing tags like `{audio:[[symtitle]].wav}`). Ad-hoc variables can also be defined using
 	`{var:name,value}` (synonym `{variable:name,value}`) and substituted via `[[name]]` or
 	`[[name?]]`. Variable names must start with a letter and cannot end with `?`.
-- Added guitar tablature support with `{start_of_tab}` / `{sot}` and `{end_of_tab}` / `{eot}` tags. Supports `{sot:static}` (default static staff) and `{sot:animated}` (animated fretboard sequence loop). Animated mode supports an optional step delay parameter in milliseconds (e.g. `{sot:animated, 300}`), which loops after `delay * 2` milliseconds.
+- Added guitar tablature support with `{start_of_tab}` / `{sot}` and `{end_of_tab}` / `{eot}` tags.
+  Supports `{sot:static}` (default static staff) and `{sot:animated}` (animated fretboard sequence
+  loop). Animated mode supports an optional step delay parameter in milliseconds (e.g.
+  `{sot:animated, 300}`), which loops after `delay * 2` milliseconds. All timing information for a
+  tab section must be specified on the `{start_of_tab}` line; placing timing tags or commas on
+  `{end_of_tab}` raises a parser error.
 - Introduced song fragment files and `{include:fragment_name}` tag. Support for parameterized
 	fragments (e.g. `{include:fragment_name, param1, param2}`) with positional placeholders `[[%1]]`,
 	`[[%2]]`. Fragment names and positional placeholders ending with `?` (e.g. `{include:fragment?}`,

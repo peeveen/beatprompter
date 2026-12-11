@@ -496,4 +496,5 @@ letras y acordes [Em]en el tiempo con el ritmo.\n
 	<string name="pref_tabTextSize_summary">Tamaño de fuente y elemento para gráficos de tablatura de guitarra.</string>
 	<string name="pref_fullWidthTabs_title">Tablaturas de guitarra a ancho completo</string>
 	<string name="pref_fullWidthTabs_summary">Extender gráficos de tablatura de guitarra en todo el ancho de la pantalla.</string>
+	<string name="timing_not_allowed_on_end_of_tab">No se permiten etiquetas de tiempo (comas, {b}, {bpm}, etc.) en la línea {end_of_tab}. Coloque el tiempo en la línea {start_of_tab} en su lugar.</string>
 </resources>

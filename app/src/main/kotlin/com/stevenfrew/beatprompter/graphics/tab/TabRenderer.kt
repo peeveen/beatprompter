@@ -133,7 +133,7 @@ object TabRenderer {
 			val relCol = if (colSpan > 0) (note.columnIndex - minCol).toFloat() / colSpan.toFloat() else 0f
 			val x = marginX + (tabTextSize * 0.5f) + (relCol * max(0f, usableWidth - tabTextSize * 1.0f))
 
-			val noteText = "${note.fret}"
+			val noteText = note.fretText
 			val textWidth = paint.measureText(noteText)
 
 			// Clear string line behind fret text
@@ -304,7 +304,7 @@ object TabRenderer {
 				else -> textColor
 			}
 
-			val fretText = "${posNote.fret}"
+			val fretText = posNote.fretText
 			val isTwoDigits = fretText.length > 1
 			val textSizeToUse = if (isStepActive) (if (isTwoDigits) tabTextSize * 0.65f else tabTextSize * 0.75f) else (if (isTwoDigits) tabTextSize * 0.55f else tabTextSize * 0.65f)
 

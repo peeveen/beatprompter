@@ -496,4 +496,5 @@ letras e [em]acordes no tempo, com uma batida.\n
 	<string name="pref_tabTextSize_summary">Tamanho de fonte e elemento para gráficos de tablatura de guitarra.</string>
 	<string name="pref_fullWidthTabs_title">Tablaturas de guitarra em largura total</string>
 	<string name="pref_fullWidthTabs_summary">Estender os gráficos da tablatura de guitarra por toda a largura do ecrã.</string>
+	<string name="timing_not_allowed_on_end_of_tab">Etiquetas de tempo (vírgulas, {b}, {bpm}, etc.) não são permitidas na linha {end_of_tab}. Coloque o tempo na linha {start_of_tab}.</string>
 </resources>
