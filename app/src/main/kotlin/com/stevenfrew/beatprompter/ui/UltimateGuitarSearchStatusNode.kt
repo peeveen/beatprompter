@@ -7,7 +7,6 @@ import com.stevenfrew.beatprompter.cache.parse.TextContentProvider
 import com.stevenfrew.beatprompter.midi.SongTrigger
 import com.stevenfrew.beatprompter.song.SongInfo
 import com.stevenfrew.beatprompter.song.SongInfoProvider
-import com.stevenfrew.beatprompter.util.Utils
 import com.stevenfrew.beatprompter.util.Utils.sortableString
 import com.stevenfrew.beatprompter.util.normalize
 import java.util.Date
@@ -19,7 +18,6 @@ class UltimateGuitarSearchStatusNode(private val searchStatus: UltimateGuitarSea
 		get() = BeatPrompter.appResources.getString(
 			getSearchStatusText(searchStatus)
 		)
-	override val symbolicTitle get() = Utils.makeDefaultSymbolicTitle(title)
 	override val artist
 		get() = BeatPrompter.appResources.getString(
 			getSearchStatusSubtext(searchStatus),

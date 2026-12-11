@@ -36,6 +36,12 @@ object Midi {
 		initialised = true
 	}
 
+	val connectedDeviceNames: Set<String>
+		get() = if (initialised)
+			senderTask.connectedDeviceNames + receiverTasks.connectedDeviceNames
+		else
+			emptySet()
+
 	fun removeReceiver(task: ReceiverTask) = receiverTasks.stopAndRemoveReceiver(task.name)
 
 	internal fun addBeatClockMessages(amount: Int) {
@@ -56,7 +62,7 @@ object Midi {
 	private fun tryPutWithMidiMessages(aliasSets: Set<AliasSet>, predicate: (Alias) -> Boolean) =
 		aliasSets.forEach { aliasSet ->
 			aliasSet.aliases.filter(predicate).forEach {
-				val (messages, resolutionSets) = it.resolve(
+				val [messages, resolutionSets] = it.resolve(
 					aliasSet,
 					Cache.cachedCloudItems.midiAliasSets,
 					byteArrayOf(),
@@ -108,7 +114,7 @@ object Midi {
 		}
 
 	fun executeMidiCommand(alias: Alias) {
-		val (messages, _) = alias.resolve(
+		val [messages, _] = alias.resolve(
 			Cache.cachedCloudItems.defaultMidiAliasSet,
 			Cache.cachedCloudItems.midiAliasSets,
 			byteArrayOf(),

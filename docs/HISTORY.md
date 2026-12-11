@@ -5,59 +5,87 @@ Versions prior to 1.70 are not listed.
 ## 1.85
 
 - Bug fixes:
-	- Fix for bug where `{scrollbeat}` was offset after a `{beatstart}`, `{beatstop}` section.
-	- Fix for bug where `{beatstart}` section didn't work unless a `{variation}` or `{audio}` tag was
-		defined beforehand.
-	- Fix for bug where `{beatstart}`/`{beatstop}` did not take effect unless song content was defined
-		on the same line.
-	- Fix for bug where scrollbeat indicator was temporarily missing when using `{beatstart}`/
-		`{beatstop}`.
 	- Fix for filter dropdown sorting bug.
+	- Fix for preferences appearing behind the section header on some devices.
 	- Fixed incorrect line numbers in error messages.
+	- Various mixed-mode fixes:
+		- Fix for bug where `{scrollbeat}` was offset after a `{beatstart}`/`{beatstop}` section.
+		- Fix for bug where `{beatstart}` section didn't work unless a `{variation}` or `{audio}` tag
+			was defined beforehand.
+		- Fix for bug where `{beatstart}`/`{beatstop}` did not take effect unless song content was
+			defined
+			on the same line.
+		- Fix for bug where scrollbeat indicator was temporarily missing when using `{beatstart}`/
+			`{beatstop}`.
+		- Fix for bug where scrolling or tapping in a trailing manual section after `{beatstop}` caused
+			the beat indicator to reappear, the display to jump back, or audio to restart.
 - Bluetooth device names that appear in UI will now use the user-defined alias name (if available).
-- Added "send initial MIDI messages event" preference. You can now make the app send any
-	initial MIDI messages *at* the title screen or *after* the title screen.
+- Improved variation icon.
+- Added "send initial MIDI messages event" preference.
+	- You can now make the app send any initial MIDI messages *at* the title screen or *after* the
+		title screen.
 - You can now define specially-named MIDI commands that will be executed when the song list or
-	title screen is displayed. For example, you might want to declare MIDI commands that reset any
-	vocal or instrument effects, so you can talk to your audience in a "normal" voice.
-- If a variation filter is selected, the default variation that plays will be based on what is
-	selected.
-- You can now specify `{audio:none}` for variations where there is no audio involved.
-- Smooth mode is now _always_ an option in the song play dialog. You can choose the amount of time,
-	with limits of 1 minute and 30 minutes.
-- Added new `{symtitle}` tag for defining a "symbolic title". For example, if the song title is "My
-	Song", the symbolic title could be "mysong" or "MySong". If unassigned, the symbolic title
-	defaults to the song title with all whitespace and invalid filename characters removed.
-- POTENTIAL BREAKING CHANGE: Song files can now use `[[...]]` as placeholders, which are replaced
-	when the song is loaded. The `title` and `symtitle` placeholders are implicitly available
-	(allowing tags like `{audio:[[symtitle]].wav}`). Ad-hoc variables can also be defined using
-	`{var:name,value}` (synonym `{variable:name,value}`) and substituted via `[[name]]` or
-	`[[name?]]`. Variable names must start with a letter and cannot end with `?`.
-- Added guitar tablature support with `{start_of_tab}` / `{sot}` and `{end_of_tab}` / `{eot}` tags. Supports `{sot:static}` (default static staff) and `{sot:animated}` (animated fretboard sequence loop). Animated mode supports an optional step delay parameter in milliseconds (e.g. `{sot:animated, 300}`), which loops after `delay * 2` milliseconds.
-- Introduced song fragment files and `{include:fragment_name}` tag. Support for parameterized
-	fragments (e.g. `{include:fragment_name, param1, param2}`) with positional placeholders `[[%1]]`,
-	`[[%2]]`. Fragment names and positional placeholders ending with `?` (e.g. `{include:fragment?}`,
-	`[[%1?]]`) are optional and default to empty/ignored if unsupplied/missing.
-	If a fragment file named `Global` exists, its contents/variables are automatically included
-	at the beginning of every song file via an implicit `{include:Global?}`.
+	title screen is displayed.
+	- For example, you might want to declare MIDI commands that reset any vocal or instrument effects,
+		so you can talk to your audience in a "normal" voice.
+- If a variation filter is selected, the default variation that plays will be the first variation
+	defined in the song file that is currently selected in the filter.
+- You can now specify `{audio:none}` for variations where there is no audio involved, rather than
+	be forced to use a silent audio file.
+- Smooth mode is now _always_ an option in the song play dialog.
+	- You can choose the amount of time, with limits of 1 minute and 30 minutes.
+- **POTENTIAL BREAKING CHANGE**: Song files can now use `[[...]]` as placeholders, which are
+  replaced
+	when the song is loaded.
+	- The `title` and `symtitle` placeholders are implicitly available (allowing tags like
+		`{audio:[[symtitle]].wav}`). By default, `symtitle` is the song title with all whitespace and
+		invalid filename characters removed, and can be overridden with `{var:symtitle,...}`.
+	- Ad-hoc variables can also be defined using `{var:name,value}` (synonym `{variable:name,value}`)
+		and substituted via `[[name]]` or `[[name?]]`.
+	- Variable names must start with a letter and cannot end with `?`.
+- Added guitar tablature support with `{start_of_tab}` / `{sot}` and `{end_of_tab}` / `{eot}` tags.
+	- Supports `{sot:static}` (default, static staff) and `{sot:animated}` (animated fretboard
+		sequence loop).
+	- Animated mode supports an optional step delay parameter in milliseconds (e.g.
+		`{sot:animated, 300}`), which loops after `delay * 2` milliseconds.
+	- All timing information for a tab section must be specified on the `{start_of_tab}` line; placing
+		timing tags or commas on `{end_of_tab}` raises a parser error.
+- Introduced song fragment files and `{include:fragment_name}` tag.
+	- Support for parameterized fragments (e.g. `{include:fragment_name, param1, param2}`) with
+		positional placeholders `[[%1]]`, `[[%2]]`.
+	- Fragment names and positional placeholders ending with `?` (e.g. `{include:fragment?}`,
+		`[[%1?]]`) are optional and default to empty/ignored if unsupplied/missing.
+	- If a fragment file named `Global` exists, its contents/variables are automatically included
+		at the beginning of every song file via an implicit `{include:Global?}`.
+	- Added a "Fragments" entry to the filter dropdown list (between set lists and MIDI aliases) to
+		view cached fragment files, with long-press options to force-refresh or edit them in the cloud.
 - Added new `{audiolatency:nnn}` tag, allowing you to override the default audio latency in the song
-	file. Probably most useful on a per-variation basis, for situations where certain variations
-	involve equipment that introduces more/less audio latency than others.
-- Variation names in `{varstart}`/`{varxstart}` tags can now end with `?` (e.g.
-	`{varstart:Acoustic?}`). If the named variation does not exist in the song, no error is generated
-	and the section is safely ignored or included. Variation names defined in `{variations}` tags
-	cannot end with `?`.
+	file.
+	- Probably most useful on a per-variation basis, for situations where certain variations
+		involve equipment that introduces more/less audio latency than others.
 - Audio filenames in `{audio}` tags and image filenames in `{image}` tags can now end with `?` to
-	mark them as optional (e.g. `{audio:track.mp3?}`, `{image:chart.png?}`). If an optional file is
-	missing, no error is generated.
-- Any `{audio}` or `{image}` tag within an optional variation section (e.g. `{varstart:Acoustic?}`)
-	is automatically treated as optional.
+	mark them as optional (e.g. `{audio:track.mp3?}`, `{image:chart.png?}`).
+	- If an optional file is missing, no error is generated.
+- Variation names in `{varstart}`/`{varxstart}` tags can now end with `?` (e.g.
+	`{varstart:Acoustic?}`).
+	- If the named variation does not exist in the song, no error is generated
+		and the section is safely ignored or included. Variation names defined in `{variations}` tags
+		cannot end with `?`.
+	- Any `{audio}` or `{image}` tag within an optional variation section (e.g.
+		`{varstart:Acoustic?}`) is automatically treated as optional.
 - "Force refresh (including dependencies)" now refetches included song fragment files as
 	dependencies.
 - Sometimes a `{beatstart}` section is only onscreen by a few pixels, making it hard to spot, so the
 	scroll indicator bar now also pulses with the beatstart section highlight color when a
-	`{beatstart}` section is visible on screen in Manual mode.
+	beatstart section is visible on screen in Manual mode.
 - Ran an AI agent over the non-English translations.
+- Added `{with_midi_device:...}` / `{end_with_midi_device}` and `{without_midi_device:...}` /
+	`{end_without_midi_device}` song tags (plus no-underscore synonyms) to include or exclude
+	sections based on which MIDI devices are connected when the song is loaded.
+	- Supports comma-separated device names (case-insensitively), matching either a device's
+		hardware/system name or its user-defined alias name from Android settings.
+	- Device connection status is checked only when the song is loaded/initialized; connecting or
+		disconnecting a device afterwards does not affect the loaded song.
 
 ## 1.84
 

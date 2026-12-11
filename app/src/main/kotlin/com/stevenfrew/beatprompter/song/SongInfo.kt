@@ -9,7 +9,6 @@ import java.util.Date
 interface SongInfo {
 	val id: String
 	val title: String
-	val symbolicTitle: String
 	val artist: String
 	val normalizedTitle: String
 	val normalizedArtist: String

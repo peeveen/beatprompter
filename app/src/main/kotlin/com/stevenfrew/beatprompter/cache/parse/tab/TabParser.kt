@@ -13,6 +13,7 @@ sealed class TabTechnique {
 data class TabNote(
 	val stringIndex: Int,
 	val fret: Int,
+	val fretText: String,
 	val columnIndex: Int,
 	val technique: TabTechnique = TabTechnique.None
 )
@@ -30,6 +31,27 @@ data class Tab(
 )
 
 object TabParser {
+	private data class ParsedFret(val fret: Int, val consumedChars: Int)
+
+	private fun parseFretFromColumn(lineStr: String, col: Int): ParsedFret? {
+		if (col >= lineStr.length) return null
+		val ch = lineStr[col]
+		return if (ch.isDigit()) {
+			var numStr = ""
+			var idx = col
+			while (idx < lineStr.length && lineStr[idx].isDigit()) {
+				numStr += lineStr[idx]
+				idx++
+			}
+			val f = numStr.toIntOrNull() ?: return null
+			ParsedFret(f, idx - col)
+		} else if (ch in 'A'..'Z') {
+			ParsedFret(ch - 'A' + 10, 1)
+		} else {
+			null
+		}
+	}
+
 	fun parse(rawLines: List<String>, mode: TabMode, stepDelayMillis: Long = 400L): Tab {
 		val stringNames = mutableListOf<String>()
 		val parsedContentLines = mutableListOf<String>()
@@ -57,7 +79,7 @@ object TabParser {
 			var col = 0
 			while (col < lineStr.length) {
 				val ch = lineStr[col]
-				if (ch.isDigit()) {
+				val fretData = if (ch.isDigit()) {
 					val startCol = col
 					var numStr = ""
 					while (col < lineStr.length && lineStr[col].isDigit()) {
@@ -68,72 +90,73 @@ object TabParser {
 					if (fret > 24 && numStr.length > 1) {
 						numStr.forEachIndexed { dIdx, digitChar ->
 							val dFret = digitChar.toString().toIntOrNull() ?: 0
-							notes.add(TabNote(stringIdx, dFret, startCol + dIdx, TabTechnique.None))
+							notes.add(TabNote(stringIdx, dFret, "$dFret", startCol + dIdx, TabTechnique.None))
 							if (startCol + dIdx > maxCol) maxCol = startCol + dIdx
 						}
 						continue
 					}
+					Triple(startCol, fret, numStr)
+				} else if (ch in 'A'..'Z') {
+					val startCol = col
+					col++
+					Triple(startCol, ch - 'A' + 10, "$ch")
+				} else {
+					null
+				}
+
+				if (fretData != null) {
+					val (startCol, fret, fretText) = fretData
 					var technique: TabTechnique = TabTechnique.None
 
 					if (col < lineStr.length) {
 						val techChar = lineStr[col]
 						when (techChar) {
-							'h', 'H' -> {
+							'h' -> {
 								technique = TabTechnique.HammerOn
 								col++
 							}
-							'p', 'P' -> {
+							'p' -> {
 								technique = TabTechnique.PullOff
 								col++
 							}
 							'/', '\\' -> {
 								val isUp = techChar == '/'
 								col++
-								var targetFret: Int? = null
-								var tStr = ""
-								while (col < lineStr.length && lineStr[col].isDigit()) {
-									tStr += lineStr[col]
-									col++
+								val target = parseFretFromColumn(lineStr, col)
+								if (target != null) {
+									col += target.consumedChars
 								}
-								if (tStr.isNotEmpty()) targetFret = tStr.toIntOrNull()
-								technique = TabTechnique.Slide(targetFret, isUp)
+								technique = TabTechnique.Slide(target?.fret, isUp)
 							}
-							'b', 'B' -> {
+							'b' -> {
 								col++
-								var targetFret: Int? = null
-								var releaseFret: Int? = null
-								var tStr = ""
-								while (col < lineStr.length && lineStr[col].isDigit()) {
-									tStr += lineStr[col]
-									col++
+								val target = parseFretFromColumn(lineStr, col)
+								if (target != null) {
+									col += target.consumedChars
 								}
-								if (tStr.isNotEmpty()) targetFret = tStr.toIntOrNull()
-
-								if (col < lineStr.length && (lineStr[col] == 'r' || lineStr[col] == 'R')) {
+								var releaseFret: Int? = null
+								if (col < lineStr.length && lineStr[col] == 'r') {
 									col++
-									var rStr = ""
-									while (col < lineStr.length && lineStr[col].isDigit()) {
-										rStr += lineStr[col]
-										col++
+									val rTarget = parseFretFromColumn(lineStr, col)
+									if (rTarget != null) {
+										col += rTarget.consumedChars
 									}
-									if (rStr.isNotEmpty()) releaseFret = rStr.toIntOrNull()
+									releaseFret = rTarget?.fret ?: fret
 								}
-								technique = TabTechnique.Bend(targetFret, releaseFret)
+								technique = TabTechnique.Bend(target?.fret, releaseFret)
 							}
-							'r', 'R' -> {
+							'r' -> {
 								col++
-								var releaseFret: Int? = null
-								var rStr = ""
-								while (col < lineStr.length && lineStr[col].isDigit()) {
-									rStr += lineStr[col]
-									col++
+								val rTarget = parseFretFromColumn(lineStr, col)
+								if (rTarget != null) {
+									col += rTarget.consumedChars
 								}
-								if (rStr.isNotEmpty()) releaseFret = rStr.toIntOrNull()
+								val releaseFret = rTarget?.fret ?: fret
 								technique = TabTechnique.Bend(null, releaseFret)
 							}
 						}
 					}
-					notes.add(TabNote(stringIdx, fret, startCol, technique))
+					notes.add(TabNote(stringIdx, fret, fretText, startCol, technique))
 					if (startCol > maxCol) maxCol = startCol
 				} else {
 					col++
@@ -143,9 +166,10 @@ object TabParser {
 
 		val sortedNotes = notes.sortedWith(compareBy({ it.columnIndex }, { it.stringIndex }))
 
-		val frets = sortedNotes.map { it.fret }.filter { it > 0 }
+		val frets = sortedNotes.map { it.fret }
 		val minF = if (frets.isEmpty()) 1 else frets.minOrNull() ?: 1
 		val maxF = if (frets.isEmpty()) 12 else frets.maxOrNull() ?: 12
+		val minFretToUse = if (minF == 0) 1 else minF
 
 		val stringIndices = if (sortedNotes.isEmpty()) stringNames.indices.toList() else sortedNotes.map { it.stringIndex }
 		val minS = stringIndices.minOrNull() ?: 0
@@ -155,7 +179,7 @@ object TabParser {
 			mode,
 			stringNames,
 			sortedNotes,
-			minFret = minF,
+			minFret = minFretToUse,
 			maxFret = maxF,
 			minStringIndex = minS,
 			maxStringIndex = maxS,

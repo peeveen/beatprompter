@@ -11,12 +11,15 @@ import kotlin.math.min
 class NativeReceiver(
 	// Annoyingly, if we don't keep a hold of the MIDI device reference for Bluetooth MIDI, then
 	// it automatically closes. So I'm storing it here.
-	// ⚠️⚠️⚠️⚠️ SO WHATEVER YOU DO, DO NOT REMOVE THIS SO-CALLED "UNUSED" PARAMETER!!! ⚠️⚠️⚠️⚠️
-	@Suppress("unused") private val device: MidiDevice,
+	// ⚠️⚠️⚠️⚠️ SO WHATEVER YOU DO, DO NOT REMOVE THIS PARAMETER!!! ⚠️⚠️⚠️⚠️
+	private val device: MidiDevice,
 	private val port: MidiOutputPort,
 	name: String,
 	type: CommunicationType
 ) : Receiver(name, type) {
+	override val deviceNames: Set<String>
+		get() = MidiNativeDeviceListener.getDeviceNames(device.info) + name
+
 	private val innerReceiver = NativeReceiverReceiver()
 	private val innerBufferLock = Any()
 	private var innerBuffer = ByteArray(INITIAL_INNER_BUFFER_SIZE)

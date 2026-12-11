@@ -2,11 +2,13 @@ package com.stevenfrew.beatprompter.cache
 
 import com.stevenfrew.beatprompter.BeatPrompter
 import com.stevenfrew.beatprompter.Logger
+import com.stevenfrew.beatprompter.cache.parse.TextContentParser
 import com.stevenfrew.beatprompter.comm.midi.message.MidiMessage
 import com.stevenfrew.beatprompter.midi.alias.Alias
 import com.stevenfrew.beatprompter.midi.alias.AliasSet
 import com.stevenfrew.beatprompter.storage.FileInfo
 import com.stevenfrew.beatprompter.storage.ItemInfo
+import com.stevenfrew.beatprompter.util.Utils
 import com.stevenfrew.beatprompter.util.flattenAll
 import com.stevenfrew.beatprompter.util.normalize
 import com.stevenfrew.beatprompter.util.splitAndTrim
@@ -141,32 +143,114 @@ class CachedCloudCollection {
 		cachedFile: CachedFile,
 		visitedFragmentNames: MutableSet<String> = mutableSetOf()
 	): List<FragmentFile> {
+		val variableValues = mutableMapOf<String, MutableSet<String>>()
+		if (cachedFile is SongFile) {
+			variableValues.getOrPut("title") { mutableSetOf() }.add(cachedFile.title)
+			variableValues.getOrPut("symtitle") { mutableSetOf() }
+				.add(Utils.makeDefaultSymbolicTitle(cachedFile.title))
+		}
+		return collectReferencedFragmentFiles(
+			cachedFile,
+			visitedFragmentNames,
+			variableValues,
+			emptyList()
+		)
+	}
+
+	private fun collectReferencedFragmentFiles(
+		cachedFile: CachedFile,
+		visitedFragmentNames: MutableSet<String>,
+		variableValues: MutableMap<String, MutableSet<String>>,
+		parameters: List<String>
+	): List<FragmentFile> {
 		if (!cachedFile.file.exists()) return emptyList()
 		val result = mutableListOf<FragmentFile>()
 		if (cachedFile is SongFile && visitedFragmentNames.add("global".normalize())) {
 			val globalFragment = getFragment("Global")
 			if (globalFragment != null) {
 				result.add(globalFragment)
-				result.addAll(getReferencedFragmentFiles(globalFragment, visitedFragmentNames))
+				result.addAll(
+					collectReferencedFragmentFiles(
+						globalFragment,
+						visitedFragmentNames,
+						variableValues,
+						emptyList()
+					)
+				)
 			}
 		}
-		val rawText = cachedFile.file.readText()
-		CachedFile.INCLUDE_TAG_REGEX.findAll(rawText).forEach { match ->
-			val tagContent = match.groupValues[1].trim()
-			val tokens = tagContent.splitAndTrim(",")
-			val rawFragmentName = tokens.firstOrNull() ?: ""
-			val isOptionalInclude = rawFragmentName.endsWith("?")
-			val fragmentName = if (isOptionalInclude) rawFragmentName.dropLast(1).trim() else rawFragmentName
-			val normalized = fragmentName.normalize()
-			if (normalized.isNotBlank() && visitedFragmentNames.add(normalized)) {
-				val fragmentFile = getFragment(fragmentName)
-				if (fragmentFile != null) {
-					result.add(fragmentFile)
-					result.addAll(getReferencedFragmentFiles(fragmentFile, visitedFragmentNames))
+		val rawLines = cachedFile.file.readText().lines()
+		for (rawLine in rawLines) {
+			val trimmed = rawLine.trim()
+			if (trimmed.isEmpty() || trimmed.startsWith('#'))
+				continue
+
+			var lineText = trimmed
+			if (parameters.isNotEmpty()) {
+				parameters.forEachIndexed { idx, param ->
+					val placeholderRegex = Regex("""\[\[%${idx + 1}\??]]""", RegexOption.IGNORE_CASE)
+					lineText = placeholderRegex.replace(lineText) { param }
+				}
+				lineText = CachedFile.UNRESOLVED_OPTIONAL_PARAM_REGEX.replace(lineText, "")
+			}
+
+			VARIABLE_TAG_REGEX.findAll(lineText).forEach { match ->
+				val bits = match.groupValues[1].splitAndTrim(",")
+				if (bits.isNotEmpty() && bits[0].isNotBlank()) {
+					val varName = bits[0].lowercase()
+					val varValue = if (bits.size > 1) bits.drop(1).joinToString(",") else ""
+					variableValues.getOrPut(varName) { mutableSetOf() }.add(varValue)
+				}
+			}
+
+			CachedFile.INCLUDE_TAG_REGEX.findAll(lineText).forEach { match ->
+				val tagContent = match.groupValues[1].trim()
+				val resolvedContents = expandVariablePlaceholders(tagContent, variableValues)
+				for (resolvedContent in resolvedContents) {
+					val tokens = resolvedContent.splitAndTrim(",")
+					val rawFragmentName = tokens.firstOrNull() ?: ""
+					val isOptionalInclude = rawFragmentName.endsWith("?")
+					val fragmentName =
+						if (isOptionalInclude) rawFragmentName.dropLast(1).trim() else rawFragmentName
+					val normalized = fragmentName.normalize()
+					val includeParams = tokens.drop(1)
+					if (normalized.isNotBlank() && visitedFragmentNames.add(normalized)) {
+						val fragmentFile = getFragment(fragmentName)
+						if (fragmentFile != null) {
+							result.add(fragmentFile)
+							result.addAll(
+								collectReferencedFragmentFiles(
+									fragmentFile,
+									visitedFragmentNames,
+									variableValues,
+									includeParams
+								)
+							)
+						}
+					}
 				}
 			}
 		}
 		return result
+	}
+
+	private fun expandVariablePlaceholders(
+		text: String,
+		variableValues: Map<String, Set<String>>,
+		remainingDepth: Int = 8
+	): List<String> {
+		if (remainingDepth <= 0) return emptyList()
+		val match = TextContentParser.PLACEHOLDER_REGEX.find(text) ?: return listOf(text)
+		val rawName = match.groupValues[1].trim()
+		val isOptional = rawName.endsWith("?")
+		val cleanName = (if (isOptional) rawName.dropLast(1) else rawName).lowercase()
+		val candidates = variableValues[cleanName]?.takeIf { it.isNotEmpty() }
+			?: if (isOptional) setOf("") else return emptyList()
+		val prefix = text.substring(0, match.range.first)
+		val suffix = text.substring(match.range.last + 1)
+		return candidates.flatMap { value ->
+			expandVariablePlaceholders(prefix + value + suffix, variableValues, remainingDepth - 1)
+		}
 	}
 
 	fun getFilesToRefresh(
@@ -244,5 +328,7 @@ class CachedCloudCollection {
 
 		// This MUST match the name in the default MIDI aliases resource file.
 		private const val DEFAULT_MIDI_ALIAS_SET_NAME = "Defaults"
+		private val VARIABLE_TAG_REGEX =
+			Regex("""\{\s*(?:var|variable)\s*:\s*([^}]+)\}""", RegexOption.IGNORE_CASE)
 	}
 }

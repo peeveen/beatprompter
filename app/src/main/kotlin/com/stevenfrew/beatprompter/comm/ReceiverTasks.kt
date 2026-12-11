@@ -37,6 +37,18 @@ class ReceiverTasks {
 		Logger.logComms({ "Stopped receiver task '$id'" })
 	}
 
+	fun stopAndRemoveReceiversForDevice(deviceIdentifier: String) {
+		val matchingIds = synchronized(receiverThreadsLock) {
+			receiverTasks
+				.filter { [id, task] ->
+					id == deviceIdentifier || task.deviceNames.contains(deviceIdentifier)
+				}
+				.keys
+				.toList()
+		}
+		matchingIds.forEach { stopAndRemoveReceiver(it) }
+	}
+
 	fun stopAndRemoveAll(type: CommunicationType? = null) =
 		synchronized(receiverThreadsLock) {
 			Logger.logComms("Stopping ALL receiver tasks of type '${type}'")
@@ -48,4 +60,9 @@ class ReceiverTasks {
 
 	val taskCount: Int
 		get() = synchronized(receiverThreadsLock) { receiverTasks.size }
+
+	val connectedDeviceNames: Set<String>
+		get() = synchronized(receiverThreadsLock) {
+			receiverTasks.values.flatMap { it.deviceNames }.toSet()
+		}
 }

@@ -189,7 +189,10 @@
 	<string name="connect_to_leader_string">Conectar ao líder da banda</string>
 	<string name="default_alias_set_name">Conjunto de alias MIDI padrão</string>
 	<string name="empty_tag">A etiqueta está vazia.</string>
+	<string name="force_refresh_fragment">Forçar atualização do arquivo de fragmento</string>
 	<string name="force_refresh_midi_alias">Forçar atualização do arquivo de alias MIDI</string>
+	<string name="fragment_files">Fragmentos</string>
+	<string name="fragment_list_options">Fragmentos</string>
 	<string name="invalid_channel_value">Os valores dos canais MIDI devem estar entre 1 e 16.</string>
 	<string name="invalid_midi_alias_argument_index">Índice de argumento de alias MIDI inválido.</string>
 	<string name="keep_the_beat">Com um pouco de modificação em seus arquivos de música, o BeatPrompter manterá a tela perfeitamente ao ritmo da batida. Nunca muito rápido, nunca muito lento, e sempre agradável e grande e legível!</string>
@@ -496,4 +499,5 @@ letras e [em]acordes no tempo, com uma batida.\n
 	<string name="pref_tabTextSize_summary">Tamanho de fonte e elemento para gráficos de tablatura de guitarra.</string>
 	<string name="pref_fullWidthTabs_title">Tablaturas de guitarra em largura total</string>
 	<string name="pref_fullWidthTabs_summary">Estender os gráficos da tablatura de guitarra por toda a largura do ecrã.</string>
+	<string name="timing_not_allowed_on_end_of_tab">Etiquetas de tempo (vírgulas, {b}, {bpm}, etc.) não são permitidas na linha {end_of_tab}. Coloque o tempo na linha {start_of_tab}.</string>
 </resources>

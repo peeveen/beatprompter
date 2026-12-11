@@ -189,7 +189,10 @@
 	<string name="cloud_sync_explanation">BeatPrompter lee todos sus archivos de canciones, archivos de audio, listas de conjuntos y más desde la nube o el almacenamiento local. Actualmente es compatible con Google Drive, Dropbox o Microsoft OneDrive.</string>
 	<string name="default_alias_set_name">Por defecto MIDI Alias Set</string>
 	<string name="empty_tag">La etiqueta está vacía.</string>
+	<string name="force_refresh_fragment">Forzar la actualización del archivo de fragmento</string>
 	<string name="force_refresh_midi_alias">Forzar la actualización del archivo de alias MIDI</string>
+	<string name="fragment_files">Fragmentos</string>
+	<string name="fragment_list_options">Fragmentos</string>
 	<string name="invalid_channel_value">Los valores del canal MIDI deben estar entre 1 y 16.</string>
 	<string name="invalid_midi_alias_argument_index">Índice de argumento de alias MIDI no válido.</string>
 	<string name="keep_the_beat">Con un poco de modificación a sus archivos de canciones, BeatPrompter mantendrá la pantalla perfectamente en el tiempo con el ritmo. Nunca demasiado rápido, nunca demasiado lento, y siempre agradable y grande y legible!</string>
@@ -496,4 +499,5 @@ letras y acordes [Em]en el tiempo con el ritmo.\n
 	<string name="pref_tabTextSize_summary">Tamaño de fuente y elemento para gráficos de tablatura de guitarra.</string>
 	<string name="pref_fullWidthTabs_title">Tablaturas de guitarra a ancho completo</string>
 	<string name="pref_fullWidthTabs_summary">Extender gráficos de tablatura de guitarra en todo el ancho de la pantalla.</string>
+	<string name="timing_not_allowed_on_end_of_tab">No se permiten etiquetas de tiempo (comas, {b}, {bpm}, etc.) en la línea {end_of_tab}. Coloque el tiempo en la línea {start_of_tab} en su lugar.</string>
 </resources>

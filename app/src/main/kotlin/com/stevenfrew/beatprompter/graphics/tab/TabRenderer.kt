@@ -6,6 +6,7 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import com.stevenfrew.beatprompter.BeatPrompter
 import com.stevenfrew.beatprompter.cache.parse.tab.Tab
+import com.stevenfrew.beatprompter.cache.parse.tab.TabNote
 import com.stevenfrew.beatprompter.cache.parse.tab.TabTechnique
 import com.stevenfrew.beatprompter.cache.parse.tag.song.TabMode
 import com.stevenfrew.beatprompter.graphics.Rect
@@ -44,7 +45,7 @@ object TabRenderer {
 			val minCol = tab.notes.minOfOrNull { it.columnIndex } ?: 0
 			val maxCol = tab.notes.maxOfOrNull { it.columnIndex } ?: 1
 			val colSpan = max(1, maxCol - minCol + 1)
-			colSpan * (tabTextSize * 1.8f)
+			colSpan * (tabTextSize * 0.65f)
 		}
 
 		return (marginX + usableWidth + 20f).toInt().coerceAtMost(maxScreenWidth)
@@ -101,7 +102,7 @@ object TabRenderer {
 		val usableWidth = if (isFullWidth) {
 			width - marginX - 30f
 		} else {
-			((colSpan + 1) * (tabTextSize * 1.8f)).coerceAtMost(width - marginX - 20f)
+			((colSpan + 1) * (tabTextSize * 0.65f)).coerceAtMost(width - marginX - 20f)
 		}
 
 		val topPadding = tabTextSize * 1.2f
@@ -123,36 +124,61 @@ object TabRenderer {
 
 		if (tab.notes.isEmpty()) return
 
-		// Draw notes
+		// Draw notes per string
 		paint.style = Paint.Style.FILL
 		paint.textSize = tabTextSize * 0.85f
+		val dashWidth = if (isFullWidth) {
+			usableWidth / max(1, maxCol - minCol + 1).toFloat()
+		} else {
+			tabTextSize * 0.65f
+		}
 
-		for (note in tab.notes) {
-			val relString = note.stringIndex - tab.minStringIndex
-			val y = topPadding + (relString * stringSpacing)
-			val relCol = if (colSpan > 0) (note.columnIndex - minCol).toFloat() / colSpan.toFloat() else 0f
-			val x = marginX + (tabTextSize * 0.5f) + (relCol * max(0f, usableWidth - tabTextSize * 1.0f))
+		for (s in 0 until numStrings) {
+			val stringIdx = tab.minStringIndex + s
+			val y = topPadding + (s * stringSpacing)
+			val stringNotes = tab.notes.filter { it.stringIndex == stringIdx }.sortedBy { it.columnIndex }
+			var currentX = marginX
 
-			val noteText = "${note.fret}"
-			val textWidth = paint.measureText(noteText)
+			for (k in stringNotes.indices) {
+				val note = stringNotes[k]
+				val noteText = note.fretText
+				val techStr = when (val t = note.technique) {
+					is TabTechnique.HammerOn -> "h"
+					is TabTechnique.PullOff -> "p"
+					is TabTechnique.Slide -> (if (t.isUp) "/" else "\\") + (t.targetFret?.toString() ?: "")
+					is TabTechnique.Bend -> "b" + (t.targetFret?.toString() ?: "") + (if (t.releaseFret != null) "r" + (if (t.releaseFret != note.fret) t.releaseFret else "") else "")
+					else -> ""
+				}
+				val fullText = noteText + techStr
+				val textWidth = paint.measureText(fullText)
 
-			// Clear string line behind fret text
-			paint.color = Color.BLACK
-			canvas.drawRect(x - 4f, y - (tabTextSize * 0.45f), x + textWidth + 4f, y + (tabTextSize * 0.45f), paint)
+				val prevEndCol = if (k == 0) minCol else {
+					val prev = stringNotes[k - 1]
+					val prevTechStr = when (val t = prev.technique) {
+						is TabTechnique.HammerOn -> "h"
+						is TabTechnique.PullOff -> "p"
+						is TabTechnique.Slide -> (if (t.isUp) "/" else "\\") + (t.targetFret?.toString() ?: "")
+						is TabTechnique.Bend -> "b" + (t.targetFret?.toString() ?: "") + (if (t.releaseFret != null) "r${t.releaseFret}" else "")
+						else -> ""
+					}
+					prev.columnIndex + (prev.fretText + prevTechStr).length
+				}
 
-			paint.color = textColor
-			canvas.drawText(noteText, x, y + (tabTextSize * 0.3f), paint)
+				val gapDashes = (note.columnIndex - prevEndCol).coerceAtLeast(0)
+				val x = if (k == 0) {
+					marginX + (gapDashes * dashWidth)
+				} else {
+					currentX + (gapDashes * dashWidth)
+				}
 
-			// Draw technique symbols directly ON the string line
-			val techStr = when (val t = note.technique) {
-				is TabTechnique.HammerOn -> "h"
-				is TabTechnique.PullOff -> "p"
-				is TabTechnique.Slide -> if (t.isUp) "/" else "\\"
-				is TabTechnique.Bend -> "b"
-				else -> ""
-			}
-			if (techStr.isNotEmpty()) {
-				canvas.drawText(techStr, x + textWidth + 2f, y + (tabTextSize * 0.3f), paint)
+				// Clear string line behind full text
+				paint.color = Color.BLACK
+				canvas.drawRect(x - 2f, y - (tabTextSize * 0.45f), x + textWidth + 2f, y + (tabTextSize * 0.45f), paint)
+
+				paint.color = textColor
+				canvas.drawText(fullText, x, y + (tabTextSize * 0.3f), paint)
+
+				currentX = x + textWidth
 			}
 		}
 	}
@@ -190,44 +216,6 @@ object TabRenderer {
 		val stringSpacing = if (numStrings > 1) (height - topPadding - tabTextSize * 1.4f) / (numStrings - 1) else height / 2f
 		val fretSpacing = usableWidth / numFrets.toFloat()
 
-		// Draw Fretboard Grid
-		paint.style = Paint.Style.STROKE
-		paint.strokeWidth = 2f
-
-		// Horizontal strings
-		for (s in 0 until numStrings) {
-			val stringIdx = tab.minStringIndex + s
-			val y = topPadding + (s * stringSpacing)
-			val label = tab.stringNames.getOrNull(stringIdx)?.takeIf { it.isNotBlank() } ?: "${stringIdx + 1}"
-
-			paint.style = Paint.Style.FILL
-			canvas.drawText(label, 10f, y + (tabTextSize * 0.3f), paint)
-
-			paint.style = Paint.Style.STROKE
-			paint.strokeWidth = 2f + (s * 0.5f)
-			canvas.drawLine(marginX, y, marginX + usableWidth, y, paint)
-		}
-
-		// Vertical frets
-		paint.strokeWidth = 3f
-		val topY = topPadding
-		val bottomY = topY + ((numStrings - 1) * stringSpacing)
-
-		for (f in 0..numFrets) {
-			val x = marginX + (f * fretSpacing)
-			canvas.drawLine(x, topY, x, bottomY, paint)
-
-			if (f < numFrets) {
-				val fretNum = tab.minFret + f
-				paint.style = Paint.Style.FILL
-				paint.textSize = tabTextSize * 0.65f
-				val fNumText = "$fretNum"
-				val fNumWidth = paint.measureText(fNumText)
-				canvas.drawText(fNumText, x + (fretSpacing / 2f) - (fNumWidth / 2f), height - 8f, paint)
-				paint.style = Paint.Style.STROKE
-			}
-		}
-
 		if (tab.notes.isEmpty()) return
 
 		// Group notes by column index to handle simultaneous notes (chords / dyads)
@@ -245,18 +233,113 @@ object TabRenderer {
 		}
 
 		val noteProgress = ((cycleTime % millisPerStep).toFloat() / millisPerStep.toFloat()).coerceIn(0f, 1f)
+		val activeNotes = noteColumns.getOrNull(activeStep) ?: emptyList()
+
+		// Draw Fretboard Grid
+		paint.style = Paint.Style.STROKE
+		paint.strokeWidth = 2f
+
+		// Horizontal strings
+		for (s in 0 until numStrings) {
+			val stringIdx = tab.minStringIndex + s
+			val y = topPadding + (s * stringSpacing)
+			val label = tab.stringNames.getOrNull(stringIdx)?.takeIf { it.isNotBlank() } ?: "${stringIdx + 1}"
+
+			paint.style = Paint.Style.FILL
+			canvas.drawText(label, 10f, y + (tabTextSize * 0.3f), paint)
+
+			paint.style = Paint.Style.STROKE
+			paint.strokeWidth = 2f + (s * 0.5f)
+
+			val activeBend = activeNotes.firstOrNull { it.stringIndex == stringIdx && it.technique is TabTechnique.Bend }
+			if (activeBend != null) {
+				val bend = activeBend.technique as TabTechnique.Bend
+				val hasRelease = bend.releaseFret != null
+				val bendOffsetY = if (hasRelease) {
+					if (noteProgress < 0.5f) {
+						15f * (noteProgress * 2.0f)
+					} else {
+						15f * (1.0f - (noteProgress - 0.5f) * 2.0f)
+					}
+				} else {
+					15f * noteProgress
+				}
+
+				if (bendOffsetY > 0f) {
+					val bendFretX = if (activeBend.fret == 0) {
+						marginX
+					} else {
+						val relFret = (activeBend.fret - tab.minFret).coerceAtLeast(0)
+						marginX + (relFret * fretSpacing) + (fretSpacing / 2f)
+					}
+					val flexWidth = (fretSpacing * 1.5f).coerceAtLeast(40f)
+					val startX = (bendFretX - flexWidth).coerceAtLeast(marginX)
+					val endX = (bendFretX + flexWidth).coerceAtMost(marginX + usableWidth)
+
+					val path = android.graphics.Path()
+					path.moveTo(marginX, y)
+					path.lineTo(startX, y)
+					path.quadTo(bendFretX, y - bendOffsetY, endX, y)
+					path.lineTo(marginX + usableWidth, y)
+					canvas.drawPath(path, paint)
+				} else {
+					canvas.drawLine(marginX, y, marginX + usableWidth, y, paint)
+				}
+			} else {
+				canvas.drawLine(marginX, y, marginX + usableWidth, y, paint)
+			}
+		}
+
+		// Vertical frets
+		paint.strokeWidth = 3f
+		val topY = if (numStrings > 1) topPadding else topPadding - (tabTextSize * 0.7f)
+		val bottomY = if (numStrings > 1) topPadding + ((numStrings - 1) * stringSpacing) else topPadding + (tabTextSize * 0.7f)
+
+		for (f in 0..numFrets) {
+			val x = marginX + (f * fretSpacing)
+			canvas.drawLine(x, topY, x, bottomY, paint)
+
+			if (f < numFrets) {
+				val fretNum = tab.minFret + f
+				paint.style = Paint.Style.FILL
+				paint.textSize = tabTextSize * 0.65f
+				val fNumText = "$fretNum"
+				val fNumWidth = paint.measureText(fNumText)
+				val fretTextY = if (numStrings > 1) height - 8f else (bottomY + tabTextSize * 0.65f).coerceAtMost(height - 4f)
+				canvas.drawText(fNumText, x + (fretSpacing / 2f) - (fNumWidth / 2f), fretTextY, paint)
+				paint.style = Paint.Style.STROKE
+			}
+		}
 
 		// Group notes by unique fretboard position (stringIndex, fret) so each position is drawn ONCE per frame
-		val uniquePositions = tab.notes.distinctBy { it.stringIndex to it.fret }
-		val activeNotes = noteColumns.getOrNull(activeStep) ?: emptyList()
+		val uniquePositions = tab.notes.flatMap { note ->
+			val targetF = when (val t = note.technique) {
+				is TabTechnique.Slide -> t.targetFret
+				is TabTechnique.Bend -> t.targetFret
+				else -> null
+			}
+			if (targetF != null) {
+				listOf(note, TabNote(note.stringIndex, targetF, "$targetF", note.columnIndex, TabTechnique.None))
+			} else {
+				listOf(note)
+			}
+		}.distinctBy { it.stringIndex to it.fret }
 		val firstNotes = noteColumns.firstOrNull() ?: emptyList()
 		val prevStepIndex = activeStep - 1
 		val prevNotes = if (prevStepIndex >= 0) noteColumns.getOrNull(prevStepIndex) ?: emptyList() else emptyList()
+		val prevActiveNotePositions = prevNotes.map { prevNote ->
+			val effectiveFret = when (val t = prevNote.technique) {
+				is TabTechnique.Slide -> t.targetFret ?: prevNote.fret
+				is TabTechnique.Bend -> t.targetFret ?: prevNote.fret
+				else -> prevNote.fret
+			}
+			prevNote.stringIndex to effectiveFret
+		}.toSet()
 
-		// Draw inactive & active notes
+		// Pass 1: Draw all static notes on the fretboard (STILL at their exact fretboard positions)
 		for (posNote in uniquePositions) {
 			val relString = posNote.stringIndex - tab.minStringIndex
-			val baseStringY = topY + (relString * stringSpacing)
+			val baseStringY = topPadding + (relString * stringSpacing)
 			val baseNoteX = if (posNote.fret == 0) {
 				marginX
 			} else {
@@ -264,26 +347,54 @@ object TabRenderer {
 				marginX + (relFret * fretSpacing) + (fretSpacing / 2f)
 			}
 
+			val isFirstStep = firstNotes.any { it.stringIndex == posNote.stringIndex && it.fret == posNote.fret }
+			val noteColor = if (isFirstStep) BeatPrompter.preferences.tabFirstNoteColor else textColor
+
+			val fretText = posNote.fretText
+			val isTwoDigits = fretText.length > 1
+			val textSizeToUse = if (isTwoDigits) tabTextSize * 0.55f else tabTextSize * 0.65f
+
+			paint.textSize = textSizeToUse
+			val textW = paint.measureText(fretText)
+			val minRadius = max(textW * 0.75f, textSizeToUse * 0.75f)
+			val radius = max(minRadius, tabTextSize * 0.55f)
+
+			paint.style = Paint.Style.FILL
+			paint.color = noteColor
+			paint.alpha = if (isFirstStep) 255 else 120
+
+			canvas.drawCircle(baseNoteX, baseStringY, radius, paint)
+
+			paint.color = Color.BLACK
+			paint.alpha = 255
+			canvas.drawText(fretText, baseNoteX - (textW / 2f), baseStringY + (textSizeToUse * 0.35f), paint)
+		}
+
+		// Pass 2: Draw the active "current note" marker(s) animating across the fretboard
+		for (activeNote in activeNotes) {
+			val wasActiveInPrevStep = prevActiveNotePositions.contains(activeNote.stringIndex to activeNote.fret)
+
+			// If this note is played in consecutive steps (repeated note), briefly flicker to unplayed for the first 15% of the step duration
+			if (wasActiveInPrevStep && noteProgress < 0.15f) {
+				continue
+			}
+
+			val relString = activeNote.stringIndex - tab.minStringIndex
+			val baseStringY = topPadding + (relString * stringSpacing)
+			val baseNoteX = if (activeNote.fret == 0) {
+				marginX
+			} else {
+				val relFret = (activeNote.fret - tab.minFret).coerceAtLeast(0)
+				marginX + (relFret * fretSpacing) + (fretSpacing / 2f)
+			}
+
 			var noteX = baseNoteX
 			var noteY = baseStringY
 
-			val matchingActiveNote = activeNotes.firstOrNull { it.stringIndex == posNote.stringIndex && it.fret == posNote.fret }
-			var isStepActive = matchingActiveNote != null
-			val isFirstStep = firstNotes.any { it.stringIndex == posNote.stringIndex && it.fret == posNote.fret }
-
-			val wasActiveInPrevStep = prevNotes.any { it.stringIndex == posNote.stringIndex && it.fret == posNote.fret }
-
-			// If this note is played in consecutive steps (repeated note), briefly flicker to unplayed for the first 15% of the step duration
-			if (isStepActive && wasActiveInPrevStep && noteProgress < 0.15f) {
-				isStepActive = false
-			}
-
-			val activeNoteToAnimate = matchingActiveNote ?: posNote
-
 			// Handle slide animation
-			if (isStepActive && activeNoteToAnimate.technique is TabTechnique.Slide) {
-				val slide = activeNoteToAnimate.technique
-				val targetF = slide.targetFret ?: (posNote.fret + if (slide.isUp) 3 else -3)
+			if (activeNote.technique is TabTechnique.Slide) {
+				val slide = activeNote.technique
+				val targetF = slide.targetFret ?: (activeNote.fret + if (slide.isUp) 3 else -3)
 				val targetX = if (targetF == 0) {
 					marginX
 				} else {
@@ -293,29 +404,34 @@ object TabRenderer {
 				noteX = baseNoteX + ((targetX - baseNoteX) * noteProgress)
 			}
 
-			// Handle bend animation
-			if (isStepActive && activeNoteToAnimate.technique is TabTechnique.Bend) {
-				noteY = baseStringY - (15f * noteProgress)
+			// Handle bend & release animation
+			if (activeNote.technique is TabTechnique.Bend) {
+				val bend = activeNote.technique
+				val hasRelease = bend.releaseFret != null
+				val offsetY = if (hasRelease) {
+					if (noteProgress < 0.5f) {
+						15f * (noteProgress * 2.0f)
+					} else {
+						15f * (1.0f - (noteProgress - 0.5f) * 2.0f)
+					}
+				} else {
+					15f * noteProgress
+				}
+				noteY = baseStringY - offsetY
 			}
 
-			val noteColor = when {
-				isStepActive -> BeatPrompter.preferences.tabActiveNoteColor
-				isFirstStep -> BeatPrompter.preferences.tabFirstNoteColor
-				else -> textColor
-			}
-
-			val fretText = "${posNote.fret}"
+			val fretText = activeNote.fretText
 			val isTwoDigits = fretText.length > 1
-			val textSizeToUse = if (isStepActive) (if (isTwoDigits) tabTextSize * 0.65f else tabTextSize * 0.75f) else (if (isTwoDigits) tabTextSize * 0.55f else tabTextSize * 0.65f)
+			val textSizeToUse = if (isTwoDigits) tabTextSize * 0.65f else tabTextSize * 0.75f
 
 			paint.textSize = textSizeToUse
 			val textW = paint.measureText(fretText)
 			val minRadius = max(textW * 0.75f, textSizeToUse * 0.75f)
-			val radius = if (isStepActive) max(minRadius * 1.15f, tabTextSize * 0.7f) else max(minRadius, tabTextSize * 0.55f)
+			val radius = max(minRadius * 1.15f, tabTextSize * 0.7f)
 
 			paint.style = Paint.Style.FILL
-			paint.color = noteColor
-			paint.alpha = if (isStepActive || isFirstStep) 255 else 120
+			paint.color = BeatPrompter.preferences.tabActiveNoteColor
+			paint.alpha = 255
 
 			canvas.drawCircle(noteX, noteY, radius, paint)
 

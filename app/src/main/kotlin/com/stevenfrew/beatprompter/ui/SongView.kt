@@ -1066,7 +1066,8 @@ class SongView
 	}
 
 	fun pauseOnScrollStart() {
-		if (song == null || song?.currentLine?.scrollMode === ScrollingMode.Manual)
+		val currentSong = song ?: return
+		if (currentSong.currentLine.scrollMode === ScrollingMode.Manual && !currentSong.mixedMode)
 			return
 		if (screenAction != ScreenAction.Scroll)
 			return

@@ -188,7 +188,10 @@
 	<string name="connect_to_leader_string">Verbindung zum Bandleader herstellen</string>
 	<string name="default_alias_set_name">Voreinstellung MIDI Alias Set</string>
 	<string name="empty_tag">Tag ist leer.</string>
+	<string name="force_refresh_fragment">Aktualisierung der Fragmentdatei erzwingen</string>
 	<string name="force_refresh_midi_alias">Force refresh MIDI-Alias-Datei</string>
+	<string name="fragment_files">Fragmente</string>
+	<string name="fragment_list_options">Fragmente</string>
 	<string name="invalid_channel_value">Die MIDI-Kanalwerte müssen zwischen 1 und 16 liegen.</string>
 	<string name="invalid_midi_alias_argument_index">Ungültiger MIDI-Alias-Argumentindex.</string>
 	<string name="keep_the_beat">Mit ein wenig Änderung an Ihren Song-Dateien, wird BeatPrompter halten die Anzeige perfekt in der Zeit mit dem Beat. Nie zu schnell, nie zu langsam, und immer schön und groß und lesbar!</string>
@@ -496,4 +499,5 @@ Em]zeigt den Beat Progression.\n
 	<string name="pref_tabTextSize_summary">Schrift- und Elementgröße für Gitarren-Tabulatur-Grafiken.</string>
 	<string name="pref_fullWidthTabs_title">Gitarren-Tabs in voller Breite</string>
 	<string name="pref_fullWidthTabs_summary">Gitarren-Tabulatur-Grafiken über die gesamte Bildschirmbreite erstrecken.</string>
+	<string name="timing_not_allowed_on_end_of_tab">Zeitangaben (Kommas, {b}, {bpm} usw.) sind in der {end_of_tab}-Zeile nicht erlaubt. Platziere Zeitangaben stattdessen in der {start_of_tab}-Zeile.</string>
 </resources>

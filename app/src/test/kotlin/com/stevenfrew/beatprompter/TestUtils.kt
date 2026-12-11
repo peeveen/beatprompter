@@ -66,6 +66,7 @@ object TestUtils {
 		scrollingMode: ScrollingMode = ScrollingMode.Beat,
 		variation: String? = null,
 		customTime: Long = 0L,
+		connectedMidiDevices: Set<String> = emptySet(),
 		songFileValidator: ((SongFile) -> Unit)? = null
 	): Pair<Song, List<ContentParsingError>> {
 		val cachedFile =
@@ -88,8 +89,11 @@ object TestUtils {
 			TestDisplaySettings,
 			customTime = customTime
 		)
-		val songParser =
-			SongParser(songLoadInfo, MockSupportFileResolver(TEST_DATA_FOLDER_PATH.pathString))
+		val songParser = SongParser(
+			songLoadInfo,
+			MockSupportFileResolver(TEST_DATA_FOLDER_PATH.pathString),
+			connectedMidiDevices = connectedMidiDevices
+		)
 		val song = songParser.parse()
 		return song to songParser.errors
 	}

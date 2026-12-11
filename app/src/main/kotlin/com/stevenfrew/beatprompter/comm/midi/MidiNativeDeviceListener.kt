@@ -12,6 +12,7 @@ import com.stevenfrew.beatprompter.comm.ConnectionNotificationTask
 import com.stevenfrew.beatprompter.comm.ReceiverTasks
 import com.stevenfrew.beatprompter.comm.SenderTask
 import com.stevenfrew.beatprompter.comm.midi.message.MidiMessage
+import java.util.concurrent.ConcurrentHashMap
 
 internal class MidiNativeDeviceListener(
 	private val commType: CommunicationType,
@@ -20,41 +21,27 @@ internal class MidiNativeDeviceListener(
 	private val receiverTasks: ReceiverTasks,
 	private val addDeviceFn: ((deviceInfo: MidiDeviceInfo, manager: MidiManager) -> Unit)?
 ) : MidiManager.OnDeviceOpenedListener, MidiManager.DeviceCallback() {
+	private val openedDeviceKeys = ConcurrentHashMap<Int, String>()
+
 	override fun onDeviceAdded(deviceInfo: MidiDeviceInfo) =
 		addDeviceFn?.invoke(deviceInfo, manager) ?: Unit
 
 	override fun onDeviceRemoved(deviceInfo: MidiDeviceInfo) {
-		deviceInfo.properties.getString(MidiDeviceInfo.PROPERTY_NAME)?.also {
-			senderTask.removeSender(it)
-			receiverTasks.stopAndRemoveReceiver(it)
+		val namesToRemove = buildSet {
+			openedDeviceKeys.remove(deviceInfo.id)?.let { add(it) }
+			addAll(getDeviceNames(deviceInfo))
 		}
-	}
-
-	private fun getDeviceName(deviceInfo: MidiDeviceInfo): String? {
-		var name: String? = null
-		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-			name = deviceInfo.properties.getParcelable(
-				MidiDeviceInfo.PROPERTY_BLUETOOTH_DEVICE,
-				BluetoothDevice::class.java
-			)?.let {
-				try {
-					it.alias ?: it.name
-				} catch (se: SecurityException) {
-					Logger.logComms(
-						"A Bluetooth security exception was thrown while querying for a Bluetooth device name.",
-						se
-					)
-					null
-				}
-			}
+		namesToRemove.forEach {
+			senderTask.removeSendersForDevice(it)
+			receiverTasks.stopAndRemoveReceiversForDevice(it)
 		}
-		return name ?: deviceInfo.properties.getString(MidiDeviceInfo.PROPERTY_NAME)
 	}
 
 	override fun onDeviceOpened(openedDevice: MidiDevice?) {
 		try {
 			openedDevice?.apply {
-				getDeviceName(this.info)?.also { deviceName ->
+				getDisplayName(this.info)?.also { deviceName ->
+					openedDeviceKeys[info.id] = deviceName
 					info.ports.forEach {
 						when (it.type) {
 							MidiDeviceInfo.PortInfo.TYPE_OUTPUT -> senderTask.addSender(
@@ -89,6 +76,64 @@ internal class MidiNativeDeviceListener(
 			}
 		} catch (_: Exception) {
 			// Obviously not for us.
+		}
+	}
+
+	companion object {
+		private fun getBluetoothDevice(deviceInfo: MidiDeviceInfo): BluetoothDevice? =
+			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+				deviceInfo.properties.getParcelable(
+					MidiDeviceInfo.PROPERTY_BLUETOOTH_DEVICE,
+					BluetoothDevice::class.java
+				)
+			} else {
+				@Suppress("DEPRECATION")
+				deviceInfo.properties.getParcelable(MidiDeviceInfo.PROPERTY_BLUETOOTH_DEVICE)
+			}
+
+		private fun getBluetoothDeviceName(device: BluetoothDevice): String? =
+			try {
+				device.name?.takeIf { it.isNotBlank() }
+			} catch (se: SecurityException) {
+				Logger.logComms(
+					"A Bluetooth security exception was thrown while querying for a Bluetooth device name.",
+					se
+				)
+				null
+			}
+
+		private fun getBluetoothDeviceAlias(device: BluetoothDevice): String? =
+			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+				try {
+					device.alias?.takeIf { it.isNotBlank() }
+				} catch (se: SecurityException) {
+					Logger.logComms(
+						"A Bluetooth security exception was thrown while querying for a Bluetooth device alias.",
+						se
+					)
+					null
+				}
+			} else {
+				null
+			}
+
+		fun getDisplayName(deviceInfo: MidiDeviceInfo): String? {
+			val btDevice = getBluetoothDevice(deviceInfo)
+			val btName = btDevice?.let { getBluetoothDeviceAlias(it) ?: getBluetoothDeviceName(it) }
+			return btName ?: deviceInfo.properties.getString(MidiDeviceInfo.PROPERTY_NAME)
+		}
+
+		fun getDeviceNames(deviceInfo: MidiDeviceInfo): Set<String> = buildSet {
+			getBluetoothDevice(deviceInfo)?.let { btDevice ->
+				getBluetoothDeviceAlias(btDevice)?.let { add(it) }
+				getBluetoothDeviceName(btDevice)?.let { add(it) }
+			}
+			deviceInfo.properties.getString(MidiDeviceInfo.PROPERTY_NAME)
+				?.takeIf { it.isNotBlank() }
+				?.let { add(it) }
+			deviceInfo.properties.getString(MidiDeviceInfo.PROPERTY_PRODUCT)
+				?.takeIf { it.isNotBlank() }
+				?.let { add(it) }
 		}
 	}
 }

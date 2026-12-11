@@ -189,7 +189,10 @@
 	<string name="connect_to_leader_string">Connetti al band leader</string>
 	<string name="default_alias_set_name">Predefinito MIDI Alias Set</string>
 	<string name="empty_tag">Tag è vuoto.</string>
+	<string name="force_refresh_fragment">Forza l\'aggiornamento del file di frammento</string>
 	<string name="force_refresh_midi_alias">Forza aggiornare file alias MIDI</string>
+	<string name="fragment_files">Frammenti</string>
+	<string name="fragment_list_options">Frammenti</string>
 	<string name="invalid_channel_value">Valori dei canali MIDI devono essere compresi tra 1 e 16.</string>
 	<string name="invalid_midi_alias_argument_index">MIDI indice argomento alias non valido.</string>
 	<string name="keep_the_beat">Con un po \'di modifica ai file di canzoni, BeatPrompter manterrà il display perfettamente a tempo con il ritmo. Mai troppo veloce, non troppo lento, e sempre bella e grande e leggibile!</string>
@@ -496,4 +499,5 @@ testi e accordi [Em]nel tempo con una battuta.\n
 	<string name="pref_tabTextSize_summary">Dimensione carattere ed elemento per la grafica dell\'intavolatura della chitarra.</string>
 	<string name="pref_fullWidthTabs_title">Intavolature chitarra a larghezza intera</string>
 	<string name="pref_fullWidthTabs_summary">Estendi la grafica dell\'intavolatura della chitarra su tutta la larghezza dello schermo.</string>
+	<string name="timing_not_allowed_on_end_of_tab">I tag di tempo (virgole, {b}, {bpm}, ecc.) non sono consentiti sulla riga {end_of_tab}. Inserisci il tempo sulla riga {start_of_tab}.</string>
 </resources>

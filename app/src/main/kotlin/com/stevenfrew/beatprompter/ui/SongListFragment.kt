@@ -48,6 +48,7 @@ import com.stevenfrew.beatprompter.R
 import com.stevenfrew.beatprompter.Task
 import com.stevenfrew.beatprompter.cache.Cache
 import com.stevenfrew.beatprompter.cache.CachedCloudCollection
+import com.stevenfrew.beatprompter.cache.FragmentFile
 import com.stevenfrew.beatprompter.cache.MidiAliasFile
 import com.stevenfrew.beatprompter.cache.ReadCacheTask
 import com.stevenfrew.beatprompter.cache.SongFile
@@ -88,6 +89,7 @@ import java.util.Locale
 import com.stevenfrew.beatprompter.ui.filter.Filter
 import com.stevenfrew.beatprompter.ui.filter.FilterComparator
 import com.stevenfrew.beatprompter.ui.filter.FolderFilter
+import com.stevenfrew.beatprompter.ui.filter.FragmentFilesFilter
 import com.stevenfrew.beatprompter.ui.filter.MidiAliasFilesFilter
 import com.stevenfrew.beatprompter.ui.filter.MidiCommandsFilter
 import com.stevenfrew.beatprompter.ui.filter.SetListFileFilter
@@ -151,6 +153,8 @@ class SongListFragment
 			val maf = adapter.getItem(position) as MidiAliasFile
 			if (maf.errors.isNotEmpty())
 				showMIDIAliasErrors(maf.errors)
+		} else if (selectedFilter is FragmentFilesFilter) {
+			// Fragment files cannot be played directly; long-press for options.
 		} else if (selectedFilter is MidiCommandsFilter) {
 			val alias = adapter.getItem(position) as Alias
 			Midi.executeMidiCommand(alias)
@@ -853,6 +857,29 @@ class SongListFragment
 		}
 	}
 
+	private fun onFragmentListLongClick(position: Int, parentAdapterView: AdapterView<*>) {
+		val adapter = parentAdapterView.adapter
+		val fragmentFile = adapter.getItem(position) as FragmentFile
+
+		val options = mutableListOf<Pair<Int, () -> Unit>>()
+		options.add(R.string.force_refresh_fragment to {
+			Cache.performCloudSync(fragmentFile, false, this@SongListFragment)
+		})
+		val storage = Storage.getInstance(BeatPrompter.preferences.storageSystem, this)
+		if (storage is EditableStorage)
+			options.add(R.string.edit_file to { startActivity(storage.getEditIntent(fragmentFile.id)) })
+
+		val optionStrings = options.map { BeatPrompter.appResources.getString(it.first) }
+		AlertDialog.Builder(context).apply {
+			setTitle(R.string.fragment_list_options)
+			setItems(optionStrings.toTypedArray()) { _, which -> options[which].second() }
+			create().apply {
+				setCanceledOnTouchOutside(true)
+				show()
+			}
+		}
+	}
+
 	override fun onItemLongClick(
 		parent: AdapterView<*>,
 		view: View,
@@ -861,6 +888,8 @@ class SongListFragment
 	): Boolean {
 		if (selectedFilter is MidiAliasFilesFilter)
 			onMIDIAliasListLongClick(position, parent)
+		else if (selectedFilter is FragmentFilesFilter)
+			onFragmentListLongClick(position, parent)
 		else if (selectedFilter !is MidiCommandsFilter)
 			onSongListLongClick(position, parent)
 		return true
@@ -989,6 +1018,16 @@ class SongListFragment
 	private fun buildListAdapter(): BaseAdapter =
 		requireActivity().let { context ->
 			when (selectedFilter) {
+				is FragmentFilesFilter ->
+					FragmentListAdapter(
+						Cache.cachedCloudItems.fragmentFiles.filter {
+							searchText.isBlank() ||
+								it.normalizedFragmentName.contains(searchText) ||
+								it.normalizedName.contains(searchText)
+						}.sortedBy { it.fragmentName.lowercase() },
+						context
+					)
+
 				is MidiAliasFilesFilter ->
 					MidiAliasListAdapter(
 						Cache.cachedCloudItems.midiAliasFiles.filter {
@@ -1099,6 +1138,13 @@ class SongListFragment
 			else
 				null
 
+		// Same thing for fragment files ... if there aren't any, don't bother creating a filter.
+		val fragmentFilesFilter =
+			if (cache.fragmentFiles.isNotEmpty())
+				FragmentFilesFilter()
+			else
+				null
+
 		// Same thing for MIDI alias files ... there's always at least ONE (default aliases), but
 		// if there aren't any more, don't bother creating a filter.
 		val midiAliasFilesFilter =
@@ -1122,6 +1168,7 @@ class SongListFragment
 			allSongsFilter,
 			tempSetListFilter,
 			songFilters,
+			fragmentFilesFilter,
 			midiAliasFilesFilter,
 			midiCommandsFilter,
 			ultimateGuitarFilter

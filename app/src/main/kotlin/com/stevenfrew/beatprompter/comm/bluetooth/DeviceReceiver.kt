@@ -27,8 +27,23 @@ class DeviceReceiver<T>(
 					BluetoothDevice::class.java
 				))?.apply {
 				Logger.logComms({ "A Bluetooth device with address '$address' has disconnected." })
-				receiverTasks.stopAndRemoveReceiver(address)
-				senderTask.removeSender(address)
+				val identifiers = buildSet {
+					add(address)
+					try {
+						name?.takeIf { it.isNotBlank() }?.let { add(it) }
+						if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
+							alias?.takeIf { it.isNotBlank() }?.let { add(it) }
+					} catch (se: SecurityException) {
+						Logger.logComms(
+							"A Bluetooth security exception was thrown while querying for a disconnected Bluetooth device name.",
+							se
+						)
+					}
+				}
+				identifiers.forEach {
+					receiverTasks.stopAndRemoveReceiversForDevice(it)
+					senderTask.removeSendersForDevice(it)
+				}
 			}
 		}
 	}
