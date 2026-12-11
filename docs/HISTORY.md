@@ -20,6 +20,7 @@ Versions prior to 1.70 are not listed.
 		- Fix for bug where scrolling or tapping in a trailing manual section after `{beatstop}` caused
 			the beat indicator to reappear, the display to jump back, or audio to restart.
 - Bluetooth device names that appear in UI will now use the user-defined alias name (if available).
+- Improved variation icon.
 - Added "send initial MIDI messages event" preference.
 	- You can now make the app send any initial MIDI messages *at* the title screen or *after* the
 		title screen.
@@ -57,6 +58,8 @@ Versions prior to 1.70 are not listed.
 		`[[%1?]]`) are optional and default to empty/ignored if unsupplied/missing.
 	- If a fragment file named `Global` exists, its contents/variables are automatically included
 		at the beginning of every song file via an implicit `{include:Global?}`.
+	- Added a "Fragments" entry to the filter dropdown list (between set lists and MIDI aliases) to
+		view cached fragment files, with long-press options to force-refresh or edit them in the cloud.
 - Added new `{audiolatency:nnn}` tag, allowing you to override the default audio latency in the song
 	file.
 	- Probably most useful on a per-variation basis, for situations where certain variations
@@ -85,8 +88,6 @@ Versions prior to 1.70 are not listed.
 		hardware/system name or its user-defined alias name from Android settings.
 	- Device connection status is checked only when the song is loaded/initialized; connecting or
 		disconnecting a device afterwards does not affect the loaded song.
-- Added a "Fragments" entry to the filter dropdown list (between set lists and MIDI aliases) to view
-	cached fragment files, with long-press options to force-refresh or edit them in the cloud.
 
 ## 1.84
 
