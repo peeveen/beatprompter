@@ -6,7 +6,6 @@ import android.graphics.Paint
 import android.graphics.Typeface
 import com.stevenfrew.beatprompter.BeatPrompter
 import com.stevenfrew.beatprompter.cache.parse.tab.Tab
-import com.stevenfrew.beatprompter.cache.parse.tab.TabNote
 import com.stevenfrew.beatprompter.cache.parse.tab.TabTechnique
 import com.stevenfrew.beatprompter.cache.parse.tag.song.TabMode
 import com.stevenfrew.beatprompter.graphics.Rect
@@ -283,7 +282,7 @@ object TabRenderer {
 
 			// Handle slide animation
 			if (isStepActive && activeNoteToAnimate.technique is TabTechnique.Slide) {
-				val slide = activeNoteToAnimate.technique as TabTechnique.Slide
+				val slide = activeNoteToAnimate.technique
 				val targetF = slide.targetFret ?: (posNote.fret + if (slide.isUp) 3 else -3)
 				val targetX = if (targetF == 0) {
 					marginX
