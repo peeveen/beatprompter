@@ -1,6 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
-	<string name="app_name">BeatPrompter</string>
 	<string name="written_by">Creado por</string>
 	<string name="about">Acerca de …</string>
 	<string name="backing_track">Pista de acompañamiento</string>

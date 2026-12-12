@@ -14,7 +14,7 @@ android {
         // Enabling multidex support.
         multiDexEnabled true
         targetSdk = 37
-        resourceConfigurations += ['en', 'fr', 'pt', 'de', 'es', 'it']
+        resourceConfigurations += ['en', 'fr', 'pt', 'de', 'es', 'it', 'sv', 'pl', 'nl', 'el', 'ru']
         versionCode 618
         versionName "1.85"
     }

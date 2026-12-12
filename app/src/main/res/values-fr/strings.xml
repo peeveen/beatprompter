@@ -1,6 +1,5 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">BeatPrompter</string>
     <string name="scrollbeatOffTheMap">Le décalage scrollbeat est supérieur ou égal au nombre de temps dans la mesure. Réinitialisation à zéro.</string>
     <string name="otherErrorCount">… et %1$d autre(s) erreur(s).</string>
     <string name="about">À propos …</string>
