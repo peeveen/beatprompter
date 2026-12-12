@@ -1239,6 +1239,7 @@ class SongListFragment
 	}
 
 	private fun openManualURL() = openBrowser(R.string.instructionsUrl)
+	private fun openWhatsNewURL() = openBrowser(R.string.whatsNewUrl)
 	private fun openPrivacyPolicyURL() = openBrowser(R.string.privacyPolicyUrl)
 	private fun openBuyMeACoffeeURL() = openBrowser(R.string.buyMeACoffeeUrl)
 	private fun showDebugLog() =
@@ -1459,6 +1460,7 @@ class SongListFragment
 				R.id.sort_songs -> showSortDialog()
 				R.id.settings -> startActivity(Intent(context, SettingsActivity::class.java))
 				R.id.manual -> openManualURL()
+				R.id.whats_new -> openWhatsNewURL()
 				R.id.privacy_policy -> openPrivacyPolicyURL()
 				R.id.buy_me_a_coffee -> openBuyMeACoffeeURL()
 				R.id.debug_log -> showDebugLog()

@@ -795,6 +795,7 @@ lyrics and [Em]chords in time with a beat.\n
     <string name="cloudSyncErrorTitle">Sync Error</string>
 
     <string name="instructions">Instructions …</string>
+    <string name="whats_new">What\'s New …</string>
     <string name="privacy_policy">Privacy policy …</string>
 
     <string name="midi_usb_on_the_go_string" translatable="false">USB On-The-Go</string>
@@ -836,6 +837,7 @@ lyrics and [Em]chords in time with a beat.\n
     <string name="buyMeACoffeeUrl" translatable="false">https://www.buymeacoffee.com/peeveen</string>
     <string name="errorTitle">Error</string>
     <string name="instructionsUrl" translatable="false">https://github.com/peeveen/beatprompter/blob/main/docs/README.md</string>
+    <string name="whatsNewUrl" translatable="false">https://github.com/peeveen/beatprompter/blob/main/docs/HISTORY.md</string>
     <string name="privacyPolicyUrl" translatable="false">https://sites.google.com/view/beatprompterprivacypolicy/home</string>
     <string name="gettingRootFolder">Getting root folder …</string>
 
