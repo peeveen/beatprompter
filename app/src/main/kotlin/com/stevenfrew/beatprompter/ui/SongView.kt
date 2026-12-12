@@ -194,7 +194,7 @@ class SongView
 	fun init(songDisplayActivity: SongDisplayActivity, song: Song) {
 		this.songDisplayActivity = songDisplayActivity
 
-		if (song.songInfo.bpm > 0.0) {
+		if (song.songInfo.bpm > 0.0 && !song.mutedFromStart) {
 			val metronomeOnPref = metronomePref == MetronomeContext.On
 			val metronomeOnWhenNoBackingTrackPref = metronomePref == MetronomeContext.OnWhenNoTrack
 			// We switch the metronome on (full time) if the pref says "on"

@@ -8,7 +8,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.TagType
 import com.stevenfrew.beatprompter.cache.parse.tag.find.Type
 
 @StartedBy(StartOfVariationInclusionTag::class)
-@TagName("varend", "varstop", "end_of_variation", "endofvariation")
+@TagName("varend", "var_end", "varstop", "var_stop", "end_of_variation", "endofvariation")
 @TagType(Type.Directive)
 @OncePerLine
 /**

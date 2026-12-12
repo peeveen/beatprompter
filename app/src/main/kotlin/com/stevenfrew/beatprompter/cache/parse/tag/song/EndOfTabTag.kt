@@ -5,7 +5,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.TagName
 import com.stevenfrew.beatprompter.cache.parse.tag.TagType
 import com.stevenfrew.beatprompter.cache.parse.tag.find.Type
 
-@TagName("end_of_tab", "eot")
+@TagName("end_of_tab", "endoftab", "eot")
 @TagType(Type.Directive)
 /**
  * Tag that marks the end of a guitar tablature section.

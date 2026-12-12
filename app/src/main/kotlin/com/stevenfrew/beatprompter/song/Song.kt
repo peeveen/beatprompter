@@ -42,7 +42,8 @@ class Song(
 	val songTitleHeaderLocation: PointF,
 	val loadId: UUID,
 	internal val audioLatency: Int,
-	val activeMidiAliasSets: Set<AliasSet>
+	val activeMidiAliasSets: Set<AliasSet>,
+	val mutedFromStart: Boolean = false
 ) {
 	internal var currentLine: Line = lines.first()
 	internal var currentEvent = firstEvent // Last event that executed.

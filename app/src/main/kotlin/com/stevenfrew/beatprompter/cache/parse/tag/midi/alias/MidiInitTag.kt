@@ -8,7 +8,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.TagType
 import com.stevenfrew.beatprompter.cache.parse.tag.find.Type
 
 @OncePerLine
-@TagName("midi_init")
+@TagName("midi_init", "midiinit")
 @TagType(Type.Directive)
 /**
  * Tag that defines that a MIDI alias should be sent when song loads.

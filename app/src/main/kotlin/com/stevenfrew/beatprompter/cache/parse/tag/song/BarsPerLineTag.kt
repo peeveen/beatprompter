@@ -8,7 +8,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.ValueTag
 import com.stevenfrew.beatprompter.cache.parse.tag.find.Type
 
 @OncePerLine
-@TagName("bpl", "barsperline")
+@TagName("bpl", "barsperline", "bars_per_line")
 @TagType(Type.Directive)
 /**
  * Tag that defines (or redefines) how many bars there are in each line of a song file from

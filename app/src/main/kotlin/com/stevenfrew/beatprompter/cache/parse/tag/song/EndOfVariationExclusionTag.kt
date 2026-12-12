@@ -10,9 +10,13 @@ import com.stevenfrew.beatprompter.cache.parse.tag.find.Type
 @StartedBy(StartOfVariationExclusionTag::class)
 @TagName(
 	"varxend",
+	"varx_end",
 	"varexend",
+	"varex_end",
 	"varxstop",
+	"varx_stop",
 	"varexstop",
+	"varex_stop",
 	"end_of_variation_exclusion",
 	"endofvariationexclusion"
 )

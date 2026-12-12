@@ -12,7 +12,7 @@ enum class TabMode {
 	Animated
 }
 
-@TagName("start_of_tab", "sot")
+@TagName("start_of_tab", "startoftab", "sot")
 @TagType(Type.Directive)
 /**
  * Tag that marks the start of a guitar tablature section.

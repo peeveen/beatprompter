@@ -33,6 +33,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.song.IconTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.ImageTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.KeyTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.LegacyTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.MuteTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.PauseTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.RatingTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.ScrollBeatModifierTag
@@ -104,7 +105,8 @@ import org.w3c.dom.Element
 	EndWithoutMidiDeviceTag::class,
 	WithMidiDeviceTag::class,
 	EndWithMidiDeviceTag::class,
-	ActivateMidiAliasesTag::class
+	ActivateMidiAliasesTag::class,
+	MuteTag::class
 )
 /**
  * Song file parser. This returns ENOUGH information to display the songs in the song list.

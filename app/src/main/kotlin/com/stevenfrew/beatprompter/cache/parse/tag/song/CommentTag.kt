@@ -9,7 +9,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.find.Type
 import com.stevenfrew.beatprompter.util.splitAndTrim
 
 @OncePerLine
-@TagName("comment", "c", "comment_box", "cb", "comment_italic", "ci")
+@TagName("comment", "c", "comment_box", "commentbox", "cb", "comment_italic", "commentitalic", "ci")
 @TagType(Type.Directive)
 /**
  * Tag that defines a comment that is to be shown on the song title screen, or during playback.

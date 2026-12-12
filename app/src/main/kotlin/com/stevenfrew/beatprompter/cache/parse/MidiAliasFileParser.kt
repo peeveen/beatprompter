@@ -220,7 +220,7 @@ class MidiAliasFileParser(private val cachedCloudFile: CachedFile) :
 				defaultChannel
 			}
 		}
-		return if (name.equals(MidiEventTag.MIDI_SEND_TAG, ignoreCase = true))
+		return if (MidiEventTag.isMidiSendTag(name))
 			SimpleAliasComponent(componentArgs, channelArg)
 		else
 			RecursiveAliasComponent(name, componentArgs, channelArg)

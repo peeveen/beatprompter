@@ -41,6 +41,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.song.ImageTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.KeyTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.LegacyTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.MidiEventTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.MuteTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.NoChordsTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.PauseTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.RatingTag
@@ -142,6 +143,7 @@ import kotlin.math.roundToInt
 	TransposeTag::class,
 	ChordMapTag::class,
 	NoChordsTag::class,
+	MuteTag::class,
 	ActivateMidiAliasesTag::class,
 	AudioLatencyTag::class,
 	FragmentTag::class
@@ -185,6 +187,8 @@ class SongParser(
 	private val metronomeContext: MetronomeContext
 	private val customCommentsUser: String
 	private var showChords: Boolean
+	private var muted = false
+	private var mutedFromStart = false
 	private val showKey: Boolean
 	private val showCapo: Boolean
 	private val showBpm: ShowBPMContext
@@ -320,6 +324,11 @@ class SongParser(
 			audioLatency = audioLatencyTag.audioLatency
 
 		showChords = showChords and !line.tags.filterIsInstance<NoChordsTag>().any()
+		if (line.tags.filterIsInstance<MuteTag>().any()) {
+			muted = true
+			if (!stopAddingStartupItems)
+				mutedFromStart = true
+		}
 		val chordTags = line.tags.filterIsInstance<ChordTag>()
 		val nonChordTags = line.tags.filter { it !is ChordTag }
 		var lineChordMap = chordMap ?: getLineChordMap(chordTags).transpose(songLoadInfo.transposeShift)
@@ -378,10 +387,10 @@ class SongParser(
 
 		var workLine = line.lineWithNoTags
 
-		// Generate clicking beats if the metronome is on.
+		// Generate clicking beats if the metronome is on and not muted.
 		// The "on when no track" logic will be performed during song playback.
 		val metronomeOn =
-			metronomeContext === MetronomeContext.On || metronomeContext === MetronomeContext.OnWhenNoTrack
+			!muted && (metronomeContext === MetronomeContext.On || metronomeContext === MetronomeContext.OnWhenNoTrack)
 
 		var imageTag = tagSequence.filterIsInstance<ImageTag>().firstOrNull()
 
@@ -470,7 +479,9 @@ class SongParser(
 		// But the audio tag can be defined on a line without content.
 		// In which case it is "pending", to be applied when line content is found.
 		pendingAudioTag =
-			if (tags.filterIsInstance<AudioTag>().any() && !songLoadInfo.noAudio) getVariationAudioTag(
+			if (muted)
+				null
+			else if (tags.filterIsInstance<AudioTag>().any() && !songLoadInfo.noAudio) getVariationAudioTag(
 				audioTagIndex++
 			) else pendingAudioTag
 
@@ -484,7 +495,7 @@ class SongParser(
 			if (countIn > 0) {
 				val countInEvents = generateCountInEvents(
 					countIn,
-					metronomeContext === MetronomeContext.DuringCountIn || metronomeOn
+					!muted && (metronomeContext === MetronomeContext.DuringCountIn || metronomeOn)
 				)
 				events.addAll(countInEvents.mEvents)
 				songTime = countInEvents.mBlockEndTime
@@ -878,7 +889,8 @@ class SongParser(
 			songTitleHeaderLocation,
 			songLoadInfo.loadId,
 			audioLatency,
-			activeMidiAliasSets
+			activeMidiAliasSets,
+			mutedFromStart
 		)
 	}
 
@@ -1001,7 +1013,7 @@ class SongParser(
 					rolloverBeatEvent.bpm,
 					rolloverBeatEvent.bpb,
 					rolloverBeatEvent.beat,
-					rolloverBeatEvent.click,
+					rolloverBeatEvent.click && click,
 					beatThatWeWillScrollOn
 				)
 				rolloverBPB = modifiedRolloverBeatEvent.bpb
