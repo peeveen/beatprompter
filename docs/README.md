@@ -566,6 +566,11 @@ Combining song fragments with `[[placeholders]]` can be very useful. When perfor
 refresh (including dependencies)" operation on a song, all referenced fragment files (including
 nested fragment files) are included as dependencies and refetched.
 
+> ⚠️If you use an `{include}` tag on the _same_ line as other content, the content will become
+> part of the first and/or last line of your included fragment (depending on where the `{include}`
+> has been inserted). This can lead to potentially confusing behavior, especially if your fragment
+> contains any `{varstart}`/`{varxstart}` tags.
+
 ## Guitar Tablature
 
 BeatPrompter is intended for live performance use, whereas guitar tablature is a learning tool.
