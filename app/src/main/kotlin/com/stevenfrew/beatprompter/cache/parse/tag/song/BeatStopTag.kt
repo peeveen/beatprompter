@@ -11,7 +11,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.find.Type
 @OncePerLine
 @StartedBy(BeatStartTag::class)
 @LineExclusive(BeatStartTag::class)
-@TagName("beatstop")
+@TagName("beatstop", "beat_stop")
 @TagType(Type.Directive)
 /**
  * Tag that means "switch to manual mode" on this line.

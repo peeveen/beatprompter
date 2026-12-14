@@ -13,7 +13,7 @@ import com.stevenfrew.beatprompter.midi.alias.AliasSet
 import com.stevenfrew.beatprompter.util.splitAndTrim
 
 @OncePerFile
-@TagName("activate_midi_aliases")
+@TagName("activate_midi_aliases", "activatemidialiases")
 @TagType(Type.Directive)
 /**
  * Tag that activates a MIDI alias set.

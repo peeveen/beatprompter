@@ -9,7 +9,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.find.Type
 
 @OncePerLine
 @TagType(Type.Directive)
-@TagName("midi_channel")
+@TagName("midi_channel", "midichannel")
 /**
  * Tag that defines a default channel for the next MIDI aliases.
  */

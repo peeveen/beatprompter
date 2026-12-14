@@ -8,7 +8,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.ValueTag
 import com.stevenfrew.beatprompter.cache.parse.tag.find.Type
 
 @OncePerLine
-@TagName("bpb", "beatsperbar")
+@TagName("bpb", "beatsperbar", "beats_per_bar")
 @TagType(Type.Directive)
 /**
  * Tag that defines (or redefines) how many beats there are in each bar of a song file from

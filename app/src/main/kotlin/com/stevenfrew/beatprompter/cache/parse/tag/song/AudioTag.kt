@@ -11,7 +11,7 @@ import com.stevenfrew.beatprompter.util.normalize
 import com.stevenfrew.beatprompter.util.splitAndTrim
 import java.io.File
 
-@TagName("audio", "track", "musicpath")
+@TagName("audio", "track", "musicpath", "music_path")
 @TagType(Type.Directive)
 /**
  * Tag that describes an accompanying audio file for a song file.

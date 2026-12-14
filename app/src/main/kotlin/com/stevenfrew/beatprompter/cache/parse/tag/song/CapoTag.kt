@@ -8,7 +8,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.ValueTag
 import com.stevenfrew.beatprompter.cache.parse.tag.find.Type
 
 @OncePerFile
-@TagName("capo", "manual_transpose")
+@TagName("capo", "manual_transpose", "manualtranspose")
 @TagType(Type.Directive)
 /**
  * Tag that defines capo (or manual transpose) setting.

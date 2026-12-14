@@ -8,7 +8,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.ValueTag
 import com.stevenfrew.beatprompter.cache.parse.tag.find.Type
 
 @OncePerFile
-@TagName("count", "countin")
+@TagName("count", "countin", "count_in")
 @TagType(Type.Directive)
 /**
  * Tag that defines how many bars of "count-in" are played before the song properly starts.

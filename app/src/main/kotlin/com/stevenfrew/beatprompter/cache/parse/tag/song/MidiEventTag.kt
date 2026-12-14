@@ -46,6 +46,10 @@ class MidiEventTag internal constructor(
 
 	companion object {
 		const val MIDI_SEND_TAG = "midi_send"
+		private val MIDI_SEND_TAGS = setOf(MIDI_SEND_TAG, "midisend")
+
+		fun isMidiSendTag(name: String): Boolean =
+			MIDI_SEND_TAGS.any { it.equals(name, ignoreCase = true) }
 
 		fun parseMIDIEvent(
 			name: String,
@@ -83,7 +87,7 @@ class MidiEventTag internal constructor(
 						}
 					}
 					when {
-						tagName == MIDI_SEND_TAG -> listOf(MidiMessage(resolvedBytes)) to setOf(Cache.cachedCloudItems.defaultMidiAliasSet)
+						isMidiSendTag(tagName) -> listOf(MidiMessage(resolvedBytes)) to setOf(Cache.cachedCloudItems.defaultMidiAliasSet)
 						matchedAliasAndSet != null -> matchedAliasAndSet.first.resolve(
 							matchedAliasAndSet.second,
 							aliasSets,

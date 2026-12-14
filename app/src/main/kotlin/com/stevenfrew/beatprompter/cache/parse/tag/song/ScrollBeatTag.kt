@@ -8,7 +8,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.ValueTag
 import com.stevenfrew.beatprompter.cache.parse.tag.find.Type
 
 @OncePerLine
-@TagName("scrollbeat")
+@TagName("scrollbeat", "scroll_beat")
 @TagType(Type.Directive)
 /**
  * Tag that defines (or redefines) the scrollbeat that should be used from this line onwards.

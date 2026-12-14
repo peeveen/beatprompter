@@ -8,7 +8,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.ValueTag
 import com.stevenfrew.beatprompter.cache.parse.tag.find.Type
 
 @OncePerLine
-@TagName("bpm", "beatsperminute", "metronome")
+@TagName("bpm", "beatsperminute", "beats_per_minute", "metronome")
 @TagType(Type.Directive)
 /**
  * Tag that defines (or redefines) the tempo of a song file from this point onwards.

@@ -7,7 +7,14 @@ import com.stevenfrew.beatprompter.cache.parse.tag.TagType
 import com.stevenfrew.beatprompter.cache.parse.tag.find.Type
 
 @EndedBy(EndOfVariationExclusionTag::class)
-@TagName("varxstart", "varexstart", "start_of_variation_exclusion", "startofvariationexclusion")
+@TagName(
+	"varxstart",
+	"varx_start",
+	"varexstart",
+	"varex_start",
+	"start_of_variation_exclusion",
+	"startofvariationexclusion"
+)
 @TagType(Type.Directive)
 @OncePerLine
 /**

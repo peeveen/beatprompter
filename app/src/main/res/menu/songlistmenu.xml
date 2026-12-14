@@ -50,8 +50,13 @@
 
 	<item
 		android:id="@+id/manual"
-		android:orderInCategory="6"
+		android:orderInCategory="5"
 		android:title="@string/instructions"
+		app:showAsAction="never" />
+	<item
+		android:id="@+id/whats_new"
+		android:orderInCategory="6"
+		android:title="@string/whats_new"
 		app:showAsAction="never" />
 	<item
 		android:id="@+id/privacy_policy"

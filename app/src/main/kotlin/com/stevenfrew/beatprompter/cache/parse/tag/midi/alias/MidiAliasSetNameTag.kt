@@ -8,7 +8,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.find.Type
 import com.stevenfrew.beatprompter.util.splitAndTrim
 
 @OncePerFile
-@TagName("midi_aliases")
+@TagName("midi_aliases", "midialiases")
 @TagType(Type.Directive)
 /**
  * Tag that defines a MIDI alias set name.
