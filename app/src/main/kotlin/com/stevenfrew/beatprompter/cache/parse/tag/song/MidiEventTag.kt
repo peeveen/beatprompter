@@ -16,6 +16,7 @@ import com.stevenfrew.beatprompter.midi.alias.ChannelValue
 import com.stevenfrew.beatprompter.midi.alias.ResolutionException
 import com.stevenfrew.beatprompter.midi.alias.Value
 import com.stevenfrew.beatprompter.song.event.MidiEvent
+import com.stevenfrew.beatprompter.util.normalize
 import com.stevenfrew.beatprompter.util.splitAndTrim
 
 @TagType(Type.Directive)
@@ -76,12 +77,10 @@ class MidiEventTag internal constructor(
 					val resolvedBytes = params
 						.map { it.resolve() }
 						.toByteArray()
+					val normalizedTagName = tagName.normalize()
 					val matchedAliasAndSet = aliasSets.firstNotNullOfOrNull { set ->
 						set.aliases.firstOrNull {
-							it.name.equals(
-								tagName,
-								ignoreCase = true
-							) && it.parameterCount == resolvedBytes.size
+							it.normalizedName == normalizedTagName && it.parameterCount == resolvedBytes.size
 						}?.let {
 							it to set
 						}

@@ -10,6 +10,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.TagType
 import com.stevenfrew.beatprompter.cache.parse.tag.ValueTag
 import com.stevenfrew.beatprompter.cache.parse.tag.find.Type
 import com.stevenfrew.beatprompter.midi.alias.AliasSet
+import com.stevenfrew.beatprompter.util.normalize
 import com.stevenfrew.beatprompter.util.splitAndTrim
 
 @OncePerFile
@@ -31,7 +32,9 @@ class ActivateMidiAliasesTag internal constructor(
 		midiAliasSets =
 			midiAliasSetNames
 				.map { aliasSetName ->
-					Cache.cachedCloudItems.midiAliasSets.firstOrNull { it.name == aliasSetName }
+					Cache.cachedCloudItems.midiAliasSets.firstOrNull {
+						it.name.normalize() == aliasSetName.normalize()
+					}
 						?: throw MalformedTagException(
 							BeatPrompter.appResources.getString(
 								R.string.no_such_midi_alias_set,

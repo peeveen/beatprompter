@@ -38,9 +38,10 @@ fun Rect.inflate(amount: Int): Rect =
 	Rect(this.left - amount, this.top - amount, this.right + amount, this.bottom + amount)
 
 /**
- * Replaces weird apostrophe with usual apostrophe ... prevents failed matches based on apostrophe difference.
+ * Replaces weird apostrophes with usual apostrophe ... prevents failed matches based on apostrophe difference.
  */
-fun String.normalize(): String = replace('’', '\'').removeControlCharacters().lowercase()
+fun String.normalize(): String =
+	replace('’', '\'').replace('‘', '\'').removeControlCharacters().lowercase()
 
 fun String?.looksLikeHex(): Boolean {
 	if (this == null)

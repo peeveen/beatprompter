@@ -30,7 +30,7 @@ import kotlin.reflect.full.primaryConstructor
  * Base class for text file parsers.
  */
 abstract class TextContentParser<TFileResult>(
-	private val contentProvider: TextContentProvider,
+	protected val contentProvider: TextContentProvider,
 	private val reportUnexpectedTags: Boolean,
 	private val useUnicodeEllipsis: Boolean,
 	private val trimTrailingPunctuation: Boolean,
@@ -42,13 +42,17 @@ abstract class TextContentParser<TFileResult>(
 	)
 
 	protected open val isExcludingLines: Boolean get() = false
+	protected open val includeGlobalFragment: Boolean get() = false
 
 	override fun parse(element: Element?): TFileResult {
 		val tagParseHelper = TagParsingUtility.getTagParsingHelper(this)
 		val fileTags = mutableSetOf<KClass<out Tag>>()
 		val livePairings = mutableSetOf<Pair<KClass<out Tag>, KClass<out Tag>>>()
 		val pendingLines = ArrayDeque<PendingLine>()
-		contentProvider.getUnexpandedSourceLines().forEach {
+		val unexpandedSourceLines = contentProvider.getUnexpandedSourceLines()
+		if (includeGlobalFragment && unexpandedSourceLines.isNotEmpty())
+			pendingLines.addLast(PendingLine(SourceLine("{include: Global?}", 1, null), emptySet()))
+		unexpandedSourceLines.forEach {
 			pendingLines.addLast(PendingLine(it, emptySet()))
 		}
 		while (pendingLines.isNotEmpty()) {

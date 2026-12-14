@@ -189,28 +189,22 @@ open class CachedFile : CachedItem, TextContentProvider {
 							}
 						}
 					}
-					if (lineExpanded) {
+					if (lineExpanded)
 						result.addAll(expandedLinesForThisSourceLine)
-					} else {
+					else
 						result.add(sourceLine.copy(text = currentLineText))
-					}
 				}
 			}
 			return result
 		}
 	}
 
-	open val isSongFile: Boolean = true
 	val includeErrors = mutableListOf<IncludeException>()
 
 	override fun getUnexpandedSourceLines(): List<SourceLine> {
 		if (!file.exists()) return emptyList()
-		val rawLines = file.readText().removeControlCharacters().lines()
+		return file.readText().removeControlCharacters().lines()
 			.mapIndexed { idx, line -> SourceLine(line, idx + 1, null) }
-		return if (isSongFile)
-			listOf(SourceLine("{include: Global?}", 1, null)) + rawLines
-		else
-			rawLines
 	}
 
 	override fun getSourceLines(): List<SourceLine> {

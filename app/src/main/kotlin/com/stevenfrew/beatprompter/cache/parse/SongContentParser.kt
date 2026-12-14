@@ -2,6 +2,7 @@ package com.stevenfrew.beatprompter.cache.parse
 
 import com.stevenfrew.beatprompter.BeatPrompter
 import com.stevenfrew.beatprompter.R
+import com.stevenfrew.beatprompter.cache.CachedFile
 import com.stevenfrew.beatprompter.util.Utils
 import com.stevenfrew.beatprompter.cache.parse.tag.find.ChordFinder
 import com.stevenfrew.beatprompter.cache.parse.tag.find.DirectiveFinder
@@ -65,6 +66,9 @@ abstract class SongContentParser<TResultType>(
 	protected val definedVariables = mutableMapOf<String, String>()
 
 	abstract val title: String?
+
+	override val includeGlobalFragment: Boolean
+		get() = contentProvider is CachedFile
 
 	override val isExcludingLines: Boolean
 		get() = (variation != null && variationExclusions.any { it.contains(variation) }) ||

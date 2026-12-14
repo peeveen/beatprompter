@@ -2,6 +2,7 @@ package com.stevenfrew.beatprompter.midi.alias
 
 import com.stevenfrew.beatprompter.comm.midi.message.MidiMessage
 import com.stevenfrew.beatprompter.midi.MidiTrigger
+import com.stevenfrew.beatprompter.util.normalize
 
 class Alias(
 	val name: String,
@@ -14,6 +15,8 @@ class Alias(
 	val withSongLoadOrder: Int = 0,
 	val commandName: String? = null
 ) : AliasComponent {
+	val normalizedName: String = name.normalize()
+
 	override val parameterCount
 		get() = components.maxOfOrNull { it.parameterCount } ?: 0
 

@@ -929,4 +929,51 @@ class TestSongParsing {
 		assertEquals(com.stevenfrew.beatprompter.util.Utils.milliToNano(180_000L), beforeVarsInfo.getDuration("Normal"))
 		assertEquals(com.stevenfrew.beatprompter.util.Utils.milliToNano(270_000L), beforeVarsInfo.getDuration("Extended"))
 	}
+
+	@Test
+	fun testMidiAliasApostropheNormalization() {
+		val previousCollection = com.stevenfrew.beatprompter.cache.Cache.cachedCloudItems
+		try {
+			val aliasFile = java.io.File.createTempFile("test_apostrophe_aliases", ".txt").apply {
+				deleteOnExit()
+				writeText(
+					"""
+					{midi_aliases:SongPresets}
+					{midi_alias:Base’Preset}
+					{midi_send:0xC_, ?1}
+					{midi_alias:IsYouIsOrIsYouAin’tMyBaby}
+					{Base'Preset:5}
+					""".trimIndent()
+				)
+			}
+			val parsedAliasFile = com.stevenfrew.beatprompter.cache.parse.MidiAliasFileParser(
+				com.stevenfrew.beatprompter.cache.CachedFile(
+					aliasFile, "alias_apos", aliasFile.name, java.util.Date(), "h1", emptyList()
+				)
+			).parse()
+			assertTrue(parsedAliasFile.errors.isEmpty())
+
+			com.stevenfrew.beatprompter.cache.Cache.cachedCloudItems =
+				com.stevenfrew.beatprompter.cache.CachedCloudCollection().apply {
+					add(parsedAliasFile)
+				}
+
+			val songFile = java.io.File.createTempFile("test_apostrophe_song", ".txt").apply {
+				deleteOnExit()
+				writeText(
+					"""
+					{title:Is You Is Or Is You Ain't My Baby?}
+					{[[symtitle]]}
+					[Am]Hello
+					""".trimIndent()
+				)
+			}
+
+			val [song, errors] = TestUtils.parseSong(songFile)
+			assertTrue(errors.isEmpty(), "Unexpected errors: $errors")
+			assertTrue(song.initialMidiMessages.isNotEmpty())
+		} finally {
+			com.stevenfrew.beatprompter.cache.Cache.cachedCloudItems = previousCollection
+		}
+	}
 }
