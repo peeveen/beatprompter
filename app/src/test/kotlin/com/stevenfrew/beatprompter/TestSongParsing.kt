@@ -550,4 +550,69 @@ class TestSongParsing {
 		assertEquals(com.stevenfrew.beatprompter.song.ScrollingMode.Manual, firstManualLine.scrollMode)
 		assertEquals(firstManualLine.songPixelPosition, song.scrollEndPixel)
 	}
+
+	@Test
+	fun testUltimateGuitarAlwaysShowsCapoOnTitleScreen() {
+		assertEquals(false, com.stevenfrew.beatprompter.BeatPrompter.preferences.showCapo)
+		val expectedCapoString =
+			com.stevenfrew.beatprompter.BeatPrompter.appResources.getString(R.string.capoPrefix) + " 3"
+
+		// Regular song file respects showCapo == false
+		val regularSongFile = java.io.File.createTempFile("test_regular_capo", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{title: Regular Capo Song}
+				{capo: 3}
+				[G]Hello world
+				""".trimIndent()
+			)
+		}
+		val [regularSong, regularErrors] = TestUtils.parseSong(regularSongFile)
+		assertTrue(regularErrors.isEmpty())
+		assertTrue(regularSong.startScreenStrings.none { it.text == expectedCapoString })
+
+		val displaySettings = com.stevenfrew.beatprompter.graphics.DisplaySettings(
+			1,
+			8.0f,
+			80.0f,
+			com.stevenfrew.beatprompter.graphics.Rect(0, 0, 1000, 1000)
+		)
+
+		fun parseUgSong(songTitle: String, songCapo: Int): com.stevenfrew.beatprompter.song.Song {
+			val tabInfo = io.mockk.mockk<com.github.peeveen.ultimateguitar.TabInfo>(relaxed = true) {
+				io.mockk.every { songName } returns songTitle
+				io.mockk.every { artistName } returns "UG Artist"
+				io.mockk.every { key } returns ""
+			}
+			val ugSongInfo =
+				io.mockk.spyk(com.stevenfrew.beatprompter.song.UltimateGuitarSongInfo(tabInfo))
+			io.mockk.every { ugSongInfo.capo } returns songCapo
+			io.mockk.every { ugSongInfo.songContentProvider } returns object :
+				com.stevenfrew.beatprompter.cache.parse.TextContentProvider {
+				override fun getContent(): String = "{title: $songTitle}\n[G]Hello world"
+			}
+			val loadInfo = com.stevenfrew.beatprompter.song.load.SongLoadInfo(
+				ugSongInfo,
+				"Default",
+				com.stevenfrew.beatprompter.song.ScrollingMode.Manual,
+				displaySettings,
+				displaySettings
+			)
+			return com.stevenfrew.beatprompter.cache.parse.SongParser(
+				loadInfo,
+				com.stevenfrew.beatprompter.mock.MockSupportFileResolver("")
+			).parse()
+		}
+
+		// Ultimate Guitar song ignores showCapo == false when capo != 0
+		val ugSong = parseUgSong("UG Capo Song", 3)
+		assertTrue(ugSong.startScreenStrings.any { it.text == expectedCapoString })
+
+		// Ultimate Guitar song with capo == 0 does not show capo
+		val ugNoCapoSong = parseUgSong("UG No Capo Song", 0)
+		val capoPrefix =
+			com.stevenfrew.beatprompter.BeatPrompter.appResources.getString(R.string.capoPrefix)
+		assertTrue(ugNoCapoSong.startScreenStrings.none { it.text.startsWith(capoPrefix) })
+	}
 }

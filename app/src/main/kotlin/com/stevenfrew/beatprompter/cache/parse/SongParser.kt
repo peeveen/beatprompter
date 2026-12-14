@@ -77,6 +77,7 @@ import com.stevenfrew.beatprompter.midi.TriggerOutputContext
 import com.stevenfrew.beatprompter.midi.alias.AliasSet
 import com.stevenfrew.beatprompter.song.ScrollingMode
 import com.stevenfrew.beatprompter.song.Song
+import com.stevenfrew.beatprompter.song.UltimateGuitarSongInfo
 import com.stevenfrew.beatprompter.song.event.AudioEvent
 import com.stevenfrew.beatprompter.song.event.BaseEvent
 import com.stevenfrew.beatprompter.song.event.BeatEvent
@@ -252,7 +253,7 @@ class SongParser(
 		showKey =
 			BeatPrompter.preferences.showKey && !songLoadInfo.songInfo.keySignature.isNullOrBlank()
 		showCapo =
-			BeatPrompter.preferences.showCapo && songLoadInfo.songInfo.capo != 0
+			(BeatPrompter.preferences.showCapo || songLoadInfo.songInfo is UltimateGuitarSongInfo) && songLoadInfo.songInfo.capo != 0
 		showBpm =
 			if (songLoadInfo.songInfo.bpm > 0.0) BeatPrompter.preferences.showBPMContext else ShowBPMContext.No
 
