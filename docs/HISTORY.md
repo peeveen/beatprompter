@@ -91,6 +91,8 @@ Versions prior to 1.70 are not listed.
 		hardware/system name or its user-defined alias name from Android settings.
 	- Device connection status is checked only when the song is loaded/initialized; connecting or
 		disconnecting a device afterwards does not affect the loaded song.
+- Added a `{deactivate_midi_aliases:...}` tag, as a complement to `{activate_midi_aliases:...}`.
+	These tags can now be used multiple times in the same song.
 
 ## 1.84
 

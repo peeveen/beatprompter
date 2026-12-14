@@ -27,6 +27,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.song.ChordMapTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.ChordTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.CommentTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.CountTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.DeactivateMidiAliasesTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfChorusTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfHighlightTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfTabTag
@@ -146,6 +147,7 @@ import kotlin.math.roundToInt
 	NoChordsTag::class,
 	MuteTag::class,
 	ActivateMidiAliasesTag::class,
+	DeactivateMidiAliasesTag::class,
 	AudioLatencyTag::class,
 	FragmentTag::class
 )
@@ -351,9 +353,6 @@ class SongParser(
 			}
 		}
 
-		activeMidiAliasSets.addAll(
-			tagSequence.filterIsInstance<ActivateMidiAliasesTag>().flatMap { it.midiAliasSets })
-
 		val chordMapTags = tagSequence.filterIsInstance<ChordMapTag>()
 		chordMapTags.forEach {
 			lineChordMap = lineChordMap.addChordMapping(it.from, it.to)
@@ -458,23 +457,24 @@ class SongParser(
 
 		val isPause = pauseTag != null
 
-		tags
-			.filterIsInstance<MidiEventTag>()
-			// Only use MIDI events generated from alias sets that are ALL active.
-			// We could have a recursive chain of aliases between sets, but if even
-			// one set is inactive, the whole thing is invalid.
-			.filter {
-				activeMidiAliasSets.containsAll(it.aliasSetsUsed)
-			}
-			.forEach {
-				if (stopAddingStartupItems || isLineContent || isPause)
-					events.add(it.toMIDIEvent(songTime))
-				else {
-					initialMidiMessages.addAll(it.messages)
-					if (it.offset.amount != 0)
-						addError(ContentParsingError(it, R.string.midi_offset_before_first_line))
+		tags.forEach {
+			when (it) {
+				is ActivateMidiAliasesTag -> activeMidiAliasSets.addAll(it.midiAliasSets)
+				is DeactivateMidiAliasesTag -> activeMidiAliasSets.removeAll(it.midiAliasSets)
+				// Only use MIDI events generated from alias sets that are ALL active.
+				// We could have a recursive chain of aliases between sets, but if even
+				// one set is inactive, the whole thing is invalid.
+				is MidiEventTag -> if (activeMidiAliasSets.containsAll(it.aliasSetsUsed)) {
+					if (stopAddingStartupItems || isLineContent || isPause)
+						events.add(it.toMIDIEvent(songTime))
+					else {
+						initialMidiMessages.addAll(it.messages)
+						if (it.offset.amount != 0)
+							addError(ContentParsingError(it, R.string.midi_offset_before_first_line))
+					}
 				}
 			}
+		}
 
 		// An audio tag is only processed when there is actual line content.
 		// But the audio tag can be defined on a line without content.
