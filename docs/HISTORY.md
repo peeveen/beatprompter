@@ -13,8 +13,7 @@ Versions prior to 1.70 are not listed.
 		- Fix for bug where `{beatstart}` section didn't work unless a `{variation}` or `{audio}` tag
 			was defined beforehand.
 		- Fix for bug where `{beatstart}`/`{beatstop}` did not take effect unless song content was
-			defined
-			on the same line.
+			defined on the same line.
 		- Fix for bug where scrollbeat indicator was temporarily missing when using `{beatstart}`/
 			`{beatstop}`.
 		- Fix for bug where scrolling or tapping in a trailing manual section after `{beatstop}` caused
@@ -35,8 +34,7 @@ Versions prior to 1.70 are not listed.
 - Smooth mode is now _always_ an option in the song play dialog.
 	- You can choose the amount of time, with limits of 1 minute and 30 minutes.
 - **POTENTIAL BREAKING CHANGE**: Song files can now use `[[...]]` as placeholders, which are
-	replaced
-	when the song is loaded.
+	replaced when the song is loaded.
 	- The `title` and `symtitle` placeholders are implicitly available (allowing tags like
 		`{audio:[[symtitle]].wav}`). By default, `symtitle` ("symbolic title") is the song title with
 		all whitespace and invalid filename characters removed, and can be overridden with
