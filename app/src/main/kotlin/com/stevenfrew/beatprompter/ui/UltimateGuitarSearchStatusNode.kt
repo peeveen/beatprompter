@@ -42,12 +42,14 @@ class UltimateGuitarSearchStatusNode(private val searchStatus: UltimateGuitarSea
 	override val capo: Int = 0
 	override val bars: Int = 4
 	override val bpm: Double = 120.0
+	override val variationBpms = mapOf<String, Double>()
 	override val programChangeTrigger: SongTrigger = SongTrigger.DEAD_TRIGGER
 	override val songSelectTrigger: SongTrigger = SongTrigger.DEAD_TRIGGER
 	override val chords = listOf<String>()
 	override val tags = setOf<String>()
 	override val errors = listOf<ContentParsingError>()
 	override val duration: Long = 0L
+	override val variationDurations = mapOf<String, Long>()
 	override val totalPauseDuration: Long = 0L
 	override val songContentProvider: TextContentProvider
 		get() = object : TextContentProvider {

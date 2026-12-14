@@ -41,17 +41,21 @@ class SongFile(
 	override val chords: List<String>,
 	override val firstChord: String?,
 	override val capo: Int,
-	errors: List<ContentParsingError>
+	errors: List<ContentParsingError>,
+	override val variationBpms: Map<String, Double> =
+		if (bpm > 0.0) variations.associateWith { bpm } else emptyMap(),
+	override val variationDurations: Map<String, Long> =
+		if (duration != 0L) variations.associateWith { duration } else emptyMap()
 ) : CachedTextFile(cachedFile, errors), SongInfo {
 	override val normalizedArtist = artist.normalize()
 	override val normalizedTitle = title.normalize()
 	override val sortableArtist = sortableString(artist)
 	override val sortableTitle = sortableString(title)
 	override val isSmoothScrollable
-		get() = duration != 0L
+		get() = variationDurations.keys.any { isSmoothScrollable(it) }
 	override val votes = 0
 	override val isBeatScrollable
-		get() = bpm > 0.0
+		get() = variationBpms.values.any { it > 0.0 }
 
 	override fun matchesTrigger(trigger: SongTrigger): Boolean =
 		songSelectTrigger == trigger || programChangeTrigger == trigger
@@ -87,6 +91,8 @@ class SongFile(
 		writeStringsToElement(doc, element, CHORDS_TAG, chords.toSet())
 
 		writeAudioFilesToElement(doc, element, audioFiles)
+		writeVariationBpmsToElement(doc, element, variationBpms)
+		writeVariationDurationsToElement(doc, element, variationDurations)
 		if (!songSelectTrigger.isDeadTrigger)
 			writeTriggerToElement(doc, element, SONG_SELECT_TRIGGER_TAG, songSelectTrigger)
 		if (!programChangeTrigger.isDeadTrigger)
@@ -122,6 +128,8 @@ class SongFile(
 		private const val AUDIO_FILE_TAG = "audioFile"
 		private const val VARIATION_ATTRIBUTE = "variation"
 		private const val AUDIO_FILES_FOR_VARIATION_TAG = "audioFilesForVariation"
+		private const val BPM_FOR_VARIATION_TAG = "bpmForVariation"
+		private const val DURATION_FOR_VARIATION_TAG = "durationForVariation"
 
 		private const val PROGRAM_CHANGE_TRIGGER_TAG = "programChangeTrigger"
 		private const val SONG_SELECT_TRIGGER_TAG = "songSelectTrigger"
@@ -168,6 +176,23 @@ class SongFile(
 					val mixedModeVariations = getStringsFromElement(element, MIXED_MODE_VARIATIONS_TAG)
 
 					val audioFiles = getAudioFilesFromElement(element)
+					val parsedVariationBpms = getVariationBpmsFromElement(element)
+					if (bpm > 0.0 && variations.size > 1 && parsedVariationBpms.isEmpty())
+						return null
+					val variationBpms =
+						if (parsedVariationBpms.isNotEmpty() || bpm <= 0.0)
+							parsedVariationBpms
+						else
+							variations.associateWith { bpm }
+
+					val parsedVariationDurations = getVariationDurationsFromElement(element)
+					if (duration != 0L && variations.size > 1 && parsedVariationDurations.isEmpty())
+						return null
+					val variationDurations =
+						if (parsedVariationDurations.isNotEmpty() || duration == 0L)
+							parsedVariationDurations
+						else
+							variations.associateWith { duration }
 
 					val programChangeTrigger = getSongTriggerFromElement(
 						element,
@@ -202,7 +227,9 @@ class SongFile(
 						chords,
 						firstChord,
 						capo,
-						listOf()
+						listOf(),
+						variationBpms,
+						variationDurations
 					)
 				} catch (_: NumberFormatException) {
 					// Attribute is garbage, we'll need to actually examine the file.
@@ -218,6 +245,30 @@ class SongFile(
 						val variationName = tagElement.getAttribute(VARIATION_ATTRIBUTE)
 						val audioFiles = getStringsFromElement(tagElement, AUDIO_FILE_TAG)
 						this[variationName] = audioFiles
+					}
+				}
+			}
+
+		private fun getVariationBpmsFromElement(element: Element): Map<String, Double> =
+			mutableMapOf<String, Double>().apply {
+				element.getElementsByTagName(BPM_FOR_VARIATION_TAG).also {
+					repeat(it.length) { index ->
+						val tagElement = it.item(index) as Element
+						val variationName = tagElement.getAttribute(VARIATION_ATTRIBUTE)
+						val variationBpm = tagElement.getAttribute(BPM_ATTRIBUTE).toDouble()
+						this[variationName] = variationBpm
+					}
+				}
+			}
+
+		private fun getVariationDurationsFromElement(element: Element): Map<String, Long> =
+			mutableMapOf<String, Long>().apply {
+				element.getElementsByTagName(DURATION_FOR_VARIATION_TAG).also {
+					repeat(it.length) { index ->
+						val tagElement = it.item(index) as Element
+						val variationName = tagElement.getAttribute(VARIATION_ATTRIBUTE)
+						val variationDuration = tagElement.getAttribute(DURATION_ATTRIBUTE).toLong()
+						this[variationName] = variationDuration
 					}
 				}
 			}
@@ -262,6 +313,30 @@ class SongFile(
 			doc.createElement(AUDIO_FILES_FOR_VARIATION_TAG).apply {
 				setAttribute(VARIATION_ATTRIBUTE, it.key)
 				writeStringsToElement(doc, this, AUDIO_FILE_TAG, it.value)
+				element.appendChild(this)
+			}
+		}
+
+		private fun writeVariationBpmsToElement(
+			doc: Document,
+			element: Element,
+			variationBpms: Map<String, Double>
+		) = variationBpms.forEach {
+			doc.createElement(BPM_FOR_VARIATION_TAG).apply {
+				setAttribute(VARIATION_ATTRIBUTE, it.key)
+				setAttribute(BPM_ATTRIBUTE, "${it.value}")
+				element.appendChild(this)
+			}
+		}
+
+		private fun writeVariationDurationsToElement(
+			doc: Document,
+			element: Element,
+			variationDurations: Map<String, Long>
+		) = variationDurations.forEach {
+			doc.createElement(DURATION_FOR_VARIATION_TAG).apply {
+				setAttribute(VARIATION_ATTRIBUTE, it.key)
+				setAttribute(DURATION_ATTRIBUTE, "${it.value}")
 				element.appendChild(this)
 			}
 		}

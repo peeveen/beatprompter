@@ -192,6 +192,7 @@ class SongParser(
 	private var mutedFromStart = false
 	private val showKey: Boolean
 	private val showCapo: Boolean
+	private val variationBpm: Double = songLoadInfo.songInfo.getBpm(songLoadInfo.variation)
 	private val showBpm: ShowBPMContext
 	private val triggerContext: TriggerOutputContext
 	private val beatCounterTextOverlay: BeatCounterTextOverlay
@@ -255,7 +256,7 @@ class SongParser(
 		showCapo =
 			(BeatPrompter.preferences.showCapo || songLoadInfo.songInfo is UltimateGuitarSongInfo) && songLoadInfo.songInfo.capo != 0
 		showBpm =
-			if (songLoadInfo.songInfo.bpm > 0.0) BeatPrompter.preferences.showBPMContext else ShowBPMContext.No
+			if (variationBpm > 0.0) BeatPrompter.preferences.showBPMContext else ShowBPMContext.No
 
 		// Figure out the screen size
 		nativeDeviceSettings = translateSourceDeviceSettingsToNative(
@@ -277,13 +278,14 @@ class SongParser(
 				supportFileResolver.getMappedAudioFiles(it).firstOrNull()
 			}.filter { it.file.exists() }
 		val lengthOfBackingTrack = flatAudioFiles.firstOrNull()?.duration ?: 0L
+		val variationDuration = songLoadInfo.songInfo.getDuration(selectedVariation)
 		var songTime =
 			if (songLoadInfo.customTime > 0L)
 				songLoadInfo.customTime
-			else if (songLoadInfo.songInfo.duration == Utils.milliToNano(Utils.TRACK_AUDIO_LENGTH_VALUE))
+			else if (variationDuration == Utils.milliToNano(Utils.TRACK_AUDIO_LENGTH_VALUE))
 				lengthOfBackingTrack
 			else
-				songLoadInfo.songInfo.duration
+				variationDuration
 		if (songTime > 0 && songLoadInfo.songInfo.totalPauseDuration > songTime) {
 			addError(ContentParsingError(R.string.pauseLongerThanSong))
 			ongoingBeatInfo = SongBeatInfo(scrollMode = ScrollingMode.Manual)
@@ -891,7 +893,8 @@ class SongParser(
 			songLoadInfo.loadId,
 			audioLatency,
 			activeMidiAliasSets,
-			mutedFromStart
+			mutedFromStart,
+			variationBpm
 		)
 	}
 
@@ -1295,13 +1298,13 @@ class SongParser(
 			}
 			if (showBpm != ShowBPMContext.No) {
 				val rounded =
-					showBpm == ShowBPMContext.Rounded || songLoadInfo.songInfo.bpm == songLoadInfo.songInfo.bpm.toInt()
+					showBpm == ShowBPMContext.Rounded || variationBpm == variationBpm.toInt()
 						.toDouble()
 				var bpmString = BeatPrompter.appResources.getString(R.string.bpmPrefix) + ": "
 				bpmString += if (rounded)
-					songLoadInfo.songInfo.bpm.roundToInt()
+					variationBpm.roundToInt()
 				else
-					songLoadInfo.songInfo.bpm
+					variationBpm
 				startScreenStrings.add(
 					ScreenString.create(
 						bpmString,

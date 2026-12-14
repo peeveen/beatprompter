@@ -16,8 +16,11 @@ internal class Playlist private constructor(
 	fun sortByTitle(): Playlist =
 		Playlist(buildSongList(songs.sortedBy { it.first.sortableTitle }))
 
-	fun sortByMode(): Playlist =
-		Playlist(buildSongList(songs.sortedBy { it.first.bestScrollingMode }))
+	fun sortByMode(resolveVariation: ((SongInfo, String?) -> String)? = null): Playlist =
+		Playlist(buildSongList(songs.sortedBy { [song, variation] ->
+			val effectiveVariation = resolveVariation?.invoke(song, variation) ?: variation
+			effectiveVariation?.let { song.bestScrollingMode(it) } ?: song.bestScrollingMode
+		}))
 
 	fun sortByRating(): Playlist =
 		Playlist(buildSongList(songs.sortedByDescending { it.first.rating }))  // Sort from best to worst

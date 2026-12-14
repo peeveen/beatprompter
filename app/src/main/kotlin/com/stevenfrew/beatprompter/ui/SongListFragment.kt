@@ -356,6 +356,21 @@ class SongListFragment
 		playSong(selectedSong, node, startedByMidiTrigger)
 	}
 
+	private fun resolveVariation(songInfo: SongInfo, variation: String?): String {
+		if (!variation.isNullOrBlank())
+			return variation
+		// If a variation filter is selected, the default variation should change to match one of the selected
+		// filters.
+		return if (!selectedVariationFilters.any() || selectedVariationFilters.any { f -> f.name == songInfo.defaultVariation })
+			songInfo.defaultVariation
+		else
+			songInfo.variations.firstOrNull { v -> selectedVariationFilters.any { f -> f.name == v } }
+				?: songInfo.defaultVariation
+	}
+
+	private fun resolveVariation(node: PlaylistNode): String =
+		resolveVariation(node.songInfo, node.variation)
+
 	private fun playSong(
 		selectedSong: SongInfo,
 		node: PlaylistNode,
@@ -363,11 +378,12 @@ class SongListFragment
 	) {
 		val mute = BeatPrompter.preferences.mute
 		val manualMode = BeatPrompter.preferences.manualMode
+		val variation = resolveVariation(node)
 		val mode =
 			if (manualMode)
 				ScrollingMode.Manual
 			else
-				selectedSong.bestScrollingMode
+				selectedSong.bestScrollingMode(variation)
 		val sds = getSongDisplaySettings(mode)
 		val noAudioWhatsoever = manualMode || mute
 		playSong(
@@ -448,17 +464,9 @@ class SongListFragment
 
 		val nextSongName =
 			if (selectedNode.nextSong != null && shouldPlayNextSong()) selectedNode.nextSong.songInfo.title else ""
-		// If a variation filter is selected, the default variation should change to match one of the selected
-		// filters.
-		val defaultVariation =
-			if (!selectedVariationFilters.any() || selectedVariationFilters.any { f -> f.name == selectedNode.songInfo.defaultVariation })
-				selectedNode.songInfo.defaultVariation
-			else
-				selectedNode.songInfo.variations.firstOrNull { v -> selectedVariationFilters.any { f -> f.name == v } }
-					?: selectedNode.songInfo.defaultVariation
 		val songLoadInfo = SongLoadInfo(
 			selectedNode.songInfo,
-			if (selectedNode.variation.isNullOrBlank()) defaultVariation else selectedNode.variation,
+			resolveVariation(selectedNode),
 			scrollMode,
 			nativeSettings,
 			sourceSettings,
@@ -594,6 +602,10 @@ class SongListFragment
 		val noAudioCheckbox = view.findViewById<CheckBox>(R.id.noAudioCheckbox)
 		variationSpinnerAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
 		variationSpinner.adapter = variationSpinnerAdapter
+		val initialVariation = resolveVariation(selectedNode)
+		val initialVariationIndex = selectedSong.variations.indexOf(initialVariation)
+		if (initialVariationIndex >= 0)
+			variationSpinner.setSelection(initialVariationIndex)
 
 		val smoothTimeHeaderLabel = view.findViewById<TextView>(R.id.smoothTimeHeaderLabel)
 		val smoothTimeValueLabel = view.findViewById<TextView>(R.id.smoothTimeValueLabel)
@@ -617,13 +629,13 @@ class SongListFragment
 			if (audioTrackDuration > 0L) {
 				return (Utils.nanoToMilli(audioTrackDuration) / 1000)
 			}
-			if (song.duration > 0L && song.duration != Utils.milliToNano(Utils.TRACK_AUDIO_LENGTH_VALUE)) {
-				return (Utils.nanoToMilli(song.duration) / 1000)
+			val variationDuration = song.getDuration(variation)
+			if (variationDuration > 0L && variationDuration != Utils.milliToNano(Utils.TRACK_AUDIO_LENGTH_VALUE)) {
+				return (Utils.nanoToMilli(variationDuration) / 1000)
 			}
 			return 240
 		}
 
-		val initialVariation = variationSpinner.selectedItem as? String ?: selectedSong.defaultVariation
 		var currentValSec = calculateDefaultTimeInSeconds(selectedSong, initialVariation)
 		var isUpdatingSeekBarProgrammatically = false
 
@@ -635,14 +647,31 @@ class SongListFragment
 			smoothTimeMaxPlus.isEnabled = enabled && (currentMaxSec < 1800)
 		}
 
-		val beatScrollable = selectedSong.isBeatScrollable
-		val smoothScrollable = selectedSong.isSmoothScrollable
 		val beatButton = view
 			.findViewById<ToggleButton>(R.id.toggleButton_beat)
 		val smoothButton = view
 			.findViewById<ToggleButton>(R.id.toggleButton_smooth)
 		val manualButton = view
 			.findViewById<ToggleButton>(R.id.toggleButton_manual)
+
+		var isUpdatingModeProgrammatically = false
+		fun selectScrollMode(mode: ScrollingMode) {
+			isUpdatingModeProgrammatically = true
+			beatButton.isChecked = mode == ScrollingMode.Beat
+			smoothButton.isChecked = mode == ScrollingMode.Smooth
+			manualButton.isChecked = mode == ScrollingMode.Manual
+			beatButton.isEnabled = mode != ScrollingMode.Beat
+			smoothButton.isEnabled = mode != ScrollingMode.Smooth
+			manualButton.isEnabled = mode != ScrollingMode.Manual
+			updateSmoothControlsEnabledState(mode == ScrollingMode.Smooth)
+			isUpdatingModeProgrammatically = false
+		}
+
+		fun updateScrollModeForVariation(variation: String) {
+			val beatScrollable = selectedSong.isBeatScrollable(variation)
+			beatButton.visibility = if (beatScrollable) View.VISIBLE else View.GONE
+			selectScrollMode(selectedSong.bestScrollingMode(variation))
+		}
 
 		fun updateTimeSliderState(targetValSec: Int? = null) {
 			if (targetValSec != null) {
@@ -668,6 +697,7 @@ class SongListFragment
 			updateSmoothControlsEnabledState(smoothButton.isChecked)
 		}
 
+		updateScrollModeForVariation(initialVariation)
 		updateTimeSliderState()
 
 		smoothTimeMinMinus.setOnClickListener {
@@ -703,6 +733,7 @@ class SongListFragment
 		variationSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
 			override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
 				val selectedVar = variationSpinner.selectedItem as String
+				updateScrollModeForVariation(selectedVar)
 				val newTime = calculateDefaultTimeInSeconds(selectedSong, selectedVar)
 				updateTimeSliderState(newTime)
 			}
@@ -710,61 +741,19 @@ class SongListFragment
 			override fun onNothingSelected(parent: AdapterView<*>?) {}
 		}
 
-		if (!beatScrollable) {
-			val layout = beatButton.parent as ViewGroup
-			layout.removeView(beatButton)
-		}
-		when {
-			beatScrollable -> {
-				beatButton.isChecked = true
-				beatButton.isEnabled = false
-				updateSmoothControlsEnabledState(false)
-			}
-
-			smoothScrollable -> {
-				smoothButton.isChecked = true
-				smoothButton.isEnabled = false
-				updateSmoothControlsEnabledState(true)
-			}
-
-			else -> {
-				manualButton.isChecked = true
-				manualButton.isEnabled = false
-				updateSmoothControlsEnabledState(false)
-			}
-		}
-
 		beatButton.setOnCheckedChangeListener { _, isChecked ->
-			if (isChecked) {
-				smoothButton.isChecked = false
-				manualButton.isChecked = false
-				smoothButton.isEnabled = true
-				manualButton.isEnabled = true
-				beatButton.isEnabled = false
-				updateSmoothControlsEnabledState(false)
-			}
+			if (isChecked && !isUpdatingModeProgrammatically)
+				selectScrollMode(ScrollingMode.Beat)
 		}
 
 		smoothButton.setOnCheckedChangeListener { _, isChecked ->
-			if (isChecked) {
-				beatButton.isChecked = false
-				manualButton.isChecked = false
-				beatButton.isEnabled = true
-				manualButton.isEnabled = true
-				smoothButton.isEnabled = false
-				updateSmoothControlsEnabledState(true)
-			}
+			if (isChecked && !isUpdatingModeProgrammatically)
+				selectScrollMode(ScrollingMode.Smooth)
 		}
 
 		manualButton.setOnCheckedChangeListener { _, isChecked ->
-			if (isChecked) {
-				beatButton.isChecked = false
-				smoothButton.isChecked = false
-				smoothButton.isEnabled = true
-				beatButton.isEnabled = true
-				manualButton.isEnabled = false
-				updateSmoothControlsEnabledState(false)
-			}
+			if (isChecked && !isUpdatingModeProgrammatically)
+				selectScrollMode(ScrollingMode.Manual)
 		}
 
 		// Inflate and set the layout for the dialog
@@ -1000,7 +989,7 @@ class SongListFragment
 					SortingPreference.Date -> playlist.sortByDateModified()
 					SortingPreference.Artist -> playlist.sortByArtist()
 					SortingPreference.Title -> playlist.sortByTitle()
-					SortingPreference.Mode -> playlist.sortByMode()
+					SortingPreference.Mode -> playlist.sortByMode(::resolveVariation)
 					SortingPreference.Rating -> playlist.sortByRating()
 					SortingPreference.Key -> playlist.sortByKey()
 					SortingPreference.Year -> playlist.sortByYear()
@@ -1062,7 +1051,8 @@ class SongListFragment
 						},
 						imageDictionary,
 						missingIconBitmap!!,
-						context
+						context,
+						::resolveVariation
 					)
 			}
 		}

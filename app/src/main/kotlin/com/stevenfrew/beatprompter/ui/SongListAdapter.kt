@@ -10,7 +10,8 @@ class SongListAdapter(
 	values: List<PlaylistNode>,
 	private val imageDictionary: Map<String, Bitmap>,
 	private val missingIconBitmap: android.graphics.Bitmap,
-	context: Context
+	context: Context,
+	private val resolveVariation: ((PlaylistNode) -> String)? = null
 ) : AbstractSongListAdapter<PlaylistNode>(values, context) {
 	override val showBeatIcons = BeatPrompter.preferences.showBeatStyleIcons
 	override val showRating = BeatPrompter.preferences.showRatingInSongList
@@ -23,4 +24,16 @@ class SongListAdapter(
 		icon: String?,
 		tags: Set<String>,
 	) = Utils.getIconBitmap(icon, tags, imageDictionary, missingIconBitmap)
+
+	override fun isBeatScrollable(item: PlaylistNode): Boolean =
+		resolveVariation?.let { item.songInfo.isBeatScrollable(it(item)) }
+			?: item.songInfo.isBeatScrollable
+
+	override fun isSmoothScrollable(item: PlaylistNode): Boolean =
+		resolveVariation?.let { item.songInfo.isSmoothScrollable(it(item)) }
+			?: item.songInfo.isSmoothScrollable
+
+	override fun hasAudio(item: PlaylistNode): Boolean =
+		resolveVariation?.let { item.songInfo.hasAudio(it(item)) }
+			?: super.hasAudio(item)
 }

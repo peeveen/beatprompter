@@ -118,6 +118,13 @@ val SongInfo.bestScrollingMode: ScrollingMode
 			else -> ScrollingMode.Manual
 		}
 
+fun SongInfo.bestScrollingMode(variation: String): ScrollingMode =
+	when {
+		isBeatScrollable(variation) -> ScrollingMode.Beat
+		isSmoothScrollable(variation) -> ScrollingMode.Smooth
+		else -> ScrollingMode.Manual
+	}
+
 fun UsbDevice.getUsbDeviceMidiInterface(): UsbInterface? {
 	val interfaceCount = interfaceCount
 	var fallbackInterface: UsbInterface? = null

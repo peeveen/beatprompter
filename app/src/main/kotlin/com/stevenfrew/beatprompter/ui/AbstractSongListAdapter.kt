@@ -30,12 +30,16 @@ abstract class AbstractSongListAdapter<T : SongInfoProvider>(
 	abstract val songIconDisplayPosition: SongIconDisplayPosition
 	abstract val showMusicIcon: Boolean
 	abstract fun getIconBitmap(icon: String?, tags: Set<String>): Bitmap?
+	open fun isBeatScrollable(item: T): Boolean = item.songInfo.isBeatScrollable
+	open fun isSmoothScrollable(item: T): Boolean = item.songInfo.isSmoothScrollable
+	open fun hasAudio(item: T): Boolean =
+		item.songInfo.audioFiles.values.flatten().any { !AudioTag.isNoneFilename(it) }
 
 	private val inflater = context
 		.getSystemService(Context.LAYOUT_INFLATER_SERVICE) as LayoutInflater
 
 	override fun getView(position: Int, convertView: View?, parent: ViewGroup): View =
-		(convertView ?: inflater.inflate(layoutId, parent, false)).also {
+		(convertView ?: inflater.inflate(layoutId, parent, false)).also { it ->
 			val artistView = it.findViewById<TextView>(R.id.songartist)
 			val titleView = it.findViewById<TextView>(R.id.songtitle)
 			val beatIcon = it.findViewById<ImageView>(R.id.beaticon)
@@ -56,14 +60,11 @@ abstract class AbstractSongListAdapter<T : SongInfoProvider>(
 				songIconView != null
 			} == true
 			notesIcon.visibility =
-				if (song.audioFiles.values.flatten()
-						.filter { !AudioTag.isNoneFilename(it) }
-						.isEmpty() || !showMusicIcon
-				) View.GONE else View.VISIBLE
+				if (!hasAudio(values[position]) || !showMusicIcon) View.GONE else View.VISIBLE
 			docIcon.visibility =
-				if (!song.isSmoothScrollable || !showBeatIcons) View.GONE else View.VISIBLE
+				if (!isSmoothScrollable(values[position]) || !showBeatIcons) View.GONE else View.VISIBLE
 			beatIcon.visibility =
-				if (!song.isBeatScrollable || !showBeatIcons) View.GONE else View.VISIBLE
+				if (!isBeatScrollable(values[position]) || !showBeatIcons) View.GONE else View.VISIBLE
 			songIconLeft.visibility =
 				if (songIconDisplayPosition == SongIconDisplayPosition.Left && iconShown) View.VISIBLE else View.GONE
 			songIconSectionLeft.visibility =

@@ -43,7 +43,8 @@ class Song(
 	val loadId: UUID,
 	internal val audioLatency: Int,
 	val activeMidiAliasSets: Set<AliasSet>,
-	val mutedFromStart: Boolean = false
+	val mutedFromStart: Boolean = false,
+	val bpm: Double = songInfo.bpm
 ) {
 	internal var currentLine: Line = lines.first()
 	internal var currentEvent = firstEvent // Last event that executed.
