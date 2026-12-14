@@ -27,6 +27,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.song.ChordMapTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.ChordTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.CommentTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.CountTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.DeactivateMidiAliasesTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfChorusTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfHighlightTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfTabTag
@@ -146,6 +147,7 @@ import kotlin.math.roundToInt
 	NoChordsTag::class,
 	MuteTag::class,
 	ActivateMidiAliasesTag::class,
+	DeactivateMidiAliasesTag::class,
 	AudioLatencyTag::class,
 	FragmentTag::class
 )
@@ -192,6 +194,7 @@ class SongParser(
 	private var mutedFromStart = false
 	private val showKey: Boolean
 	private val showCapo: Boolean
+	private val variationBpm: Double = songLoadInfo.songInfo.getBpm(songLoadInfo.variation)
 	private val showBpm: ShowBPMContext
 	private val triggerContext: TriggerOutputContext
 	private val beatCounterTextOverlay: BeatCounterTextOverlay
@@ -255,7 +258,7 @@ class SongParser(
 		showCapo =
 			(BeatPrompter.preferences.showCapo || songLoadInfo.songInfo is UltimateGuitarSongInfo) && songLoadInfo.songInfo.capo != 0
 		showBpm =
-			if (songLoadInfo.songInfo.bpm > 0.0) BeatPrompter.preferences.showBPMContext else ShowBPMContext.No
+			if (variationBpm > 0.0) BeatPrompter.preferences.showBPMContext else ShowBPMContext.No
 
 		// Figure out the screen size
 		nativeDeviceSettings = translateSourceDeviceSettingsToNative(
@@ -277,13 +280,14 @@ class SongParser(
 				supportFileResolver.getMappedAudioFiles(it).firstOrNull()
 			}.filter { it.file.exists() }
 		val lengthOfBackingTrack = flatAudioFiles.firstOrNull()?.duration ?: 0L
+		val variationDuration = songLoadInfo.songInfo.getDuration(selectedVariation)
 		var songTime =
 			if (songLoadInfo.customTime > 0L)
 				songLoadInfo.customTime
-			else if (songLoadInfo.songInfo.duration == Utils.milliToNano(Utils.TRACK_AUDIO_LENGTH_VALUE))
+			else if (variationDuration == Utils.milliToNano(Utils.TRACK_AUDIO_LENGTH_VALUE))
 				lengthOfBackingTrack
 			else
-				songLoadInfo.songInfo.duration
+				variationDuration
 		if (songTime > 0 && songLoadInfo.songInfo.totalPauseDuration > songTime) {
 			addError(ContentParsingError(R.string.pauseLongerThanSong))
 			ongoingBeatInfo = SongBeatInfo(scrollMode = ScrollingMode.Manual)
@@ -349,9 +353,6 @@ class SongParser(
 			}
 		}
 
-		activeMidiAliasSets.addAll(
-			tagSequence.filterIsInstance<ActivateMidiAliasesTag>().flatMap { it.midiAliasSets })
-
 		val chordMapTags = tagSequence.filterIsInstance<ChordMapTag>()
 		chordMapTags.forEach {
 			lineChordMap = lineChordMap.addChordMapping(it.from, it.to)
@@ -369,9 +370,8 @@ class SongParser(
 					it is BeatsPerBarTag || it is BarsPerLineTag || it is ScrollBeatModifierTag ||
 					it is ScrollBeatTag || it is BeatStartTag || it is BeatStopTag || it is PauseTag
 			}
-			if (commaBars > 0 || hasTimingTags) {
+			if (commaBars > 0 || hasTimingTags)
 				addError(ContentParsingError(endOfTabTag, R.string.timing_not_allowed_on_end_of_tab))
-			}
 		}
 
 		if (startOfTabTag != null) {
@@ -380,9 +380,8 @@ class SongParser(
 		}
 
 		if (activeTabTag != null && startOfTabTag == null && endOfTabTag == null) {
-			if (line.lineWithNoTags.isNotBlank()) {
+			if (line.lineWithNoTags.isNotBlank())
 				activeTabLines.add(line.lineWithNoTags)
-			}
 			return true
 		}
 
@@ -458,23 +457,24 @@ class SongParser(
 
 		val isPause = pauseTag != null
 
-		tags
-			.filterIsInstance<MidiEventTag>()
-			// Only use MIDI events generated from alias sets that are ALL active.
-			// We could have a recursive chain of aliases between sets, but if even
-			// one set is inactive, the whole thing is invalid.
-			.filter {
-				activeMidiAliasSets.containsAll(it.aliasSetsUsed)
-			}
-			.forEach {
-				if (stopAddingStartupItems || isLineContent || isPause)
-					events.add(it.toMIDIEvent(songTime))
-				else {
-					initialMidiMessages.addAll(it.messages)
-					if (it.offset.amount != 0)
-						addError(ContentParsingError(it, R.string.midi_offset_before_first_line))
+		tags.forEach {
+			when (it) {
+				is ActivateMidiAliasesTag -> activeMidiAliasSets.addAll(it.midiAliasSets)
+				is DeactivateMidiAliasesTag -> activeMidiAliasSets.removeAll(it.midiAliasSets)
+				// Only use MIDI events generated from alias sets that are ALL active.
+				// We could have a recursive chain of aliases between sets, but if even
+				// one set is inactive, the whole thing is invalid.
+				is MidiEventTag -> if (activeMidiAliasSets.containsAll(it.aliasSetsUsed)) {
+					if (stopAddingStartupItems || isLineContent || isPause)
+						events.add(it.toMIDIEvent(songTime))
+					else {
+						initialMidiMessages.addAll(it.messages)
+						if (it.offset.amount != 0)
+							addError(ContentParsingError(it, R.string.midi_offset_before_first_line))
+					}
 				}
 			}
+		}
 
 		// An audio tag is only processed when there is actual line content.
 		// But the audio tag can be defined on a line without content.
@@ -576,7 +576,6 @@ class SongParser(
 				val addToPause = if (lines.isEmpty()) songTime else 0L
 
 				// Generate beat events (may return null in smooth mode)
-				pauseEvents?.maxOf { it.eventTime }
 				val beatEvents = if (paused || currentLineBeatInfo.scrollMode === ScrollingMode.Smooth)
 					EventBlock(listOf(), pauseEvents?.maxOf { it.eventTime } ?: 0)
 				else
@@ -891,7 +890,8 @@ class SongParser(
 			songLoadInfo.loadId,
 			audioLatency,
 			activeMidiAliasSets,
-			mutedFromStart
+			mutedFromStart,
+			variationBpm
 		)
 	}
 
@@ -984,13 +984,12 @@ class SongParser(
 			// If we have a non-negative value for this beatThatWeWillScrollOn, we can retroactively
 			// set beat events with this to improve visibility.
 
-			if (beatThatWeWillScrollOn >= 0) {
+			if (beatThatWeWillScrollOn >= 0)
 				// Find the previous beat event, with a beat counter at least equal to the scrollbeat,
 				// with a -2 value for willScrollOnBeat
 				(if (beatEvents.isEmpty()) events.filterIsInstance<BeatEvent>() else beatEvents)
 					.takeLastWhile { it.willScrollOnBeat == -2 }
 					.forEach { it.willScrollOnBeat = beatThatWeWillScrollOn }
-			}
 			var rolloverBPB = 0
 			var rolloverBeatLength = 0L
 			// Create the next beat event. If there are rollover beats (caused by the
@@ -1295,13 +1294,13 @@ class SongParser(
 			}
 			if (showBpm != ShowBPMContext.No) {
 				val rounded =
-					showBpm == ShowBPMContext.Rounded || songLoadInfo.songInfo.bpm == songLoadInfo.songInfo.bpm.toInt()
+					showBpm == ShowBPMContext.Rounded || variationBpm == variationBpm.toInt()
 						.toDouble()
 				var bpmString = BeatPrompter.appResources.getString(R.string.bpmPrefix) + ": "
 				bpmString += if (rounded)
-					songLoadInfo.songInfo.bpm.roundToInt()
+					variationBpm.roundToInt()
 				else
-					songLoadInfo.songInfo.bpm
+					variationBpm
 				startScreenStrings.add(
 					ScreenString.create(
 						bpmString,

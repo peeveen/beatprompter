@@ -23,11 +23,10 @@ object TabRenderer {
 		val finalHeight = if (rawHeight > maxAllowedHeight) maxAllowedHeight else rawHeight
 
 		val isFullWidth = BeatPrompter.preferences.fullWidthTabs
-		val finalWidth = if (isFullWidth) {
+		val finalWidth = if (isFullWidth)
 			screenSize.width
-		} else {
+		else
 			calculateCompactWidth(tab, screenSize.width, rawTextSize)
-		}
 		return Rect(0, 0, finalWidth, finalHeight)
 	}
 
@@ -69,11 +68,10 @@ object TabRenderer {
 		val scale = if (rawHeight > height && rawHeight > 0f) (height.toFloat() / rawHeight) else 1.0f
 		val tabTextSize = (rawTextSize * scale).coerceAtLeast(14f)
 
-		if (tab.mode == TabMode.Static) {
+		if (tab.mode == TabMode.Static)
 			renderStaticTab(tab, canvas, paint, width, height, textColor, tabTextSize)
-		} else {
+		else
 			renderAnimatedTab(tab, canvas, paint, width, height, textColor, time, tabTextSize)
-		}
 	}
 
 	private fun renderStaticTab(
@@ -99,11 +97,10 @@ object TabRenderer {
 		val maxCol = tab.notes.maxOfOrNull { it.columnIndex } ?: 1
 		val colSpan = max(1, maxCol - minCol)
 
-		val usableWidth = if (isFullWidth) {
+		val usableWidth = if (isFullWidth)
 			width - marginX - 30f
-		} else {
+		else
 			((colSpan + 1) * (tabTextSize * 0.65f)).coerceAtMost(width - marginX - 20f)
-		}
 
 		val topPadding = tabTextSize * 1.2f
 		val stringSpacing = if (numStrings > 1) (height - topPadding - tabTextSize * 1.0f) / (numStrings - 1) else height / 2f
@@ -127,11 +124,10 @@ object TabRenderer {
 		// Draw notes per string
 		paint.style = Paint.Style.FILL
 		paint.textSize = tabTextSize * 0.85f
-		val dashWidth = if (isFullWidth) {
+		val dashWidth = if (isFullWidth)
 			usableWidth / max(1, maxCol - minCol + 1).toFloat()
-		} else {
+		else
 			tabTextSize * 0.65f
-		}
 
 		for (s in 0 until numStrings) {
 			val stringIdx = tab.minStringIndex + s
@@ -165,11 +161,10 @@ object TabRenderer {
 				}
 
 				val gapDashes = (note.columnIndex - prevEndCol).coerceAtLeast(0)
-				val x = if (k == 0) {
+				val x = if (k == 0)
 					marginX + (gapDashes * dashWidth)
-				} else {
+				else
 					currentX + (gapDashes * dashWidth)
-				}
 
 				// Clear string line behind full text
 				paint.color = Color.BLACK
@@ -206,11 +201,10 @@ object TabRenderer {
 		val openNoteOffset = if (hasOpenNotes) tabTextSize * 0.75f else 0f
 		val marginX = maxLabelWidth + openNoteOffset + 15f
 		val isFullWidth = BeatPrompter.preferences.fullWidthTabs
-		val usableWidth = if (isFullWidth) {
+		val usableWidth = if (isFullWidth)
 			width - marginX - 30f
-		} else {
+		else
 			(numFrets * (tabTextSize * 2.2f)).coerceAtMost(width - marginX - 20f)
-		}
 
 		val topPadding = tabTextSize * 1.2f
 		val stringSpacing = if (numStrings > 1) (height - topPadding - tabTextSize * 1.4f) / (numStrings - 1) else height / 2f
@@ -226,11 +220,10 @@ object TabRenderer {
 		val totalCycleTime = (totalSteps * millisPerStep) + pauseAtEnd
 		val cycleTime = time % totalCycleTime
 
-		val activeStep = if (cycleTime >= totalSteps * millisPerStep) {
+		val activeStep = if (cycleTime >= totalSteps * millisPerStep)
 			totalSteps - 1
-		} else {
+		else
 			(cycleTime / millisPerStep).toInt().coerceIn(0, totalSteps - 1)
-		}
 
 		val noteProgress = ((cycleTime % millisPerStep).toFloat() / millisPerStep.toFloat()).coerceIn(0f, 1f)
 		val activeNotes = noteColumns.getOrNull(activeStep) ?: emptyList()
@@ -255,20 +248,16 @@ object TabRenderer {
 			if (activeBend != null) {
 				val bend = activeBend.technique as TabTechnique.Bend
 				val hasRelease = bend.releaseFret != null
-				val bendOffsetY = if (hasRelease) {
-					if (noteProgress < 0.5f) {
-						15f * (noteProgress * 2.0f)
-					} else {
-						15f * (1.0f - (noteProgress - 0.5f) * 2.0f)
-					}
-				} else {
-					15f * noteProgress
+				val bendOffsetY = when {
+					!hasRelease -> 15f * noteProgress
+					noteProgress < 0.5f -> 15f * (noteProgress * 2.0f)
+					else -> 15f * (1.0f - (noteProgress - 0.5f) * 2.0f)
 				}
 
 				if (bendOffsetY > 0f) {
-					val bendFretX = if (activeBend.fret == 0) {
+					val bendFretX = if (activeBend.fret == 0)
 						marginX
-					} else {
+					else {
 						val relFret = (activeBend.fret - tab.minFret).coerceAtLeast(0)
 						marginX + (relFret * fretSpacing) + (fretSpacing / 2f)
 					}
@@ -282,12 +271,10 @@ object TabRenderer {
 					path.quadTo(bendFretX, y - bendOffsetY, endX, y)
 					path.lineTo(marginX + usableWidth, y)
 					canvas.drawPath(path, paint)
-				} else {
+				} else
 					canvas.drawLine(marginX, y, marginX + usableWidth, y, paint)
-				}
-			} else {
+			} else
 				canvas.drawLine(marginX, y, marginX + usableWidth, y, paint)
-			}
 		}
 
 		// Vertical frets
@@ -318,11 +305,10 @@ object TabRenderer {
 				is TabTechnique.Bend -> t.targetFret
 				else -> null
 			}
-			if (targetF != null) {
+			if (targetF != null)
 				listOf(note, TabNote(note.stringIndex, targetF, "$targetF", note.columnIndex, TabTechnique.None))
-			} else {
+			else
 				listOf(note)
-			}
 		}.distinctBy { it.stringIndex to it.fret }
 		val firstNotes = noteColumns.firstOrNull() ?: emptyList()
 		val prevStepIndex = activeStep - 1
@@ -340,9 +326,9 @@ object TabRenderer {
 		for (posNote in uniquePositions) {
 			val relString = posNote.stringIndex - tab.minStringIndex
 			val baseStringY = topPadding + (relString * stringSpacing)
-			val baseNoteX = if (posNote.fret == 0) {
+			val baseNoteX = if (posNote.fret == 0)
 				marginX
-			} else {
+			else {
 				val relFret = (posNote.fret - tab.minFret).coerceAtLeast(0)
 				marginX + (relFret * fretSpacing) + (fretSpacing / 2f)
 			}
@@ -375,15 +361,14 @@ object TabRenderer {
 			val wasActiveInPrevStep = prevActiveNotePositions.contains(activeNote.stringIndex to activeNote.fret)
 
 			// If this note is played in consecutive steps (repeated note), briefly flicker to unplayed for the first 15% of the step duration
-			if (wasActiveInPrevStep && noteProgress < 0.15f) {
+			if (wasActiveInPrevStep && noteProgress < 0.15f)
 				continue
-			}
 
 			val relString = activeNote.stringIndex - tab.minStringIndex
 			val baseStringY = topPadding + (relString * stringSpacing)
-			val baseNoteX = if (activeNote.fret == 0) {
+			val baseNoteX = if (activeNote.fret == 0)
 				marginX
-			} else {
+			else {
 				val relFret = (activeNote.fret - tab.minFret).coerceAtLeast(0)
 				marginX + (relFret * fretSpacing) + (fretSpacing / 2f)
 			}
@@ -395,9 +380,9 @@ object TabRenderer {
 			if (activeNote.technique is TabTechnique.Slide) {
 				val slide = activeNote.technique
 				val targetF = slide.targetFret ?: (activeNote.fret + if (slide.isUp) 3 else -3)
-				val targetX = if (targetF == 0) {
+				val targetX = if (targetF == 0)
 					marginX
-				} else {
+				else {
 					val targetRelFret = (targetF - tab.minFret).coerceIn(0, numFrets - 1)
 					marginX + (targetRelFret * fretSpacing) + (fretSpacing / 2f)
 				}
@@ -408,14 +393,10 @@ object TabRenderer {
 			if (activeNote.technique is TabTechnique.Bend) {
 				val bend = activeNote.technique
 				val hasRelease = bend.releaseFret != null
-				val offsetY = if (hasRelease) {
-					if (noteProgress < 0.5f) {
-						15f * (noteProgress * 2.0f)
-					} else {
-						15f * (1.0f - (noteProgress - 0.5f) * 2.0f)
-					}
-				} else {
-					15f * noteProgress
+				val offsetY = when {
+					!hasRelease -> 15f * noteProgress
+					noteProgress < 0.5f -> 15f * (noteProgress * 2.0f)
+					else -> 15f * (1.0f - (noteProgress - 0.5f) * 2.0f)
 				}
 				noteY = baseStringY - offsetY
 			}

@@ -30,15 +30,14 @@ abstract class Task(private var running: Boolean, private val runOnce: Boolean =
 		while (!shouldStop) {
 			if (runOnce)
 				setShouldStop()
-			if (isRunning) {
+			if (isRunning)
 				doWork()
-			} else {
+			else
 				try {
 					Thread.sleep(500)
 				} catch (ie: InterruptedException) {
 					Log.d(TASK_TAG, "Thread sleep (while paused) was interrupted.", ie)
 				}
-			}
 		}
 		Log.d(TASK_TAG, "Task ended.")
 	}

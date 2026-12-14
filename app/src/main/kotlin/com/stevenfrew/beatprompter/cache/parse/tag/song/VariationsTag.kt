@@ -22,8 +22,7 @@ class VariationsTag internal constructor(
 	value: String
 ) : Tag(name, lineNumber, position) {
 	val variations: List<String> = value.splitAndTrim(",").filter { it.isNotBlank() }.onEach {
-		if (it.endsWith("?")) {
+		if (it.endsWith("?"))
 			throw MalformedTagException(R.string.variation_name_cannot_end_with_question_mark)
-		}
 	}
 }

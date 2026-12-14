@@ -2,6 +2,7 @@ package com.stevenfrew.beatprompter
 
 import com.stevenfrew.beatprompter.cache.parse.InvalidBeatPrompterFileException
 import com.stevenfrew.beatprompter.song.ScrollingMode
+import com.stevenfrew.beatprompter.util.bestScrollingMode
 import org.junit.jupiter.api.assertThrows
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -9,7 +10,7 @@ import kotlin.test.assertTrue
 
 class TestSongParsing {
 	init {
-		TestUtils
+		TestUtils.init()
 	}
 
 	@Test
@@ -20,39 +21,32 @@ class TestSongParsing {
 	}
 
 	@Test
-	fun testBarsAndCommasOnSameLine() {
+	fun testBarsAndCommasOnSameLine() =
 		TestUtils.testSongFileEvents("002-BarsAndCommasSameLine.txt")
-	}
 
 	@Test
-	fun testTimingTrickery() {
+	fun testTimingTrickery() =
 		TestUtils.testSongFileEvents("003-TimingTrickery.txt")
-	}
 
 	@Test
-	fun testScrollbeatWithBPBChange() {
+	fun testScrollbeatWithBPBChange() =
 		TestUtils.testSongFileEvents("004-Scrollbeat&BPBChange.txt")
-	}
 
 	@Test
-	fun testBPBChange1() {
+	fun testBPBChange1() =
 		TestUtils.testSongFileEvents("005-BPBChange1.txt")
-	}
 
 	@Test
-	fun testBPBChange2() {
+	fun testBPBChange2() =
 		TestUtils.testSongFileEvents("006-BPBChange2.txt")
-	}
 
 	@Test
-	fun testScrollbeat() {
+	fun testScrollbeat() =
 		TestUtils.testSongFileEvents("007-Scrollbeat.txt")
-	}
 
 	@Test
-	fun testBPBReductionWithScrollbeatAdjustments() {
+	fun testBPBReductionWithScrollbeatAdjustments() =
 		TestUtils.testSongFileEvents("008-BPBReductionWithScrollbeatAdjustments.txt")
-	}
 
 	@Test
 	fun testNoTitle() {
@@ -192,14 +186,14 @@ class TestSongParsing {
 	@Test
 	fun testCrlfErrorLineNumbers() {
 		val crlfSongText = "{t:Error Line Number Bug}\r\n" +
-				"{st:Google Drive}\r\n" +
-				"{variation:Unaccompanied}\r\n" +
-				"{bpm:120}\r\n" +
-				"\r\n" +
-				"{bpl:2}\r\n" +
-				",[COUNT-IN]\r\n" +
-				"{audio:DoesNotExist.mp3}\r\n" +
-				"Oh something something something"
+			"{st:Google Drive}\r\n" +
+			"{variation:Unaccompanied}\r\n" +
+			"{bpm:120}\r\n" +
+			"\r\n" +
+			"{bpl:2}\r\n" +
+			",[COUNT-IN]\r\n" +
+			"{audio:DoesNotExist.mp3}\r\n" +
+			"Oh something something something"
 
 		val crlfFile = java.io.File.createTempFile("test_crlf_err", ".txt").apply {
 			deleteOnExit()
@@ -207,8 +201,11 @@ class TestSongParsing {
 		}
 
 		val emptyResolver = object : com.stevenfrew.beatprompter.cache.parse.SupportFileResolver {
-			override fun getMappedAudioFiles(filename: String) = emptyList<com.stevenfrew.beatprompter.cache.AudioFile>()
-			override fun getMappedImageFiles(filename: String) = emptyList<com.stevenfrew.beatprompter.cache.ImageFile>()
+			override fun getMappedAudioFiles(filename: String) =
+				emptyList<com.stevenfrew.beatprompter.cache.AudioFile>()
+
+			override fun getMappedImageFiles(filename: String) =
+				emptyList<com.stevenfrew.beatprompter.cache.ImageFile>()
 		}
 
 		val cachedFile = com.stevenfrew.beatprompter.cache.CachedFile(
@@ -217,8 +214,18 @@ class TestSongParsing {
 		val songInfo = com.stevenfrew.beatprompter.cache.parse.SongInfoParser(cachedFile).parse()
 		val loadInfo = com.stevenfrew.beatprompter.song.load.SongLoadInfo(
 			songInfo, "Default", com.stevenfrew.beatprompter.song.ScrollingMode.Beat,
-			com.stevenfrew.beatprompter.graphics.DisplaySettings(1, 8.0f, 80.0f, com.stevenfrew.beatprompter.graphics.Rect(0, 0, 1000, 1000)),
-			com.stevenfrew.beatprompter.graphics.DisplaySettings(1, 8.0f, 80.0f, com.stevenfrew.beatprompter.graphics.Rect(0, 0, 1000, 1000))
+			com.stevenfrew.beatprompter.graphics.DisplaySettings(
+				1,
+				8.0f,
+				80.0f,
+				com.stevenfrew.beatprompter.graphics.Rect(0, 0, 1000, 1000)
+			),
+			com.stevenfrew.beatprompter.graphics.DisplaySettings(
+				1,
+				8.0f,
+				80.0f,
+				com.stevenfrew.beatprompter.graphics.Rect(0, 0, 1000, 1000)
+			)
 		)
 		val parser = com.stevenfrew.beatprompter.cache.parse.SongParser(loadInfo, emptyResolver)
 		parser.parse()
@@ -246,8 +253,11 @@ class TestSongParsing {
 		}
 
 		val emptyResolver = object : com.stevenfrew.beatprompter.cache.parse.SupportFileResolver {
-			override fun getMappedAudioFiles(filename: String) = emptyList<com.stevenfrew.beatprompter.cache.AudioFile>()
-			override fun getMappedImageFiles(filename: String) = emptyList<com.stevenfrew.beatprompter.cache.ImageFile>()
+			override fun getMappedAudioFiles(filename: String) =
+				emptyList<com.stevenfrew.beatprompter.cache.AudioFile>()
+
+			override fun getMappedImageFiles(filename: String) =
+				emptyList<com.stevenfrew.beatprompter.cache.ImageFile>()
 		}
 
 		val cachedFile = com.stevenfrew.beatprompter.cache.CachedFile(
@@ -256,8 +266,18 @@ class TestSongParsing {
 		val songInfo = com.stevenfrew.beatprompter.cache.parse.SongInfoParser(cachedFile).parse()
 		val loadInfo = com.stevenfrew.beatprompter.song.load.SongLoadInfo(
 			songInfo, "Default", com.stevenfrew.beatprompter.song.ScrollingMode.Beat,
-			com.stevenfrew.beatprompter.graphics.DisplaySettings(1, 8.0f, 80.0f, com.stevenfrew.beatprompter.graphics.Rect(0, 0, 1000, 1000)),
-			com.stevenfrew.beatprompter.graphics.DisplaySettings(1, 8.0f, 80.0f, com.stevenfrew.beatprompter.graphics.Rect(0, 0, 1000, 1000))
+			com.stevenfrew.beatprompter.graphics.DisplaySettings(
+				1,
+				8.0f,
+				80.0f,
+				com.stevenfrew.beatprompter.graphics.Rect(0, 0, 1000, 1000)
+			),
+			com.stevenfrew.beatprompter.graphics.DisplaySettings(
+				1,
+				8.0f,
+				80.0f,
+				com.stevenfrew.beatprompter.graphics.Rect(0, 0, 1000, 1000)
+			)
 		)
 		val parser = com.stevenfrew.beatprompter.cache.parse.SongParser(loadInfo, emptyResolver)
 		parser.parse()
@@ -271,8 +291,11 @@ class TestSongParsing {
 		assertEquals("chart.png", tag.filename)
 
 		val emptyResolver = object : com.stevenfrew.beatprompter.cache.parse.SupportFileResolver {
-			override fun getMappedAudioFiles(filename: String) = emptyList<com.stevenfrew.beatprompter.cache.AudioFile>()
-			override fun getMappedImageFiles(filename: String) = emptyList<com.stevenfrew.beatprompter.cache.ImageFile>()
+			override fun getMappedAudioFiles(filename: String) =
+				emptyList<com.stevenfrew.beatprompter.cache.AudioFile>()
+
+			override fun getMappedImageFiles(filename: String) =
+				emptyList<com.stevenfrew.beatprompter.cache.ImageFile>()
 		}
 
 		val optImageFile = java.io.File.createTempFile("test_opt_image", ".txt").apply {
@@ -285,8 +308,18 @@ class TestSongParsing {
 		val songInfo = com.stevenfrew.beatprompter.cache.parse.SongInfoParser(cachedFile).parse()
 		val loadInfo = com.stevenfrew.beatprompter.song.load.SongLoadInfo(
 			songInfo, "Default", com.stevenfrew.beatprompter.song.ScrollingMode.Beat,
-			com.stevenfrew.beatprompter.graphics.DisplaySettings(1, 8.0f, 80.0f, com.stevenfrew.beatprompter.graphics.Rect(0, 0, 1000, 1000)),
-			com.stevenfrew.beatprompter.graphics.DisplaySettings(1, 8.0f, 80.0f, com.stevenfrew.beatprompter.graphics.Rect(0, 0, 1000, 1000))
+			com.stevenfrew.beatprompter.graphics.DisplaySettings(
+				1,
+				8.0f,
+				80.0f,
+				com.stevenfrew.beatprompter.graphics.Rect(0, 0, 1000, 1000)
+			),
+			com.stevenfrew.beatprompter.graphics.DisplaySettings(
+				1,
+				8.0f,
+				80.0f,
+				com.stevenfrew.beatprompter.graphics.Rect(0, 0, 1000, 1000)
+			)
 		)
 		val parserOpt = com.stevenfrew.beatprompter.cache.parse.SongParser(loadInfo, emptyResolver)
 		parserOpt.parse()
@@ -302,8 +335,18 @@ class TestSongParsing {
 		val reqSongInfo = com.stevenfrew.beatprompter.cache.parse.SongInfoParser(reqCachedFile).parse()
 		val reqLoadInfo = com.stevenfrew.beatprompter.song.load.SongLoadInfo(
 			reqSongInfo, "Default", com.stevenfrew.beatprompter.song.ScrollingMode.Beat,
-			com.stevenfrew.beatprompter.graphics.DisplaySettings(1, 8.0f, 80.0f, com.stevenfrew.beatprompter.graphics.Rect(0, 0, 1000, 1000)),
-			com.stevenfrew.beatprompter.graphics.DisplaySettings(1, 8.0f, 80.0f, com.stevenfrew.beatprompter.graphics.Rect(0, 0, 1000, 1000))
+			com.stevenfrew.beatprompter.graphics.DisplaySettings(
+				1,
+				8.0f,
+				80.0f,
+				com.stevenfrew.beatprompter.graphics.Rect(0, 0, 1000, 1000)
+			),
+			com.stevenfrew.beatprompter.graphics.DisplaySettings(
+				1,
+				8.0f,
+				80.0f,
+				com.stevenfrew.beatprompter.graphics.Rect(0, 0, 1000, 1000)
+			)
 		)
 		val parserReq = com.stevenfrew.beatprompter.cache.parse.SongParser(reqLoadInfo, emptyResolver)
 		parserReq.parse()
@@ -366,17 +409,22 @@ class TestSongParsing {
 
 	@Test
 	fun testOptionalAudioTagParsing() {
-		val tag = com.stevenfrew.beatprompter.cache.parse.tag.song.AudioTag("audio", 1, 0, "my_track.mp3?")
+		val tag =
+			com.stevenfrew.beatprompter.cache.parse.tag.song.AudioTag("audio", 1, 0, "my_track.mp3?")
 		assertTrue(tag.isOptional)
 		assertEquals("my_track.mp3", tag.filename)
 
-		val reqTag = com.stevenfrew.beatprompter.cache.parse.tag.song.AudioTag("audio", 1, 0, "my_track.mp3")
+		val reqTag =
+			com.stevenfrew.beatprompter.cache.parse.tag.song.AudioTag("audio", 1, 0, "my_track.mp3")
 		kotlin.test.assertFalse(reqTag.isOptional)
 		assertEquals("my_track.mp3", reqTag.filename)
 
 		val emptyResolver = object : com.stevenfrew.beatprompter.cache.parse.SupportFileResolver {
-			override fun getMappedAudioFiles(filename: String) = emptyList<com.stevenfrew.beatprompter.cache.AudioFile>()
-			override fun getMappedImageFiles(filename: String) = emptyList<com.stevenfrew.beatprompter.cache.ImageFile>()
+			override fun getMappedAudioFiles(filename: String) =
+				emptyList<com.stevenfrew.beatprompter.cache.AudioFile>()
+
+			override fun getMappedImageFiles(filename: String) =
+				emptyList<com.stevenfrew.beatprompter.cache.ImageFile>()
 		}
 
 		val songFile = java.io.File.createTempFile("test_opt_audio", ".txt").apply {
@@ -397,8 +445,18 @@ class TestSongParsing {
 		val songInfo = com.stevenfrew.beatprompter.cache.parse.SongInfoParser(cachedFile).parse()
 		val loadInfo = com.stevenfrew.beatprompter.song.load.SongLoadInfo(
 			songInfo, "Default", com.stevenfrew.beatprompter.song.ScrollingMode.Beat,
-			com.stevenfrew.beatprompter.graphics.DisplaySettings(1, 8.0f, 80.0f, com.stevenfrew.beatprompter.graphics.Rect(0, 0, 1000, 1000)),
-			com.stevenfrew.beatprompter.graphics.DisplaySettings(1, 8.0f, 80.0f, com.stevenfrew.beatprompter.graphics.Rect(0, 0, 1000, 1000))
+			com.stevenfrew.beatprompter.graphics.DisplaySettings(
+				1,
+				8.0f,
+				80.0f,
+				com.stevenfrew.beatprompter.graphics.Rect(0, 0, 1000, 1000)
+			),
+			com.stevenfrew.beatprompter.graphics.DisplaySettings(
+				1,
+				8.0f,
+				80.0f,
+				com.stevenfrew.beatprompter.graphics.Rect(0, 0, 1000, 1000)
+			)
 		)
 		val parserOpt = com.stevenfrew.beatprompter.cache.parse.SongParser(loadInfo, emptyResolver)
 		parserOpt.parse()
@@ -421,8 +479,18 @@ class TestSongParsing {
 		val reqSongInfo = com.stevenfrew.beatprompter.cache.parse.SongInfoParser(reqCachedFile).parse()
 		val reqLoadInfo = com.stevenfrew.beatprompter.song.load.SongLoadInfo(
 			reqSongInfo, "Default", com.stevenfrew.beatprompter.song.ScrollingMode.Beat,
-			com.stevenfrew.beatprompter.graphics.DisplaySettings(1, 8.0f, 80.0f, com.stevenfrew.beatprompter.graphics.Rect(0, 0, 1000, 1000)),
-			com.stevenfrew.beatprompter.graphics.DisplaySettings(1, 8.0f, 80.0f, com.stevenfrew.beatprompter.graphics.Rect(0, 0, 1000, 1000))
+			com.stevenfrew.beatprompter.graphics.DisplaySettings(
+				1,
+				8.0f,
+				80.0f,
+				com.stevenfrew.beatprompter.graphics.Rect(0, 0, 1000, 1000)
+			),
+			com.stevenfrew.beatprompter.graphics.DisplaySettings(
+				1,
+				8.0f,
+				80.0f,
+				com.stevenfrew.beatprompter.graphics.Rect(0, 0, 1000, 1000)
+			)
 		)
 		val parserReq = com.stevenfrew.beatprompter.cache.parse.SongParser(reqLoadInfo, emptyResolver)
 		parserReq.parse()
@@ -545,7 +613,8 @@ class TestSongParsing {
 		val errors = parseResult.second
 		assertTrue(errors.isEmpty())
 
-		val lastBeatLine = song.lines.last { it.scrollMode === com.stevenfrew.beatprompter.song.ScrollingMode.Beat }
+		val lastBeatLine =
+			song.lines.last { it.scrollMode === com.stevenfrew.beatprompter.song.ScrollingMode.Beat }
 		val firstManualLine = lastBeatLine.nextLine!!
 		assertEquals(com.stevenfrew.beatprompter.song.ScrollingMode.Manual, firstManualLine.scrollMode)
 		assertEquals(firstManualLine.songPixelPosition, song.scrollEndPixel)
@@ -614,5 +683,385 @@ class TestSongParsing {
 		val capoPrefix =
 			com.stevenfrew.beatprompter.BeatPrompter.appResources.getString(R.string.capoPrefix)
 		assertTrue(ugNoCapoSong.startScreenStrings.none { it.text.startsWith(capoPrefix) })
+	}
+
+	@Test
+	fun testPerVariationBpmWithVarxstartAndFragments() {
+		val previousCollection = com.stevenfrew.beatprompter.cache.Cache.cachedCloudItems
+		try {
+			val globalFragFile = java.io.File.createTempFile("test_global_var_bpm", ".txt").apply {
+				deleteOnExit()
+				writeText(
+					"""
+					{fragment:Global}
+					{var:Guitaraoke,Guitaraoke}
+					{var:Minimal,Minimal}
+					{var:Drums,Drums}
+					{var:Unaccompanied,Unaccompanied}
+					{var:AudioFragment,RepertoireAudio}
+					{var:DrumMachine,BOSS BOSS_RC-10R}
+					{with_midi_device:[[DrumMachine]]}
+					{mute}
+					{end_with_midi_device}
+					""".trimIndent()
+				)
+			}
+			val audioFragFile = java.io.File.createTempFile("test_audio_var_bpm", ".txt").apply {
+				deleteOnExit()
+				writeText(
+					"""
+					{fragment:RepertoireAudio}
+					{varstart:[[Guitaraoke]]?}
+					{audio:[[symtitle]]_[[Guitaraoke]][[%1?]].wav}
+					{varend}
+					{varstart:[[Drums]]?}
+					{audio:[[symtitle]]_[[Drums]][[%1?]].wav}
+					{varend}
+					{varstart:[[Unaccompanied]]?}
+					{audio:none}
+					{varend}
+					""".trimIndent()
+				)
+			}
+			val globalFragment = com.stevenfrew.beatprompter.cache.parse.FragmentFileParser(
+				com.stevenfrew.beatprompter.cache.CachedFile(
+					globalFragFile,
+					"global_var_bpm",
+					globalFragFile.name,
+					java.util.Date(),
+					"hash1",
+					emptyList()
+				)
+			).parse()
+			val audioFragment = com.stevenfrew.beatprompter.cache.parse.FragmentFileParser(
+				com.stevenfrew.beatprompter.cache.CachedFile(
+					audioFragFile, "audio_var_bpm", audioFragFile.name, java.util.Date(), "hash2", emptyList()
+				)
+			).parse()
+
+			com.stevenfrew.beatprompter.cache.Cache.cachedCloudItems =
+				com.stevenfrew.beatprompter.cache.CachedCloudCollection().apply {
+					add(globalFragment)
+					add(audioFragment)
+				}
+
+			val songFile = java.io.File.createTempFile("test_varxstart_bpm", ".txt").apply {
+				deleteOnExit()
+				writeText(
+					"""
+					{t:Is You Is Or Is You Ain't My Baby?}
+					{st:Louis Jordan}
+					{variations:[[Drums]],[[Unaccompanied]]}
+					{include:[[AudioFragment]]}
+					{capo:3}{year:1944}
+					#RC-10R = Jazz, BrushSwg, 120bpm
+					{varxstart:[[Unaccompanied]]}
+					{bpm:120}{bpl:2}
+					{varxend}
+
+					,[COUNT-IN]
+					[Am] [G] [F] [E7]
+					[Am] [G] [F] [E7]
+					""".trimIndent()
+				)
+			}
+
+			val cachedFile = com.stevenfrew.beatprompter.cache.CachedFile(
+				songFile, "song_varxstart_bpm", songFile.name, java.util.Date(), "hash3", emptyList()
+			)
+			val songInfo = com.stevenfrew.beatprompter.cache.parse.SongInfoParser(cachedFile).parse()
+
+			assertEquals(listOf("Drums", "Unaccompanied"), songInfo.variations)
+			assertTrue(songInfo.isBeatScrollable)
+			assertTrue(songInfo.isBeatScrollable("Drums"))
+			assertEquals(120.0, songInfo.getBpm("Drums"))
+			assertEquals(ScrollingMode.Beat, songInfo.bestScrollingMode("Drums"))
+
+			kotlin.test.assertFalse(songInfo.isBeatScrollable("Unaccompanied"))
+			assertEquals(0.0, songInfo.getBpm("Unaccompanied"))
+			assertEquals(ScrollingMode.Manual, songInfo.bestScrollingMode("Unaccompanied"))
+
+			// Also verify variation-scoped audio files didn't leak across variations
+			assertEquals(listOf("isyouisorisyouain'tmybaby_drums.wav"), songInfo.audioFiles["Drums"])
+			assertEquals(listOf("none"), songInfo.audioFiles["Unaccompanied"])
+			assertTrue(songInfo.hasAudio("Drums"))
+			kotlin.test.assertFalse(songInfo.hasAudio("Unaccompanied"))
+
+			// Parsing Unaccompanied using its bestScrollingMode produces Manual mode with bpm 0.0 and no BPM on title screen
+			val [unaccompaniedSong, unaccompaniedErrors] = TestUtils.parseSong(
+				songFile,
+				songInfo.bestScrollingMode("Unaccompanied"),
+				variation = "Unaccompanied"
+			)
+			assertTrue(unaccompaniedErrors.isEmpty())
+			assertTrue(unaccompaniedSong.manualMode)
+			assertEquals(0.0, unaccompaniedSong.bpm)
+			val bpmPrefix =
+				com.stevenfrew.beatprompter.BeatPrompter.appResources.getString(R.string.bpmPrefix)
+			assertTrue(unaccompaniedSong.startScreenStrings.none { it.text.startsWith(bpmPrefix) })
+
+			// Parsing Drums using its bestScrollingMode produces Beat mode with bpm 120.0
+			val [drumsSong, _] = TestUtils.parseSong(
+				songFile,
+				songInfo.bestScrollingMode("Drums"),
+				variation = "Drums"
+			)
+			kotlin.test.assertFalse(drumsSong.manualMode)
+			assertEquals(120.0, drumsSong.bpm)
+
+			// Verify XML persistence round-trip preserves variationBpms
+			val docBuilder = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder()
+			val doc = docBuilder.newDocument()
+			val elem = doc.createElement("song")
+			songInfo.writeToXML(doc, elem)
+			val loadedFromXml =
+				com.stevenfrew.beatprompter.cache.SongFile.readSongInfoFromAttributes(elem, cachedFile)
+			kotlin.test.assertNotNull(loadedFromXml)
+			assertEquals(120.0, loadedFromXml.getBpm("Drums"))
+			assertTrue(loadedFromXml.isBeatScrollable("Drums"))
+			assertEquals(0.0, loadedFromXml.getBpm("Unaccompanied"))
+			kotlin.test.assertFalse(loadedFromXml.isBeatScrollable("Unaccompanied"))
+
+			// Verify legacy multi-variation XML without bpmForVariation returns null to trigger re-parse
+			val bpmElements = elem.getElementsByTagName("bpmForVariation")
+			while (bpmElements.length > 0)
+				elem.removeChild(bpmElements.item(0))
+			kotlin.test.assertNull(
+				com.stevenfrew.beatprompter.cache.SongFile.readSongInfoFromAttributes(elem, cachedFile)
+			)
+		} finally {
+			com.stevenfrew.beatprompter.cache.Cache.cachedCloudItems = previousCollection
+		}
+	}
+
+	@Test
+	fun testPerVariationBpmEdgeCases() {
+		// 1. Single-line varxstart / varstart with BPM
+		val singleLineFile = java.io.File.createTempFile("test_single_line_var_bpm", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{t:Single Line Var BPM}
+				{variations:Drums,Unaccompanied,Fast}
+				{varxstart:Unaccompanied}{bpm:120}{varxend}
+				{varstart:Fast}{bpm:145}{varend}
+				{varstart:Drums}{beatstop}{varend}
+				[C]Hello
+				""".trimIndent()
+			)
+		}
+		val singleLineInfo = com.stevenfrew.beatprompter.cache.parse.SongInfoParser(
+			com.stevenfrew.beatprompter.cache.CachedFile(
+				singleLineFile, "sl1", singleLineFile.name, java.util.Date(), "h1", emptyList()
+			)
+		).parse()
+		assertEquals(120.0, singleLineInfo.getBpm("Drums"))
+		assertEquals(0.0, singleLineInfo.getBpm("Unaccompanied"))
+		assertEquals(145.0, singleLineInfo.getBpm("Fast"))
+		assertEquals(listOf("Drums"), singleLineInfo.mixedModeVariations)
+
+		// 2. BPM defined before {variations:...}, with one variation overriding it
+		val beforeVariationsFile = java.io.File.createTempFile("test_bpm_before_vars", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{t:BPM Before Variations}
+				{bpm:110}
+				{variations:Normal,Fast}
+				{varstart:Fast}
+				{bpm:130}
+				{varend}
+				[C]Hello
+				""".trimIndent()
+			)
+		}
+		val beforeVarsInfo = com.stevenfrew.beatprompter.cache.parse.SongInfoParser(
+			com.stevenfrew.beatprompter.cache.CachedFile(
+				beforeVariationsFile, "bv1", beforeVariationsFile.name, java.util.Date(), "h2", emptyList()
+			)
+		).parse()
+		assertEquals(110.0, beforeVarsInfo.getBpm("Normal"))
+		assertEquals(130.0, beforeVarsInfo.getBpm("Fast"))
+
+		// 3. BPM inside optional {varstart:NonExistent?} with no {variations} tag
+		val noVarsOptionalFile = java.io.File.createTempFile("test_novars_opt_bpm", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{t:No Vars Optional BPM}
+				{varstart:NonExistent?}
+				{bpm:120}
+				{varend}
+				[C]Hello
+				""".trimIndent()
+			)
+		}
+		val noVarsInfo = com.stevenfrew.beatprompter.cache.parse.SongInfoParser(
+			com.stevenfrew.beatprompter.cache.CachedFile(
+				noVarsOptionalFile, "nv1", noVarsOptionalFile.name, java.util.Date(), "h3", emptyList()
+			)
+		).parse()
+		kotlin.test.assertFalse(noVarsInfo.isBeatScrollable)
+		kotlin.test.assertFalse(noVarsInfo.isBeatScrollable(noVarsInfo.defaultVariation))
+	}
+
+	@Test
+	fun testPerVariationDurationAndSmoothScrollability() {
+		// 1. {time:...} excluded for Unaccompanied
+		val songFile = java.io.File.createTempFile("test_var_time", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{t:Per Variation Smooth}
+				{variations:Drums,Unaccompanied}
+				{varxstart:Unaccompanied}
+				{time:3:00}
+				{varxend}
+				[C]Hello
+				""".trimIndent()
+			)
+		}
+		val cachedFile = com.stevenfrew.beatprompter.cache.CachedFile(
+			songFile, "vt1", songFile.name, java.util.Date(), "h1", emptyList()
+		)
+		val songInfo = com.stevenfrew.beatprompter.cache.parse.SongInfoParser(cachedFile).parse()
+
+		assertTrue(songInfo.isSmoothScrollable)
+		assertTrue(songInfo.isSmoothScrollable("Drums"))
+		assertEquals(
+			com.stevenfrew.beatprompter.util.Utils.milliToNano(180_000L),
+			songInfo.getDuration("Drums")
+		)
+		assertEquals(ScrollingMode.Smooth, songInfo.bestScrollingMode("Drums"))
+
+		kotlin.test.assertFalse(songInfo.isSmoothScrollable("Unaccompanied"))
+		assertEquals(0L, songInfo.getDuration("Unaccompanied"))
+		assertEquals(ScrollingMode.Manual, songInfo.bestScrollingMode("Unaccompanied"))
+
+		// XML round-trip preserves variationDurations
+		val docBuilder = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder()
+		val doc = docBuilder.newDocument()
+		val elem = doc.createElement("song")
+		songInfo.writeToXML(doc, elem)
+		val loadedFromXml =
+			com.stevenfrew.beatprompter.cache.SongFile.readSongInfoFromAttributes(elem, cachedFile)
+		kotlin.test.assertNotNull(loadedFromXml)
+		assertTrue(loadedFromXml.isSmoothScrollable("Drums"))
+		assertEquals(
+			com.stevenfrew.beatprompter.util.Utils.milliToNano(180_000L),
+			loadedFromXml.getDuration("Drums")
+		)
+		kotlin.test.assertFalse(loadedFromXml.isSmoothScrollable("Unaccompanied"))
+		assertEquals(0L, loadedFromXml.getDuration("Unaccompanied"))
+
+		// Legacy multi-variation XML without durationForVariation returns null to trigger re-parse
+		val durationElements = elem.getElementsByTagName("durationForVariation")
+		while (durationElements.length > 0)
+			elem.removeChild(durationElements.item(0))
+		kotlin.test.assertNull(
+			com.stevenfrew.beatprompter.cache.SongFile.readSongInfoFromAttributes(elem, cachedFile)
+		)
+
+		// 2. {time:track} is only smooth-scrollable on variations that actually have audio
+		val timeTrackFile = java.io.File.createTempFile("test_var_time_track", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{t:Per Variation Time Track}
+				{variations:Drums,Unaccompanied}
+				{time:track}
+				{varstart:Drums}
+				{audio:drums.wav}
+				{varend}
+				{varstart:Unaccompanied}
+				{audio:none}
+				{varend}
+				[C]Hello
+				""".trimIndent()
+			)
+		}
+		val timeTrackInfo = com.stevenfrew.beatprompter.cache.parse.SongInfoParser(
+			com.stevenfrew.beatprompter.cache.CachedFile(
+				timeTrackFile, "vt2", timeTrackFile.name, java.util.Date(), "h2", emptyList()
+			)
+		).parse()
+		assertTrue(timeTrackInfo.isSmoothScrollable("Drums"))
+		assertEquals(ScrollingMode.Smooth, timeTrackInfo.bestScrollingMode("Drums"))
+		kotlin.test.assertFalse(timeTrackInfo.isSmoothScrollable("Unaccompanied"))
+		assertEquals(ScrollingMode.Manual, timeTrackInfo.bestScrollingMode("Unaccompanied"))
+
+		// 3. {time:...} before {variations:...} overridden by single-line {varstart}
+		val beforeVarsFile = java.io.File.createTempFile("test_time_before_vars", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{t:Time Before Variations}
+				{time:3:00}
+				{variations:Normal,Extended}
+				{varstart:Extended}{time:4:30}{varend}
+				[C]Hello
+				""".trimIndent()
+			)
+		}
+		val beforeVarsInfo = com.stevenfrew.beatprompter.cache.parse.SongInfoParser(
+			com.stevenfrew.beatprompter.cache.CachedFile(
+				beforeVarsFile, "vt3", beforeVarsFile.name, java.util.Date(), "h3", emptyList()
+			)
+		).parse()
+		assertEquals(
+			com.stevenfrew.beatprompter.util.Utils.milliToNano(180_000L),
+			beforeVarsInfo.getDuration("Normal")
+		)
+		assertEquals(
+			com.stevenfrew.beatprompter.util.Utils.milliToNano(270_000L),
+			beforeVarsInfo.getDuration("Extended")
+		)
+	}
+
+	@Test
+	fun testMidiAliasApostropheNormalization() {
+		val previousCollection = com.stevenfrew.beatprompter.cache.Cache.cachedCloudItems
+		try {
+			val aliasFile = java.io.File.createTempFile("test_apostrophe_aliases", ".txt").apply {
+				deleteOnExit()
+				writeText(
+					"""
+					{midi_aliases:SongPresets}
+					{midi_alias:Base’Preset}
+					{midi_send:0xC_, ?1}
+					{midi_alias:IsYouIsOrIsYouAin’tMyBaby}
+					{Base'Preset:5}
+					""".trimIndent()
+				)
+			}
+			val parsedAliasFile = com.stevenfrew.beatprompter.cache.parse.MidiAliasFileParser(
+				com.stevenfrew.beatprompter.cache.CachedFile(
+					aliasFile, "alias_apos", aliasFile.name, java.util.Date(), "h1", emptyList()
+				)
+			).parse()
+			assertTrue(parsedAliasFile.errors.isEmpty())
+
+			com.stevenfrew.beatprompter.cache.Cache.cachedCloudItems =
+				com.stevenfrew.beatprompter.cache.CachedCloudCollection().apply {
+					add(parsedAliasFile)
+				}
+
+			val songFile = java.io.File.createTempFile("test_apostrophe_song", ".txt").apply {
+				deleteOnExit()
+				writeText(
+					"""
+					{title:Is You Is Or Is You Ain't My Baby?}
+					{[[symtitle]]}
+					[Am]Hello
+					""".trimIndent()
+				)
+			}
+
+			val [song, errors] = TestUtils.parseSong(songFile)
+			assertTrue(errors.isEmpty(), "Unexpected errors: $errors")
+			assertTrue(song.initialMidiMessages.isNotEmpty())
+		} finally {
+			com.stevenfrew.beatprompter.cache.Cache.cachedCloudItems = previousCollection
+		}
 	}
 }

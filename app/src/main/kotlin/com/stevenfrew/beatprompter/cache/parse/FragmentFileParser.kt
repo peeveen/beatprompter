@@ -24,9 +24,8 @@ class FragmentFileParser(private val cachedCloudFile: CachedFile) :
 			?: throw InvalidBeatPrompterFileException(R.string.noTitleFound, cachedCloudFile.name)
 
 		val fragmentName = match.groupValues[1].trim()
-		if (fragmentName.isBlank()) {
+		if (fragmentName.isBlank())
 			throw InvalidBeatPrompterFileException(R.string.noTitleFound, cachedCloudFile.name)
-		}
 
 		return FragmentFile(cachedCloudFile, fragmentName, emptyList())
 	}

@@ -37,12 +37,14 @@ class UltimateGuitarSongInfo(private val tabInfo: TabInfo) : SongInfoProvider, S
 	override val bars = 4
 	override val capo get() = getSong()?.tabView?.meta?.capo ?: 0
 	override val bpm: Double = 120.0
+	override val variationBpms = mapOf<String, Double>()
 	override val programChangeTrigger = SongTrigger.DEAD_TRIGGER
 	override val songSelectTrigger = SongTrigger.DEAD_TRIGGER
 	override val chords = listOf<String>()
 	override val tags = setOf<String>()
 	override val errors = listOf<ContentParsingError>()
 	override val duration = 0L
+	override val variationDurations = mapOf<String, Long>()
 	override val totalPauseDuration = 0L
 	override val songContentProvider
 		get() = object : TextContentProvider {

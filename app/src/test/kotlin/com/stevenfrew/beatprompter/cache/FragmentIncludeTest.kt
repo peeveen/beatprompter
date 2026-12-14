@@ -8,7 +8,7 @@ import kotlin.test.assertTrue
 
 class FragmentIncludeTest {
 	init {
-		TestUtils.toString()
+		TestUtils.init()
 	}
 
 	@Test
@@ -502,9 +502,8 @@ class FragmentIncludeTest {
 		val parseResult = TestUtils.parseSong(songFile)
 		val song = parseResult.first
 		val errors = parseResult.second
-		if (errors.isNotEmpty()) {
+		if (errors.isNotEmpty())
 			throw Exception("ERRORS: " + errors.map { "${it.sourceFile} (${it.lineNumber}): ${it.message}" })
-		}
 		val textLines = song.lines.filterIsInstance<com.stevenfrew.beatprompter.song.line.TextLine>()
 		assertEquals("Line 1: GlobalValue", textLines[0].text)
 	}
@@ -878,5 +877,63 @@ class FragmentIncludeTest {
 		assertTrue(refreshList.contains(globalFrag))
 		assertTrue(refreshList.contains(defaultAudio))
 		assertTrue(refreshList.contains(helixAudio))
+	}
+
+	@Test
+	fun testGlobalFragmentNotIncludedInMidiAliasesOrSetLists() {
+		val previousCollection = Cache.cachedCloudItems
+		try {
+			val globalFrag = createFragment(
+				"Global",
+				"""
+				{var:DrumMachine,BOSS BOSS_RC-10R}
+				{with_midi_device:[[DrumMachine]]}
+				{mute}
+				{end_with_midi_device}
+				""".trimIndent()
+			)
+			Cache.cachedCloudItems = CachedCloudCollection().apply {
+				add(globalFrag)
+			}
+
+			val midiAliasFile = java.io.File.createTempFile("test_midi_aliases_no_global", ".txt").apply {
+				deleteOnExit()
+				writeText(
+					"""
+					{midi_aliases: TestDevice}
+					{midi_alias: StartBeat}
+					{midi_send: 0xB_, 1, 127, #1}
+					""".trimIndent()
+				)
+			}
+			val midiAliasCached = CachedFile(
+				midiAliasFile, "midi_no_global", midiAliasFile.name, java.util.Date(), "hash1", emptyList()
+			)
+			val parsedMidiAlias =
+				com.stevenfrew.beatprompter.cache.parse.MidiAliasFileParser(midiAliasCached).parse()
+			assertEquals("TestDevice", parsedMidiAlias.aliasSet.name)
+			assertTrue(parsedMidiAlias.errors.isEmpty(), "Unexpected MIDI alias errors: ${parsedMidiAlias.errors}")
+
+			val setListFile = java.io.File.createTempFile("test_setlist_no_global", ".txt").apply {
+				deleteOnExit()
+				writeText(
+					"""
+					{set: My Gig Set}
+					Song One - Artist One
+					Song Two - Artist Two
+					""".trimIndent()
+				)
+			}
+			val setListCached = CachedFile(
+				setListFile, "set_no_global", setListFile.name, java.util.Date(), "hash2", emptyList()
+			)
+			val parsedSetList =
+				com.stevenfrew.beatprompter.cache.parse.SetListFileParser(setListCached).parse()
+			assertEquals("My Gig Set", parsedSetList.setTitle)
+			assertEquals(2, parsedSetList.setListEntries.size)
+			assertTrue(parsedSetList.errors.isEmpty(), "Unexpected set list errors: ${parsedSetList.errors}")
+		} finally {
+			Cache.cachedCloudItems = previousCollection
+		}
 	}
 }

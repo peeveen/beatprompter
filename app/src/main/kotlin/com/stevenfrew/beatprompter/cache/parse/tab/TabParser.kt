@@ -45,11 +45,10 @@ object TabParser {
 			}
 			val f = numStr.toIntOrNull() ?: return null
 			ParsedFret(f, idx - col)
-		} else if (ch in 'A'..'Z') {
+		} else if (ch in 'A'..'Z')
 			ParsedFret(ch - 'A' + 10, 1)
-		} else {
+		else
 			null
-		}
 	}
 
 	fun parse(rawLines: List<String>, mode: TabMode, stepDelayMillis: Long = 400L): Tab {
@@ -100,12 +99,11 @@ object TabParser {
 					val startCol = col
 					col++
 					Triple(startCol, ch - 'A' + 10, "$ch")
-				} else {
+				} else
 					null
-				}
 
 				if (fretData != null) {
-					val (startCol, fret, fretText) = fretData
+					val [startCol, fret, fretText] = fretData
 					var technique: TabTechnique = TabTechnique.None
 
 					if (col < lineStr.length) {
@@ -123,24 +121,21 @@ object TabParser {
 								val isUp = techChar == '/'
 								col++
 								val target = parseFretFromColumn(lineStr, col)
-								if (target != null) {
+								if (target != null)
 									col += target.consumedChars
-								}
 								technique = TabTechnique.Slide(target?.fret, isUp)
 							}
 							'b' -> {
 								col++
 								val target = parseFretFromColumn(lineStr, col)
-								if (target != null) {
+								if (target != null)
 									col += target.consumedChars
-								}
 								var releaseFret: Int? = null
 								if (col < lineStr.length && lineStr[col] == 'r') {
 									col++
 									val rTarget = parseFretFromColumn(lineStr, col)
-									if (rTarget != null) {
+									if (rTarget != null)
 										col += rTarget.consumedChars
-									}
 									releaseFret = rTarget?.fret ?: fret
 								}
 								technique = TabTechnique.Bend(target?.fret, releaseFret)
@@ -148,9 +143,8 @@ object TabParser {
 							'r' -> {
 								col++
 								val rTarget = parseFretFromColumn(lineStr, col)
-								if (rTarget != null) {
+								if (rTarget != null)
 									col += rTarget.consumedChars
-								}
 								val releaseFret = rTarget?.fret ?: fret
 								technique = TabTechnique.Bend(null, releaseFret)
 							}
@@ -158,9 +152,8 @@ object TabParser {
 					}
 					notes.add(TabNote(stringIdx, fret, fretText, startCol, technique))
 					if (startCol > maxCol) maxCol = startCol
-				} else {
+				} else
 					col++
-				}
 			}
 		}
 

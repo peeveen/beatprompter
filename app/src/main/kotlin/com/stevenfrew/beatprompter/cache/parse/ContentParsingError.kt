@@ -46,16 +46,6 @@ class ContentParsingError private constructor(
 	override fun hashCode(): Int = (31 * lineNumber.hashCode() + (sourceFile?.hashCode() ?: 0)) * 31 + message.hashCode()
 
 	override fun equals(other: Any?): Boolean =
-		if (this === other) true
-		else if (javaClass != other?.javaClass) false
-		else (other as ContentParsingError).let {
-			if (message != other.message)
-				false
-			else if (lineNumber != other.lineNumber)
-				false
-			else if (sourceFile != other.sourceFile)
-				false
-			else
-				true
-		}
+		this === other || (other is ContentParsingError && javaClass == other.javaClass &&
+			message == other.message && lineNumber == other.lineNumber && sourceFile == other.sourceFile)
 }

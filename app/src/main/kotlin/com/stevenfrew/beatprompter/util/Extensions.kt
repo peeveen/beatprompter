@@ -38,9 +38,10 @@ fun Rect.inflate(amount: Int): Rect =
 	Rect(this.left - amount, this.top - amount, this.right + amount, this.bottom + amount)
 
 /**
- * Replaces weird apostrophe with usual apostrophe ... prevents failed matches based on apostrophe difference.
+ * Replaces weird apostrophes with usual apostrophe ... prevents failed matches based on apostrophe difference.
  */
-fun String.normalize(): String = replace('’', '\'').removeControlCharacters().lowercase()
+fun String.normalize(): String =
+	replace('’', '\'').replace('‘', '\'').removeControlCharacters().lowercase()
 
 fun String?.looksLikeHex(): Boolean {
 	if (this == null)
@@ -55,17 +56,7 @@ fun String?.looksLikeHex(): Boolean {
 	return strippedString.matches(Regex("[0-9a-f]{1,2}"))
 }
 
-fun String?.looksLikeDecimal(): Boolean {
-	if (this == null)
-		return false
-	return try {
-		toInt()
-		true
-	} catch (_: Exception) {
-		// Wasn't decimal
-		false
-	}
-}
+fun String?.looksLikeDecimal(): Boolean = this?.toIntOrNull() != null
 
 fun String.stripHexSignifiers(): String =
 	lowercase().run {
@@ -117,6 +108,13 @@ val SongInfo.bestScrollingMode: ScrollingMode
 			isSmoothScrollable -> ScrollingMode.Smooth
 			else -> ScrollingMode.Manual
 		}
+
+fun SongInfo.bestScrollingMode(variation: String): ScrollingMode =
+	when {
+		isBeatScrollable(variation) -> ScrollingMode.Beat
+		isSmoothScrollable(variation) -> ScrollingMode.Smooth
+		else -> ScrollingMode.Manual
+	}
 
 fun UsbDevice.getUsbDeviceMidiInterface(): UsbInterface? {
 	val interfaceCount = interfaceCount

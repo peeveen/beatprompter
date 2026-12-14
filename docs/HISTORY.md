@@ -18,8 +18,14 @@ Versions prior to 1.70 are not listed.
 			`{beatstop}`.
 		- Fix for bug where scrolling or tapping in a trailing manual section after `{beatstop}` caused
 			the beat indicator to reappear, the display to jump back, or audio to restart.
+- Some variation modifications:
+	- If a variation filter is selected, the default variation that plays will be the first variation
+		defined in the song file that is currently selected in the filter.
+	- The scrolling mode options in the "Play Song" dialog will now change depending on the selected
+		variation.
+	- Icons in the song list will now vary depending on what variations are selected in the filter.
+	- Improved variation icon.
 - Bluetooth device names that appear in UI will now use the user-defined alias name (if available).
-- Improved variation icon.
 - Added "send initial MIDI messages event" preference.
 	- You can now make the app send any initial MIDI messages *at* the title screen or *after* the
 		title screen.
@@ -27,8 +33,6 @@ Versions prior to 1.70 are not listed.
 	title screen is displayed.
 	- For example, you might want to declare MIDI commands that reset any vocal or instrument effects,
 		so you can talk to your audience in a "normal" voice.
-- If a variation filter is selected, the default variation that plays will be the first variation
-	defined in the song file that is currently selected in the filter.
 - You can now specify `{audio:none}` for variations where there is no audio involved, rather than
 	be forced to use a silent audio file.
 - Smooth mode is now _always_ an option in the song play dialog.
@@ -68,12 +72,12 @@ Versions prior to 1.70 are not listed.
 	mark them as optional (e.g. `{audio:track.mp3?}`, `{image:chart.png?}`).
 	- If an optional file is missing, no error is generated.
 - Variation names in `{varstart}`/`{varxstart}` tags can now end with `?` (e.g.
-	`{varstart:Acoustic?}`).
+	`{varstart:Acoustic?}`) to mark them as optional.
 	- If the named variation does not exist in the song, no error is generated
 		and the section is safely ignored or included. Variation names defined in `{variations}` tags
 		cannot end with `?`.
-	- Any `{audio}` or `{image}` tag within an optional variation section (e.g.
-		`{varstart:Acoustic?}`) is automatically treated as optional.
+	- Any `{audio}` or `{image}` tag within an optional variation section is automatically treated
+		as optional.
 - Sometimes a `{beatstart}` section is only onscreen by a few pixels, making it hard to spot, so the
 	scroll indicator bar now also pulses with the beatstart section highlight color when a
 	beatstart section is visible on screen in Manual mode.
@@ -87,6 +91,9 @@ Versions prior to 1.70 are not listed.
 		hardware/system name or its user-defined alias name from Android settings.
 	- Device connection status is checked only when the song is loaded/initialized; connecting or
 		disconnecting a device afterwards does not affect the loaded song.
+- Added a `{deactivate_midi_aliases:...}` tag, as a complement to `{activate_midi_aliases:...}`.
+	These tags can now be used multiple times in the same song.
+- Now targets Android SDK 37 (hopefully no ill-effects)
 
 ## 1.84
 

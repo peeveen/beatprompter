@@ -302,15 +302,13 @@ class DropboxStorage(parentFragment: Fragment) :
 		})
 	}
 
-	override fun getRootPath(listener: StorageListener, rootPathSource: PublishSubject<FolderInfo>) {
+	override fun getRootPath(listener: StorageListener, rootPathSource: PublishSubject<FolderInfo>) =
 		rootPathSource.onNext(FolderInfo("", DROPBOX_ROOT_PATH, DROPBOX_ROOT_PATH))
-	}
 
 	companion object {
 		const val DROPBOX_CACHE_FOLDER_NAME = "dropbox"
 		private const val HASH_BUFFER_SIZE = 4 * 1024 * 1024
 
-		@Suppress("SpellCheckingInspection")
 		private const val DROPBOX_APP_KEY = "hay1puzmg41f02r"
 		private const val DROPBOX_ROOT_PATH = "/"
 

@@ -16,7 +16,7 @@ import kotlin.test.assertTrue
 
 class TestMuteTag {
 	init {
-		TestUtils
+		TestUtils.init()
 	}
 
 	private fun collectEvents(song: Song): List<BaseEvent> {

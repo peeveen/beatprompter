@@ -53,11 +53,8 @@ class PermissionsSettingsFragment : BaseSettingsFragment(getPermissionPreference
 				if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) R.array.bluetooth_permissions_12 else R.array.bluetooth_permissions
 			)
 
-		fun getStoragePermissions(context: Context): Array<out String> {
-			return context.resources.getStringArray(
-				R.array.storage_permissions
-			)
-		}
+		fun getStoragePermissions(context: Context): Array<out String> =
+			context.resources.getStringArray(R.array.storage_permissions)
 	}
 
 	class PermissionsSettingsEventHandler internal constructor(

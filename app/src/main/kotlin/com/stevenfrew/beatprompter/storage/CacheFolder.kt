@@ -13,13 +13,12 @@ class CacheFolder internal constructor(
 ) : File(parentFolder, name) {
 	fun clear() {
 		try {
-			if (exists()) {
+			if (exists())
 				listFiles()?.filterNot { it.isDirectory }?.forEach {
 					Logger.log({ "Deleting ${it.absolutePath}" })
 					if (!it.delete())
 						Logger.log({ "Failed to delete ${it.absolutePath}" })
 				}
-			}
 		} catch (e: Exception) {
 			Logger.log("Failed to clear cache folder.", e)
 		}

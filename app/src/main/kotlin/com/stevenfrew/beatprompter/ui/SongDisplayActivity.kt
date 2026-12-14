@@ -152,9 +152,8 @@ class SongDisplayActivity
 
 		try {
 			sensorManager = getSystemService(SENSOR_SERVICE) as SensorManager
-			if (sensorManager != null) {
+			if (sensorManager != null)
 				proximitySensor = sensorManager!!.getDefaultSensor(Sensor.TYPE_PROXIMITY)
-			}
 		} catch (_: Exception) {
 			// Nae sensors.
 		}

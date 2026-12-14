@@ -21,12 +21,11 @@ class SettingsActivity : AppCompatActivity(),
 		setSupportActionBar(toolbar)
 		supportActionBar?.setDisplayHomeAsUpEnabled(true)
 
-		if (savedInstanceState == null) {
+		if (savedInstanceState == null)
 			supportFragmentManager
 				.beginTransaction()
 				.replace(R.id.settings_container, SettingsFragment())
 				.commit()
-		}
 	}
 
 	override fun onPreferenceStartScreen(
@@ -46,9 +45,8 @@ class SettingsActivity : AppCompatActivity(),
 	}
 
 	override fun onSupportNavigateUp(): Boolean {
-		if (supportFragmentManager.popBackStackImmediate()) {
+		if (supportFragmentManager.popBackStackImmediate())
 			return true
-		}
 		finish()
 		return true
 	}

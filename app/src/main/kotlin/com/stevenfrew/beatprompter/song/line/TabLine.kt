@@ -2,6 +2,7 @@ package com.stevenfrew.beatprompter.song.line
 
 import android.graphics.Paint
 import com.stevenfrew.beatprompter.cache.parse.tab.Tab
+import com.stevenfrew.beatprompter.cache.parse.tag.song.TabMode
 import com.stevenfrew.beatprompter.graphics.DisplaySettings
 import com.stevenfrew.beatprompter.graphics.tab.TabRenderer
 import com.stevenfrew.beatprompter.song.ScrollingMode
@@ -42,7 +43,7 @@ class TabLine internal constructor(
 		repeat(measurements.lines) { idx ->
 			val graphic = graphics[idx]
 			val canvas = canvasses[idx].nativeCanvas
-			val renderTime = if (tab.mode == com.stevenfrew.beatprompter.cache.parse.tag.song.TabMode.Animated) System.currentTimeMillis() else lineTime
+			val renderTime = if (tab.mode == TabMode.Animated) System.currentTimeMillis() else lineTime
 			TabRenderer.renderTab(
 				tab,
 				canvas,
@@ -51,10 +52,6 @@ class TabLine internal constructor(
 				tabRect.height,
 				renderTime
 			)
-			if (tab.mode == com.stevenfrew.beatprompter.cache.parse.tag.song.TabMode.Static) {
-				graphic.lastDrawnLine = this
-			} else {
-				graphic.lastDrawnLine = null
-			}
+			graphic.lastDrawnLine = if (tab.mode == TabMode.Static) this else null
 		}
 }

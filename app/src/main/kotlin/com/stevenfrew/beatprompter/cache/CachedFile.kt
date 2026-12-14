@@ -22,7 +22,7 @@ import java.util.Date
 
 /**
  * A description of a cached storage file. Basically a file on the filesystem, and relevant info about
- * it's source.
+ * its source.
  */
 open class CachedFile : CachedItem, TextContentProvider {
 	val file: File
@@ -122,9 +122,9 @@ open class CachedFile : CachedItem, TextContentProvider {
 			for (sourceLine in lines) {
 				val text = sourceLine.text
 				val matches = INCLUDE_TAG_REGEX.findAll(text).toList()
-				if (matches.isEmpty()) {
+				if (matches.isEmpty())
 					result.add(sourceLine)
-				} else {
+				else {
 					var lineExpanded = false
 					var currentLineText = text
 					val expandedLinesForThisSourceLine = mutableListOf<SourceLine>()
@@ -189,29 +189,24 @@ open class CachedFile : CachedItem, TextContentProvider {
 							}
 						}
 					}
-					if (lineExpanded) {
+					if (lineExpanded)
 						result.addAll(expandedLinesForThisSourceLine)
-					} else {
+					else
 						result.add(sourceLine.copy(text = currentLineText))
-					}
 				}
 			}
 			return result
 		}
 	}
 
-	open val isSongFile: Boolean = true
 	val includeErrors = mutableListOf<IncludeException>()
 
-	override fun getUnexpandedSourceLines(): List<SourceLine> {
-		if (!file.exists()) return emptyList()
-		val rawLines = file.readText().removeControlCharacters().lines()
-			.mapIndexed { idx, line -> SourceLine(line, idx + 1, null) }
-		return if (isSongFile)
-			listOf(SourceLine("{include: Global?}", 1, null)) + rawLines
+	override fun getUnexpandedSourceLines(): List<SourceLine> =
+		if (!file.exists())
+			emptyList()
 		else
-			rawLines
-	}
+			file.readText().removeControlCharacters().lines()
+				.mapIndexed { idx, line -> SourceLine(line, idx + 1, null) }
 
 	override fun getSourceLines(): List<SourceLine> {
 		includeErrors.clear()
@@ -222,7 +217,6 @@ open class CachedFile : CachedItem, TextContentProvider {
 			expandIncludes(initialLines, emptySet(), includeErrors)
 	}
 
-	override fun getContent(): String {
-		return getSourceLines().joinToString("\n") { it.text }
-	}
+	override fun getContent(): String =
+		getSourceLines().joinToString("\n") { it.text }
 }

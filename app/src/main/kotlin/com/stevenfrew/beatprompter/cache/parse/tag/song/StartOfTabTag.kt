@@ -31,11 +31,10 @@ class StartOfTabTag internal constructor(
 		val bits = value.splitAndTrim(",")
 		val modeStr = bits.firstOrNull() ?: ""
 		tabMode = if (modeStr.equals("animated", ignoreCase = true)) TabMode.Animated else TabMode.Static
-		stepDelayMillis = if (bits.size > 1 && bits[1].isNotBlank()) {
+		stepDelayMillis = if (bits.size > 1 && bits[1].isNotBlank())
 			TagParsingUtility.parseIntegerValue(bits[1], MIN_TAB_DELAY_MS, MAX_TAB_DELAY_MS).toLong()
-		} else {
+		else
 			DEFAULT_TAB_DELAY_MS
-		}
 	}
 
 	companion object {

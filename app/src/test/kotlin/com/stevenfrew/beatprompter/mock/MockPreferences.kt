@@ -102,19 +102,15 @@ class MockPreferences(
 	override val includeVariationsInFilterList: Boolean = false,
 	override val sendInitialMidiMessagesEvent: SendInitialMidiMessagesEvent = SendInitialMidiMessagesEvent.AtTitleScreen
 ) : Preferences {
-	override fun getStringPreference(key: String, default: String): String {
+	override fun getStringPreference(key: String, default: String): String =
 		TODO("Not yet implemented")
-	}
 
-	override fun getStringSetPreference(key: String, default: Set<String>): Set<String> {
+	override fun getStringSetPreference(key: String, default: Set<String>): Set<String> =
 		TODO("Not yet implemented")
-	}
 
-	override fun registerOnSharedPreferenceChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) {
+	override fun registerOnSharedPreferenceChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) =
 		TODO("Not yet implemented")
-	}
 
-	override fun unregisterOnSharedPreferenceChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) {
+	override fun unregisterOnSharedPreferenceChangeListener(listener: SharedPreferences.OnSharedPreferenceChangeListener) =
 		TODO("Not yet implemented")
-	}
 }

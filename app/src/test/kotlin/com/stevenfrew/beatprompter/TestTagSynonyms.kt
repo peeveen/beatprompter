@@ -22,7 +22,7 @@ import kotlin.test.assertTrue
 
 class TestTagSynonyms {
 	init {
-		TestUtils
+		TestUtils.init()
 	}
 
 	@Test

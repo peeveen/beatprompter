@@ -3,6 +3,7 @@ package com.stevenfrew.beatprompter.midi.alias
 import com.stevenfrew.beatprompter.BeatPrompter
 import com.stevenfrew.beatprompter.R
 import com.stevenfrew.beatprompter.comm.midi.message.MidiMessage
+import com.stevenfrew.beatprompter.util.normalize
 
 class RecursiveAliasComponent(
 	private val referencedAliasName: String,
@@ -18,12 +19,10 @@ class RecursiveAliasComponent(
 		parameters: ByteArray,
 		channel: Byte
 	): Pair<List<MidiMessage>, Set<AliasSet>> {
-		val (alias, set) = aliases.firstNotNullOfOrNull { set ->
+		val normalizedReferencedAliasName = referencedAliasName.normalize()
+		val [alias, set] = aliases.firstNotNullOfOrNull { set ->
 			set.aliases.firstOrNull {
-				it.name.equals(
-					referencedAliasName,
-					ignoreCase = true
-				) && it.parameterCount == arguments.size
+				it.normalizedName == normalizedReferencedAliasName && it.parameterCount == arguments.size
 			}?.let {
 				it to set
 			}
@@ -33,7 +32,7 @@ class RecursiveAliasComponent(
 				referencedAliasName
 			)
 		)
-		val (midiMessages, usedSets) = alias.resolve(set, aliases, arguments.map {
+		val [midiMessages, usedSets] = alias.resolve(set, aliases, arguments.map {
 			it.resolve(parameters, channelValue?.value ?: channel)
 		}.toByteArray(), channelValue?.value ?: channel)
 		return midiMessages to mutableSetOf(sourceAliasSet, *usedSets.toTypedArray())

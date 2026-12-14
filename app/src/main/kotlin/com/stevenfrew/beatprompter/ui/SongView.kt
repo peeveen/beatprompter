@@ -194,7 +194,7 @@ class SongView
 	fun init(songDisplayActivity: SongDisplayActivity, song: Song) {
 		this.songDisplayActivity = songDisplayActivity
 
-		if (song.songInfo.bpm > 0.0 && !song.mutedFromStart) {
+		if (song.bpm > 0.0 && !song.mutedFromStart) {
 			val metronomeOnPref = metronomePref == MetronomeContext.On
 			val metronomeOnWhenNoBackingTrackPref = metronomePref == MetronomeContext.OnWhenNoTrack
 			// We switch the metronome on (full time) if the pref says "on"
@@ -255,7 +255,7 @@ class SongView
 			initialized = true
 			if (manualMode) {
 				if (metronomeOn) {
-					manualMetronomeTask = ManualMetronomeTask(songInfo.bpm)
+					manualMetronomeTask = ManualMetronomeTask(bpm)
 					manualMetronomeThread = Thread(manualMetronomeTask).apply { start() }
 				}
 			}
@@ -708,13 +708,12 @@ class SongView
 							return true
 						// Start the count in.
 						if (manualMetronomeThread != null) {
-							if (!manualMetronomeThread!!.isAlive) {
+							if (!manualMetronomeThread!!.isAlive)
 								return if (metronomeOn) {
 									manualMetronomeThread!!.start()
 									true
 								} else
 									startBackingTrack()
-							}
 						} else
 							return startBackingTrack()
 					} else {
@@ -1000,7 +999,7 @@ class SongView
 					)?.apply {
 						if (startState === PlayState.Playing)
 							startAudioPlayer(this)
-					} != null
+					}
 				}
 			}
 			val prevBeatEvent =
@@ -1206,7 +1205,7 @@ class SongView
 
 	private fun jumpToBeatStart(): Boolean =
 		(song!!.currentLine.scrollMode === ScrollingMode.Manual && manualScrollPositions.mBeatJumpScrollLine != null).also {
-			if (it) {
+			if (it)
 				setSongTime(
 					manualScrollPositions.mBeatJumpScrollLine!!.lineTime,
 					redraw = true,
@@ -1214,7 +1213,6 @@ class SongView
 					setPixelPosition = true,
 					recalculateManualPositions = false
 				)
-			}
 		}
 
 	private fun changePage(down: Boolean) {

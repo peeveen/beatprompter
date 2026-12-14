@@ -43,7 +43,7 @@ class ScreenString private constructor(
 			color: Int,
 			bold: Boolean = false
 		): ScreenString {
-			val (fontSize, bestFontSizeRect) = BeatPrompter.platformUtils.fontManager.getBestFontSize(
+			val [fontSize, bestFontSizeRect] = BeatPrompter.platformUtils.fontManager.getBestFontSize(
 				textFn(),
 				paint,
 				maxWidth,

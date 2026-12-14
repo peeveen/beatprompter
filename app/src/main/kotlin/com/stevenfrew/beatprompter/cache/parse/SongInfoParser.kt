@@ -21,6 +21,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.song.CapoTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.ChordTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.CommentTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.CountTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.DeactivateMidiAliasesTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.VariableTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfHighlightTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfVariationExclusionTag
@@ -106,6 +107,7 @@ import org.w3c.dom.Element
 	WithMidiDeviceTag::class,
 	EndWithMidiDeviceTag::class,
 	ActivateMidiAliasesTag::class,
+	DeactivateMidiAliasesTag::class,
 	MuteTag::class
 )
 /**
@@ -118,19 +120,21 @@ class SongInfoParser(private val cachedCloudFile: CachedFile) :
 	private var artist: String? = null
 	private var key: String? = null
 	private var capo: Int = 0
-	private var bpm: Double = 0.0
+	private var defaultBpm: Double = 0.0
+	private val variationBpms = mutableMapOf<String, Double>()
 	private var bars: Int = 0
 	private var beats: Int = 0
 	private val chords: MutableList<String> = mutableListOf()
 	private var totalPauseDuration: Long = 0L
-	private var duration: Long = 0L
+	private var defaultDuration: Long = 0L
+	private val variationDurations = mutableMapOf<String, Long>()
 	private val imageFiles = mutableListOf<String>()
 	private var isFilterOnly = false
 	private val tags = mutableListOf<String>()
 	private var midiProgramChangeTrigger: MidiTrigger? = null
 	private var midiSongSelectTrigger: MidiTrigger? = null
 	private val mixedModeVariations = mutableSetOf<String>()
-	private var hasBeatStartOrStop = false
+	private var hasDefaultBeatStartOrStop = false
 	private var lines = 0
 	private var rating = 0
 	private var year: Int? = null
@@ -194,18 +198,36 @@ class SongInfoParser(private val cachedCloudFile: CachedFile) :
 		if (midiProgramChangeTriggerTag != null)
 			midiProgramChangeTrigger = midiProgramChangeTriggerTag.trigger
 
-		if (bpmTag != null)
-			bpm = bpmTag.bpm
+		val defaultVariationName = BeatPrompter.appResources.getString(R.string.defaultVariationName)
+		if (bpmTag != null) {
+			if (variations.isEmpty()) {
+				if (!currentLineExcludedVariations.contains(defaultVariationName))
+					defaultBpm = bpmTag.bpm
+			} else
+				variations.subtract(currentLineExcludedVariations).forEach {
+					variationBpms[it] = bpmTag.bpm
+				}
+		}
 
 		if (pauseTag != null)
 			totalPauseDuration += pauseTag.duration
 
-		if (timeTag != null)
-			duration = timeTag.duration
+		if (timeTag != null) {
+			if (variations.isEmpty()) {
+				if (!currentLineExcludedVariations.contains(defaultVariationName))
+					defaultDuration = timeTag.duration
+			} else
+				variations.subtract(currentLineExcludedVariations).forEach {
+					variationDurations[it] = timeTag.duration
+				}
+		}
 
 		if (beatStartTag != null || beatStopTag != null) {
-			hasBeatStartOrStop = true
-			mixedModeVariations.addAll(variations.subtract(variationExclusions.flatten().toSet()))
+			if (variations.isEmpty()) {
+				if (!currentLineExcludedVariations.contains(defaultVariationName))
+					hasDefaultBeatStartOrStop = true
+			} else
+				mixedModeVariations.addAll(variations.subtract(currentLineExcludedVariations))
 		}
 
 		if (ratingTag != null)
@@ -237,10 +259,18 @@ class SongInfoParser(private val cachedCloudFile: CachedFile) :
 		val effectiveVariations =
 			if (variations.isEmpty()) listOf(BeatPrompter.appResources.getString(R.string.defaultVariationName)) else variations
 		val finalMixedModeVariations =
-			if (hasBeatStartOrStop)
-				mixedModeVariations + effectiveVariations.subtract(variationExclusions.flatten().toSet())
+			if (hasDefaultBeatStartOrStop)
+				mixedModeVariations + effectiveVariations
 			else
 				mixedModeVariations
+		val finalVariationBpms = effectiveVariations.associateWith {
+			variationBpms[it] ?: defaultBpm
+		}.filterValues { it > 0.0 }
+		val songBpm = finalVariationBpms.values.firstOrNull() ?: defaultBpm
+		val finalVariationDurations = effectiveVariations.associateWith {
+			variationDurations[it] ?: defaultDuration
+		}.filterValues { it != 0L }
+		val songDuration = finalVariationDurations.values.firstOrNull() ?: defaultDuration
 		return if (mTitle.isNullOrBlank())
 			throw InvalidBeatPrompterFileException(R.string.noTitleFound, cachedCloudFile.name)
 		else
@@ -251,8 +281,8 @@ class SongInfoParser(private val cachedCloudFile: CachedFile) :
 				mTitle!!,
 				artist ?: "",
 				key,
-				bpm,
-				duration,
+				songBpm,
+				songDuration,
 				finalMixedModeVariations.toList(),
 				totalPauseDuration,
 				variationAudioTags.mapValues { kvp -> kvp.value.map { it.normalizedFilename } },
@@ -270,7 +300,9 @@ class SongInfoParser(private val cachedCloudFile: CachedFile) :
 				chords,
 				firstChord,
 				capo,
-				errors
+				errors,
+				finalVariationBpms,
+				finalVariationDurations
 			)
 	}
 }

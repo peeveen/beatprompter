@@ -1,23 +1,17 @@
 package com.stevenfrew.beatprompter
 
 import android.content.res.Configuration.ORIENTATION_LANDSCAPE
-import android.graphics.Paint
-import com.stevenfrew.beatprompter.cache.AudioFile
 import com.stevenfrew.beatprompter.cache.CachedFile
 import com.stevenfrew.beatprompter.cache.SongFile
 import com.stevenfrew.beatprompter.cache.parse.ContentParsingError
 import com.stevenfrew.beatprompter.cache.parse.SongInfoParser
 import com.stevenfrew.beatprompter.cache.parse.SongParser
-import com.stevenfrew.beatprompter.comm.midi.message.MidiMessage
 import com.stevenfrew.beatprompter.graphics.DisplaySettings
 import com.stevenfrew.beatprompter.graphics.Rect
-import com.stevenfrew.beatprompter.midi.EventOffset
-import com.stevenfrew.beatprompter.midi.EventOffsetType
 import com.stevenfrew.beatprompter.mock.MockGlobalAppResources
 import com.stevenfrew.beatprompter.mock.MockPlatformUtils
 import com.stevenfrew.beatprompter.mock.MockPreferences
 import com.stevenfrew.beatprompter.mock.MockSupportFileResolver
-import com.stevenfrew.beatprompter.mock.graphics.MockLine
 import com.stevenfrew.beatprompter.song.ScrollingMode
 import com.stevenfrew.beatprompter.song.Song
 import com.stevenfrew.beatprompter.song.event.AudioEvent
@@ -52,6 +46,8 @@ object TestUtils {
 		BeatPrompter.preferences = MockPreferences()
 		BeatPrompter.platformUtils = MockPlatformUtils()
 	}
+
+	fun init() {}
 
 	internal fun getTestFile(subfolder: String, filename: String): File {
 		val testFilePath = Paths.get(TEST_DATA_FOLDER_PATH.pathString, subfolder, filename)
@@ -102,13 +98,10 @@ object TestUtils {
 		filename: String,
 		scrollingMode: ScrollingMode = ScrollingMode.Beat,
 		songFileValidator: ((SongFile) -> Unit)? = null
-	): Song {
+	) {
 		val songFile = getTestFile("songs", filename)
-		val parseResult = parseSong(songFile, scrollingMode, songFileValidator = songFileValidator)
-		val song = parseResult.first
-		val errors = parseResult.second
+		val [song, errors] = parseSong(songFile, scrollingMode, songFileValidator = songFileValidator)
 		checkExpectedSongEvents(songFile, song, errors)
-		return song
 	}
 
 	private fun checkExpectedSongEvents(
@@ -170,19 +163,6 @@ object TestUtils {
 		return null
 	}
 
-	private fun parseEventListXml(xmlString: String): List<BaseEvent> {
-		val xml = DocumentBuilderFactory
-			.newInstance()
-			.newDocumentBuilder()
-			.parse(xmlString)
-		val childNodes = xml.documentElement.childNodes
-		val childNodeCount = childNodes.length
-		val childNodeList = (0..childNodeCount).map {
-			childNodes.item(it) as? Element
-		}.filterIsInstance<Element>()
-		return childNodeList.map { parseXmlElement(it) }
-	}
-
 	private fun getEventListAsXml(events: List<BaseEvent>): String {
 		val docBuilder = DocumentBuilderFactory.newInstance().newDocumentBuilder()
 		val document = docBuilder.newDocument()
@@ -201,20 +181,6 @@ object TestUtils {
 		transformer.transform(input, output)
 		return stringWriter.toString()
 	}
-
-	private fun parseXmlElement(element: Element): BaseEvent =
-		when (element.tagName) {
-			AUDIO_EVENT_TAG_NAME -> parseAudioEventXmlElement(element)
-			BEAT_EVENT_TAG_NAME -> parseBeatEventXmlElement(element)
-			CLICK_EVENT_TAG_NAME -> parseClickEventXmlElement(element)
-			COMMENT_EVENT_TAG_NAME -> parseCommentEventXmlElement(element)
-			END_EVENT_TAG_NAME -> parseEndEventXmlElement(element)
-			LINE_EVENT_TAG_NAME -> parseLineEventXmlElement(element)
-			MIDI_EVENT_TAG_NAME -> parseMidiEventXmlElement(element)
-			PAUSE_EVENT_TAG_NAME -> parsePauseEventXmlElement(element)
-			START_EVENT_TAG_NAME -> parseStartEventXmlElement(element)
-			else -> throw UnsupportedOperationException("Events file contained an unknown event element '${element.tagName}'")
-		}
 
 	private fun writeEventToXml(event: BaseEvent, document: Document): Element =
 		when (event) {
@@ -236,7 +202,6 @@ object TestUtils {
 	private const val COMMENT_EVENT_TAG_NAME = "comment"
 	private const val END_EVENT_TAG_NAME = "end"
 	private const val LINE_EVENT_TAG_NAME = "line"
-	private const val MIDI_EVENT_TAG_NAME = "midi"
 	private const val PAUSE_EVENT_TAG_NAME = "pause"
 	private const val START_EVENT_TAG_NAME = "start"
 
@@ -251,7 +216,6 @@ object TestUtils {
 	private const val WILL_SCROLL_ON_BEAT_ATTRIBUTE = "willScrollOnBeat"
 	private const val TEXT_ATTRIBUTE = "text"
 	private const val AUDIENCE_ATTRIBUTE = "audience"
-	private const val COLOR_ATTRIBUTE = "color"
 	private const val MESSAGES_ATTRIBUTE = "messages"
 	private const val OFFSET_AMOUNT_ATTRIBUTE = "offsetAmount"
 	private const val OFFSET_TYPE_ATTRIBUTE = "offsetType"
@@ -272,192 +236,81 @@ object TestUtils {
 	private const val PIXELS_TO_TIMES_ATTRIBUTE = "pixelsToTimes"
 	private const val GRAPHIC_HEIGHTS_ATTRIBUTE = "graphicHeights"
 
-	private fun parseAudioEventXmlElement(element: Element): AudioEvent {
-		val time = element.getAttribute(TIME_ATTRIBUTE).toLong()
-		val volume = element.getAttribute(VOLUME_ATTRIBUTE).toInt()
-		val duration = element.getAttribute(DURATION_ATTRIBUTE).toLong()
-		val isBackingTrack = element.getAttribute(IS_BACKING_TRACK_ATTRIBUTE).toBoolean()
-		val path = element.getAttribute(PATH_ATTRIBUTE)
-		val filename = element.getAttribute(FILENAME_ATTRIBUTE)
-		val id = element.getAttribute(ID_ATTRIBUTE)
-		val cachedFile = CachedFile(File(path), id, filename, Date(), "testContentHash", listOf())
-		val audioFile = AudioFile(cachedFile, duration)
-		return AudioEvent(time, audioFile, volume, isBackingTrack)
-	}
-
-	private fun writeAudioEventToXml(event: AudioEvent, document: Document): Element {
-		val element = document.createElement(AUDIO_EVENT_TAG_NAME)
-		element.setAttribute(VOLUME_ATTRIBUTE, event.volume.toString())
-		element.setAttribute(DURATION_ATTRIBUTE, event.audioFile.duration.toString())
-		element.setAttribute(IS_BACKING_TRACK_ATTRIBUTE, event.isBackingTrack.toString())
-		element.setAttribute(PATH_ATTRIBUTE, event.audioFile.file.path)
-		element.setAttribute(FILENAME_ATTRIBUTE, event.audioFile.file.name)
-		element.setAttribute(ID_ATTRIBUTE, event.audioFile.id)
-		return element
-	}
-
-	private fun parseBeatEventXmlElement(element: Element): BeatEvent {
-		val time = element.getAttribute(TIME_ATTRIBUTE).toLong()
-		val bpm = element.getAttribute(BPM_ATTRIBUTE).toDouble()
-		val bpb = element.getAttribute(BPB_ATTRIBUTE).toInt()
-		val beat = element.getAttribute(BEAT_ATTRIBUTE).toInt()
-		val click = element.getAttribute(CLICK_ATTRIBUTE).toBoolean()
-		val willScrollOnBeat = element.getAttribute(WILL_SCROLL_ON_BEAT_ATTRIBUTE).toInt()
-		return BeatEvent(time, bpm, bpb, beat, click, willScrollOnBeat)
-	}
-
-	private fun writeBeatEventToXml(event: BeatEvent, document: Document): Element {
-		val element = document.createElement(BEAT_EVENT_TAG_NAME)
-		element.setAttribute(BPM_ATTRIBUTE, event.bpm.toString())
-		element.setAttribute(BPB_ATTRIBUTE, event.bpb.toString())
-		element.setAttribute(BEAT_ATTRIBUTE, event.beat.toString())
-		element.setAttribute(CLICK_ATTRIBUTE, event.click.toString())
-		element.setAttribute(WILL_SCROLL_ON_BEAT_ATTRIBUTE, event.willScrollOnBeat.toString())
-		return element
-	}
-
-	private fun parseClickEventXmlElement(element: Element): ClickEvent {
-		val time = element.getAttribute(TIME_ATTRIBUTE).toLong()
-		return ClickEvent(time)
-	}
-
-	private fun writeClickEventToXml(document: Document): Element {
-		val element = document.createElement(CLICK_EVENT_TAG_NAME)
-		return element
-	}
-
-	private fun parseCommentEventXmlElement(element: Element): CommentEvent {
-		val time = element.getAttribute(TIME_ATTRIBUTE).toLong()
-		val text = element.getAttribute(TEXT_ATTRIBUTE)
-		val audience = element.getAttribute(AUDIENCE_ATTRIBUTE)
-		val color = element.getAttribute(COLOR_ATTRIBUTE)
-		return CommentEvent(
-			time,
-			Song.Comment(text, audience.split("***"), color.toInt(), TestScreenSize, Paint())
-		)
-	}
-
-	private fun writeCommentEventToXml(event: CommentEvent, document: Document): Element {
-		val element = document.createElement(COMMENT_EVENT_TAG_NAME)
-		element.setAttribute(TEXT_ATTRIBUTE, event.comment.text)
-		element.setAttribute(AUDIENCE_ATTRIBUTE, "")
-		return element
-	}
-
-	private fun parseEndEventXmlElement(element: Element): EndEvent {
-		val time = element.getAttribute(TIME_ATTRIBUTE).toLong()
-		return EndEvent(time)
-	}
-
-	private fun writeEndEventToXml(document: Document): Element {
-		val element = document.createElement(END_EVENT_TAG_NAME)
-		return element
-	}
-
-	private fun parseLineEventXmlElement(element: Element): LineEvent {
-		val time = element.getAttribute(TIME_ATTRIBUTE).toLong()
-		val duration = element.getAttribute(TIME_ATTRIBUTE).toLong()
-		val isInChorusSection = element.getAttribute(TIME_ATTRIBUTE).toBoolean()
-		val scrollingMode = ScrollingMode.valueOf(element.getAttribute(TIME_ATTRIBUTE))
-		val songPixelPosition = element.getAttribute(SONG_PIXEL_POSITION_ATTRIBUTE).toInt()
-		val yStartScrollTime = element.getAttribute(Y_START_SCROLL_TIME_ATTRIBUTE).toLong()
-		val yStopScrollTime = element.getAttribute(Y_STOP_SCROLL_TIME_ATTRIBUTE).toLong()
-
-		return LineEvent(
-			time,
-			MockLine(
-				time,
-				duration,
-				scrollingMode,
-				songPixelPosition,
-				isInChorusSection,
-				yStartScrollTime,
-				yStopScrollTime,
-				TestDisplaySettings
-			)
-		)
-	}
-
-	private fun writeLineEventToXml(event: LineEvent, document: Document): Element {
-		val element = document.createElement(LINE_EVENT_TAG_NAME)
-		element.setAttribute(DURATION_ATTRIBUTE, event.line.lineDuration.toString())
-		element.setAttribute(IS_IN_CHORUS_SECTION_ATTRIBUTE, event.line.isInChorusSection.toString())
-		element.setAttribute(SCROLLING_MODE_ATTRIBUTE, event.line.scrollMode.toString())
-		element.setAttribute(SONG_PIXEL_POSITION_ATTRIBUTE, event.line.songPixelPosition.toString())
-		element.setAttribute(Y_START_SCROLL_TIME_ATTRIBUTE, event.line.yStartScrollTime.toString())
-		element.setAttribute(Y_STOP_SCROLL_TIME_ATTRIBUTE, event.line.yStopScrollTime.toString())
-		element.setAttribute(LINES_ATTRIBUTE, event.line.measurements.lines.toString())
-		element.setAttribute(WIDTH_ATTRIBUTE, event.line.measurements.lineWidth.toString())
-		element.setAttribute(HEIGHT_ATTRIBUTE, event.line.measurements.lineHeight.toString())
-		element.setAttribute(
-			JUMP_SCROLL_INTERVALS_ATTRIBUTE,
-			event.line.measurements.jumpScrollIntervals.joinToString(",")
-		)
-		element.setAttribute(
-			PIXELS_TO_TIMES_ATTRIBUTE,
-			event.line.measurements.pixelsToTimes.joinToString(",")
-		)
-		element.setAttribute(
-			GRAPHIC_HEIGHTS_ATTRIBUTE,
-			event.line.measurements.graphicHeights.joinToString(",")
-		)
-		return element
-	}
-
-	private fun parseMidiEventXmlElement(element: Element): MidiEvent {
-		val time = element.getAttribute(TIME_ATTRIBUTE).toLong()
-		val messages = element.getAttribute(MESSAGES_ATTRIBUTE)
-		val offsetAmount = element.getAttribute(OFFSET_AMOUNT_ATTRIBUTE).toInt()
-		val offsetType = EventOffsetType.valueOf(element.getAttribute(OFFSET_TYPE_ATTRIBUTE))
-		val offsetLineNumber = element.getAttribute(LINE_NUMBER_ATTRIBUTE).toInt()
-		return MidiEvent(
-			time,
-			messages.split(',').map { messageBytes ->
-				MidiMessage(
-					messageBytes.split(' ').map {
-						it.toByte(16)
-					}.toByteArray()
-				)
-			},
-			EventOffset(offsetAmount, offsetType, offsetLineNumber)
-		)
-	}
-
-	private fun writeMidiEventToXml(event: MidiEvent, document: Document): Element {
-		val element = document.createElement(LINE_EVENT_TAG_NAME)
-		element.setAttribute(OFFSET_AMOUNT_ATTRIBUTE, event.offset.amount.toString())
-		element.setAttribute(OFFSET_TYPE_ATTRIBUTE, event.offset.offsetType.toString())
-		element.setAttribute(LINE_NUMBER_ATTRIBUTE, event.offset.sourceFileLineNumber.toString())
-		val messagesString = event.messages.joinToString(",") { message ->
-			message.bytes.joinToString(" ") {
-				it.toString(16)
-			}
+	private fun writeAudioEventToXml(event: AudioEvent, document: Document): Element =
+		document.createElement(AUDIO_EVENT_TAG_NAME).apply {
+			setAttribute(VOLUME_ATTRIBUTE, event.volume.toString())
+			setAttribute(DURATION_ATTRIBUTE, event.audioFile.duration.toString())
+			setAttribute(IS_BACKING_TRACK_ATTRIBUTE, event.isBackingTrack.toString())
+			setAttribute(PATH_ATTRIBUTE, event.audioFile.file.path)
+			setAttribute(FILENAME_ATTRIBUTE, event.audioFile.file.name)
+			setAttribute(ID_ATTRIBUTE, event.audioFile.id)
 		}
-		element.setAttribute(MESSAGES_ATTRIBUTE, messagesString)
-		return element
-	}
 
-	private fun parsePauseEventXmlElement(element: Element): PauseEvent {
-		val time = element.getAttribute(TIME_ATTRIBUTE).toLong()
-		val beats = element.getAttribute(BEATS_ATTRIBUTE).toInt()
-		val beat = element.getAttribute(BEAT_ATTRIBUTE).toInt()
-		return PauseEvent(time, beats, beat)
-	}
+	private fun writeBeatEventToXml(event: BeatEvent, document: Document): Element =
+		document.createElement(BEAT_EVENT_TAG_NAME).apply {
+			setAttribute(BPM_ATTRIBUTE, event.bpm.toString())
+			setAttribute(BPB_ATTRIBUTE, event.bpb.toString())
+			setAttribute(BEAT_ATTRIBUTE, event.beat.toString())
+			setAttribute(CLICK_ATTRIBUTE, event.click.toString())
+			setAttribute(WILL_SCROLL_ON_BEAT_ATTRIBUTE, event.willScrollOnBeat.toString())
+		}
 
-	private fun writePauseEventToXml(event: PauseEvent, document: Document): Element {
-		val element = document.createElement(PAUSE_EVENT_TAG_NAME)
-		element.setAttribute(BEATS_ATTRIBUTE, event.beats.toString())
-		element.setAttribute(BEAT_ATTRIBUTE, event.beat.toString())
-		return element
-	}
+	private fun writeClickEventToXml(document: Document): Element =
+		document.createElement(CLICK_EVENT_TAG_NAME)
 
-	private fun parseStartEventXmlElement(element: Element): StartEvent {
-		val time = element.getAttribute(TIME_ATTRIBUTE).toLong()
-		return StartEvent(time)
-	}
+	private fun writeCommentEventToXml(event: CommentEvent, document: Document): Element =
+		document.createElement(COMMENT_EVENT_TAG_NAME).apply {
+			setAttribute(TEXT_ATTRIBUTE, event.comment.text)
+			setAttribute(AUDIENCE_ATTRIBUTE, "")
+		}
 
-	private fun writeStartEventToXml(document: Document): Element {
-		val element = document.createElement(START_EVENT_TAG_NAME)
-		return element
-	}
+	private fun writeEndEventToXml(document: Document): Element =
+		document.createElement(END_EVENT_TAG_NAME)
+
+	private fun writeLineEventToXml(event: LineEvent, document: Document): Element =
+		document.createElement(LINE_EVENT_TAG_NAME).apply {
+			setAttribute(DURATION_ATTRIBUTE, event.line.lineDuration.toString())
+			setAttribute(IS_IN_CHORUS_SECTION_ATTRIBUTE, event.line.isInChorusSection.toString())
+			setAttribute(SCROLLING_MODE_ATTRIBUTE, event.line.scrollMode.toString())
+			setAttribute(SONG_PIXEL_POSITION_ATTRIBUTE, event.line.songPixelPosition.toString())
+			setAttribute(Y_START_SCROLL_TIME_ATTRIBUTE, event.line.yStartScrollTime.toString())
+			setAttribute(Y_STOP_SCROLL_TIME_ATTRIBUTE, event.line.yStopScrollTime.toString())
+			setAttribute(LINES_ATTRIBUTE, event.line.measurements.lines.toString())
+			setAttribute(WIDTH_ATTRIBUTE, event.line.measurements.lineWidth.toString())
+			setAttribute(HEIGHT_ATTRIBUTE, event.line.measurements.lineHeight.toString())
+			setAttribute(
+				JUMP_SCROLL_INTERVALS_ATTRIBUTE,
+				event.line.measurements.jumpScrollIntervals.joinToString(",")
+			)
+			setAttribute(
+				PIXELS_TO_TIMES_ATTRIBUTE,
+				event.line.measurements.pixelsToTimes.joinToString(",")
+			)
+			setAttribute(
+				GRAPHIC_HEIGHTS_ATTRIBUTE,
+				event.line.measurements.graphicHeights.joinToString(",")
+			)
+		}
+
+	private fun writeMidiEventToXml(event: MidiEvent, document: Document): Element =
+		document.createElement(LINE_EVENT_TAG_NAME).apply {
+			setAttribute(OFFSET_AMOUNT_ATTRIBUTE, event.offset.amount.toString())
+			setAttribute(OFFSET_TYPE_ATTRIBUTE, event.offset.offsetType.toString())
+			setAttribute(LINE_NUMBER_ATTRIBUTE, event.offset.sourceFileLineNumber.toString())
+			val messagesString = event.messages.joinToString(",") { message ->
+				message.bytes.joinToString(" ") {
+					it.toString(16)
+				}
+			}
+			setAttribute(MESSAGES_ATTRIBUTE, messagesString)
+		}
+
+	private fun writePauseEventToXml(event: PauseEvent, document: Document): Element =
+		document.createElement(PAUSE_EVENT_TAG_NAME).apply {
+			setAttribute(BEATS_ATTRIBUTE, event.beats.toString())
+			setAttribute(BEAT_ATTRIBUTE, event.beat.toString())
+		}
+
+	private fun writeStartEventToXml(document: Document): Element =
+		document.createElement(START_EVENT_TAG_NAME)
 }

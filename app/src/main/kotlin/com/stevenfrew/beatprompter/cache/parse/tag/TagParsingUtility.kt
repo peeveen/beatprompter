@@ -126,11 +126,10 @@ object TagParsingUtility {
 
 	fun parseMIDIValue(valueStr: String, argIndex: Int, argCount: Int): Value =
 		valueStr.trim().let {
-			if (it.isEmpty())
-				NoValue()
 			try {
 				when {
-					it == "*" -> return WildcardValue()
+					it.isEmpty() -> NoValue()
+					it == "*" -> WildcardValue()
 					it.startsWith("?") -> {
 						val withoutQuestion = it.substring(1)
 						try {
@@ -152,9 +151,9 @@ object TagParsingUtility {
 						if (it.indexOf("_") != it.lastIndexOf("_"))
 							throw MalformedTagException(BeatPrompter.appResources.getString(R.string.multiple_underscores_in_midi_value))
 						val zeroedValue = it.replace('_', '0')
-						if (zeroedValue.looksLikeHex()) {
+						if (zeroedValue.looksLikeHex())
 							ChanneledCommandValue(Utils.parseHexByte(zeroedValue))
-						} else
+						else
 							throw MalformedTagException(BeatPrompter.appResources.getString(R.string.underscore_in_decimal_value))
 					}
 

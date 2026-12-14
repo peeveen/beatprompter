@@ -9,7 +9,6 @@ class FontSizeSettingsFragment : BaseSettingsFragment(R.xml.fontsizepreferences)
 			val f: FontSizePreferenceDialog = FontSizePreferenceDialog.newInstance(preference.key)
 			f.setTargetFragment(this, 0)
 			f.show(parentFragmentManager, "fontSizeDialog")
-		} else {
+		} else
 			super.onDisplayPreferenceDialog(preference)
-		}
 }

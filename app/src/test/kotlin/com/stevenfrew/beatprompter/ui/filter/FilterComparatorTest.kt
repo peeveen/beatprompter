@@ -9,7 +9,7 @@ import kotlin.test.assertTrue
 
 class FilterComparatorTest {
 	init {
-		TestUtils.toString()
+		TestUtils.init()
 	}
 
 	@Test

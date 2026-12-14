@@ -2,6 +2,7 @@ package com.stevenfrew.beatprompter.cache.parse
 
 import com.stevenfrew.beatprompter.BeatPrompter
 import com.stevenfrew.beatprompter.R
+import com.stevenfrew.beatprompter.cache.CachedFile
 import com.stevenfrew.beatprompter.util.Utils
 import com.stevenfrew.beatprompter.cache.parse.tag.find.ChordFinder
 import com.stevenfrew.beatprompter.cache.parse.tag.find.DirectiveFinder
@@ -58,12 +59,16 @@ abstract class SongContentParser<TResultType>(
 	protected val variations = mutableListOf<String>()
 
 	protected val variationExclusions: ArrayDeque<List<String>> = ArrayDeque()
+	protected var currentLineExcludedVariations: Set<String> = emptySet()
 	private val optionalVariationSectionStack = ArrayDeque<Boolean>()
 	private val midiDeviceInclusionExclusions: ArrayDeque<Boolean> = ArrayDeque()
 	private val midiDeviceExclusionExclusions: ArrayDeque<Boolean> = ArrayDeque()
 	protected val definedVariables = mutableMapOf<String, String>()
 
 	abstract val title: String?
+
+	override val includeGlobalFragment: Boolean
+		get() = contentProvider is CachedFile
 
 	override val isExcludingLines: Boolean
 		get() = (variation != null && variationExclusions.any { it.contains(variation) }) ||
@@ -150,7 +155,14 @@ abstract class SongContentParser<TResultType>(
 		if (variationExclusionStartTag != null)
 			variationExclusions.add(effectiveTagVariations.toList())
 		if (variationInclusionStartTag != null)
-			variationExclusions.add(variations.minus(effectiveTagVariations))
+			variationExclusions.add(
+				if (variations.isEmpty() && inOptionalSection)
+					listOf(BeatPrompter.appResources.getString(R.string.defaultVariationName))
+				else
+					variations.minus(effectiveTagVariations)
+			)
+
+		currentLineExcludedVariations = variationExclusions.flatten().toSet()
 
 		// Check for MIDI device inclusion/exclusion start tags (which may also be one-line sections).
 		val withoutMidiDeviceTag =
@@ -169,7 +181,7 @@ abstract class SongContentParser<TResultType>(
 		// Are we in a variation or MIDI device exclusion section?
 		// Does it instruct us to exclude this line?
 		val excludeByVariation = if (variation == null) false else
-			variationExclusions.any { it.contains(variation) }
+			currentLineExcludedVariations.contains(variation)
 		val excludeByMidiDevice = if (connectedMidiDevices == null) false else
 			midiDeviceInclusionExclusions.any { it } || midiDeviceExclusionExclusions.any { it }
 		val excludeLine = excludeByVariation || excludeByMidiDevice
@@ -235,7 +247,9 @@ abstract class SongContentParser<TResultType>(
 				it.filename,
 				noVariationsDefined
 			)
-			variationNames?.forEach { variationName -> variationAudioTags[variationName]?.add(it) }
+			variationNames
+				?.filterNot { currentLineExcludedVariations.contains(it) }
+				?.forEach { variationName -> variationAudioTags[variationName]?.add(it) }
 		}
 
 		// Commas take precedence.

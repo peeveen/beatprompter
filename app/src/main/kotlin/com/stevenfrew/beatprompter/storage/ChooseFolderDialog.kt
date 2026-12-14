@@ -172,9 +172,7 @@ internal class ChooseFolderDialog(
 		folderSelectionEventSubscription.dispose()
 	}
 
-	override fun onCancel(dialog: DialogInterface) {
-		onDismiss(dialog)
-	}
+	override fun onCancel(dialog: DialogInterface) = onDismiss(dialog)
 
 	private fun cancelFolderFetcher() {
 		if (folderFetcher != null)
