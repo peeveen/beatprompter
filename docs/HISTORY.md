@@ -93,6 +93,8 @@ Versions prior to 1.70 are not listed.
 		disconnecting a device afterwards does not affect the loaded song.
 - Added a `{deactivate_midi_aliases:...}` tag, as a complement to `{activate_midi_aliases:...}`.
 	These tags can now be used multiple times in the same song.
+- Now targets Android SDK 37 (hopefully no ill-effects)
+-
 
 ## 1.84
 
