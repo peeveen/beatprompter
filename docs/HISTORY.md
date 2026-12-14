@@ -35,11 +35,12 @@ Versions prior to 1.70 are not listed.
 - Smooth mode is now _always_ an option in the song play dialog.
 	- You can choose the amount of time, with limits of 1 minute and 30 minutes.
 - **POTENTIAL BREAKING CHANGE**: Song files can now use `[[...]]` as placeholders, which are
-  replaced
+	replaced
 	when the song is loaded.
 	- The `title` and `symtitle` placeholders are implicitly available (allowing tags like
-		`{audio:[[symtitle]].wav}`). By default, `symtitle` is the song title with all whitespace and
-		invalid filename characters removed, and can be overridden with `{var:symtitle,...}`.
+		`{audio:[[symtitle]].wav}`). By default, `symtitle` ("symbolic title") is the song title with
+		all whitespace and invalid filename characters removed, and can be overridden with
+		`{var:symtitle,...}`.
 	- Ad-hoc variables can also be defined using `{var:name,value}` (synonym `{variable:name,value}`)
 		and substituted via `[[name]]` or `[[name?]]`.
 	- Variable names must start with a letter and cannot end with `?`.
@@ -59,6 +60,8 @@ Versions prior to 1.70 are not listed.
 		at the beginning of every song file via an implicit `{include:Global?}`.
 	- Added a "Fragments" entry to the filter dropdown list (between set lists and MIDI aliases) to
 		view cached fragment files, with long-press options to force-refresh or edit them in the cloud.
+	- "Force refresh (including dependencies)" now refetches included song fragment files as
+		dependencies.
 - Added new `{audiolatency:nnn}` tag, allowing you to override the default audio latency in the song
 	file.
 	- Probably most useful on a per-variation basis, for situations where certain variations
@@ -73,12 +76,12 @@ Versions prior to 1.70 are not listed.
 		cannot end with `?`.
 	- Any `{audio}` or `{image}` tag within an optional variation section (e.g.
 		`{varstart:Acoustic?}`) is automatically treated as optional.
-- "Force refresh (including dependencies)" now refetches included song fragment files as
-	dependencies.
 - Sometimes a `{beatstart}` section is only onscreen by a few pixels, making it hard to spot, so the
 	scroll indicator bar now also pulses with the beatstart section highlight color when a
 	beatstart section is visible on screen in Manual mode.
-- Ran an AI agent over the non-English translations.
+- Added more translations, and ran an AI agent over the existing translations.
+- Songs played from Ultimate Guitar filter will now _always_ show capo information, regardless of
+	preference setting.
 - Added `{with_midi_device:...}` / `{end_with_midi_device}` and `{without_midi_device:...}` /
 	`{end_without_midi_device}` song tags (plus no-underscore synonyms) to include or exclude
 	sections based on which MIDI devices are connected when the song is loaded.
