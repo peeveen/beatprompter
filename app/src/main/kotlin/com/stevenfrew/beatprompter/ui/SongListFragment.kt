@@ -626,13 +626,11 @@ class SongListFragment
 
 		fun calculateDefaultTimeInSeconds(song: SongInfo, variation: String): Int {
 			val audioTrackDuration = getAudioTrackDuration(song, variation)
-			if (audioTrackDuration > 0L) {
+			if (audioTrackDuration > 0L)
 				return (Utils.nanoToMilli(audioTrackDuration) / 1000)
-			}
 			val variationDuration = song.getDuration(variation)
-			if (variationDuration > 0L && variationDuration != Utils.milliToNano(Utils.TRACK_AUDIO_LENGTH_VALUE)) {
+			if (variationDuration > 0L && variationDuration != Utils.milliToNano(Utils.TRACK_AUDIO_LENGTH_VALUE))
 				return (Utils.nanoToMilli(variationDuration) / 1000)
-			}
 			return 240
 		}
 
@@ -674,15 +672,12 @@ class SongListFragment
 		}
 
 		fun updateTimeSliderState(targetValSec: Int? = null) {
-			if (targetValSec != null) {
+			if (targetValSec != null)
 				currentValSec = targetValSec
-			}
-			if (currentValSec < currentMinSec) {
+			if (currentValSec < currentMinSec)
 				currentMinSec = maxOf(60, currentValSec)
-			}
-			if (currentValSec > currentMaxSec) {
+			if (currentValSec > currentMaxSec)
 				currentMaxSec = minOf(1800, currentValSec)
-			}
 			val maxRange = currentMaxSec - currentMinSec
 			isUpdatingSeekBarProgrammatically = true
 			smoothTimeSeekBar.max = maxRange
@@ -702,17 +697,15 @@ class SongListFragment
 
 		smoothTimeMinMinus.setOnClickListener {
 			currentMinSec = maxOf(60, currentMinSec - 60)
-			if (currentValSec < currentMinSec) {
+			if (currentValSec < currentMinSec)
 				currentValSec = currentMinSec
-			}
 			updateTimeSliderState()
 		}
 
 		smoothTimeMaxPlus.setOnClickListener {
 			currentMaxSec = minOf(1800, currentMaxSec + 60)
-			if (currentValSec > currentMaxSec) {
+			if (currentValSec > currentMaxSec)
 				currentValSec = currentMaxSec
-			}
 			updateTimeSliderState()
 		}
 
@@ -1349,13 +1342,12 @@ class SongListFragment
 		playlist = Playlist()
 		buildFilterList(Cache.cachedCloudItems)
 		val context = requireContext()
-		if (report) {
+		if (report)
 			Toast.makeText(
 				context,
 				context.getString(R.string.cache_cleared),
 				Toast.LENGTH_LONG
 			).show()
-		}
 	}
 
 	internal fun onTemporarySetListCleared() {
@@ -1423,11 +1415,8 @@ class SongListFragment
 		override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
 			// Inflate the menu; this adds items to the action bar if it is present.
 			menuInflater.inflate(R.menu.songlistmenu, menu)
-			if (!BuildConfig.DEBUG) {
-				menu.findItem(R.id.debug_log).apply {
-					isVisible = false
-				}
-			}
+			if (!BuildConfig.DEBUG)
+				menu.findItem(R.id.debug_log).isVisible = false
 			(menu.findItem(R.id.search).actionView as SearchView).apply {
 				setOnQueryTextListener(this@SongListFragment)
 				isSubmitButtonEnabled = false
@@ -1475,7 +1464,6 @@ class SongListFragment
 
 		override fun toString(): String {
 			val offsetSign = if (offset > 0) "+" else ""
-			if (offset == 0) BeatPrompter.appResources.getString(R.string.none) else "$offset"
 			val newKey =
 				key?.let { " (${it.getDisplayString(BeatPrompter.preferences.displayUnicodeAccidentals)})" }
 					?: ""

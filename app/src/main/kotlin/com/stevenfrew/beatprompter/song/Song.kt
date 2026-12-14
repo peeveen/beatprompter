@@ -120,7 +120,7 @@ class Song(
 
 	internal fun getMIDIBeatTime(beat: Int): Long {
 		repeat(numberOfMidiBeatBlocks) {
-			val (blockStartTime, midiBeatCount, nanoPerBeat) = beatBlocks[it]
+			val [blockStartTime, midiBeatCount, nanoPerBeat] = beatBlocks[it]
 			if (midiBeatCount <= beat && (it + 1 == numberOfMidiBeatBlocks || beatBlocks[it + 1].midiBeatCount > beat))
 				return (blockStartTime + nanoPerBeat * (beat - midiBeatCount)).toLong()
 		}

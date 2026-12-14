@@ -28,7 +28,5 @@ class MockLine(
 	override val measurements: LineMeasurements
 		get() = TODO("Not yet implemented")
 
-	override fun renderGraphics(paint: Paint) {
-		TODO("Not yet implemented")
-	}
+	override fun renderGraphics(paint: Paint) = TODO("Not yet implemented")
 }

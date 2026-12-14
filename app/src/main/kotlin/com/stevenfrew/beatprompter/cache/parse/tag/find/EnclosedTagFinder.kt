@@ -14,7 +14,7 @@ open class EnclosedTagFinder(
 		text.indexOf(startChar).takeIf { it != -1 }?.let { directiveStart ->
 			text.indexOf(endChar, directiveStart + 1).takeIf { it != -1 }?.let { directiveEnd ->
 				text.substring(directiveStart + 1, directiveEnd).trim().let { enclosedText ->
-					val (name, value) =
+					val [name, value] =
 						// Can't use splitAndTrim in case of something like {time:5:00}
 						enclosedText.indexOf(":").takeIf { hasValue && it != -1 }?.let {
 							enclosedText.substring(0, it).trim() to enclosedText.substring(it + 1).trim()

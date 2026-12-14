@@ -56,17 +56,7 @@ fun String?.looksLikeHex(): Boolean {
 	return strippedString.matches(Regex("[0-9a-f]{1,2}"))
 }
 
-fun String?.looksLikeDecimal(): Boolean {
-	if (this == null)
-		return false
-	return try {
-		toInt()
-		true
-	} catch (_: Exception) {
-		// Wasn't decimal
-		false
-	}
-}
+fun String?.looksLikeDecimal(): Boolean = this?.toIntOrNull() != null
 
 fun String.stripHexSignifiers(): String =
 	lowercase().run {

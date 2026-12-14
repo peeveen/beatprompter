@@ -10,10 +10,6 @@ import com.stevenfrew.beatprompter.comm.midi.Midi
 import com.stevenfrew.beatprompter.midi.AppEventMidiCommandNames
 
 class SongListActivity : AppCompatActivity() {
-	override fun onResume() {
-		super.onResume()
-	}
-
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 		Midi.executeMidiCommand(AppEventMidiCommandNames.BeatPrompterSongList.toString())

@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
 
 class TestTabParsing {
 	init {
-		TestUtils.toString()
+		TestUtils.init()
 	}
 
 	@Test
@@ -53,14 +53,12 @@ class TestTabParsing {
 
 		val slideNote = tab.notes.first { it.stringIndex == 3 }
 		assertTrue(slideNote.technique is TabTechnique.Slide)
-		val slide = slideNote.technique as TabTechnique.Slide
-		assertEquals(12, slide.targetFret)
+		assertEquals(12, slideNote.technique.targetFret)
 
 		val bendNote = tab.notes.first { it.stringIndex == 1 }
 		assertTrue(bendNote.technique is TabTechnique.Bend)
-		val bend = bendNote.technique as TabTechnique.Bend
-		assertEquals(14, bend.targetFret)
-		assertEquals(12, bend.releaseFret)
+		assertEquals(14, bendNote.technique.targetFret)
+		assertEquals(12, bendNote.technique.releaseFret)
 	}
 
 	@Test

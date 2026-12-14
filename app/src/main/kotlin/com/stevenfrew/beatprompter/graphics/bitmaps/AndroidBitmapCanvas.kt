@@ -30,7 +30,5 @@ class AndroidBitmapCanvas(bitmap: android.graphics.Bitmap) : BitmapCanvas {
 		nativeCanvas.save()
 	}
 
-	override fun restore() {
-		nativeCanvas.restore()
-	}
+	override fun restore() = nativeCanvas.restore()
 }

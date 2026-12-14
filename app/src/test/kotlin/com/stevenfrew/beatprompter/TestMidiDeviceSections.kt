@@ -4,6 +4,7 @@ import android.bluetooth.BluetoothDevice
 import android.media.midi.MidiDeviceInfo
 import android.os.Bundle
 import android.util.Log
+import com.stevenfrew.beatprompter.cache.parse.ContentParsingError
 import com.stevenfrew.beatprompter.comm.CommunicationType
 import com.stevenfrew.beatprompter.comm.MessageQueue
 import com.stevenfrew.beatprompter.comm.MessageType
@@ -27,14 +28,14 @@ import kotlin.test.assertTrue
 
 class TestMidiDeviceSections {
 	init {
-		TestUtils
+		TestUtils.init()
 	}
 
 	private fun parseTextLines(
 		songText: String,
 		variation: String? = null,
 		connectedMidiDevices: Set<String> = emptySet()
-	): Pair<List<String>, List<com.stevenfrew.beatprompter.cache.parse.ContentParsingError>> {
+	): Pair<List<String>, List<ContentParsingError>> {
 		val tempFile = File.createTempFile("test_midi_device_section", ".txt").apply {
 			deleteOnExit()
 			writeText(songText.trimIndent())
@@ -186,7 +187,7 @@ class TestMidiDeviceSections {
 		"""
 
 		// Connected MIDI device reports both its hardware name and user-defined Bluetooth alias
-		val (lines, errors) = parseTextLines(
+		val [lines, errors] = parseTextLines(
 			songText,
 			connectedMidiDevices = setOf("WIDI Master", "My Pedalboard")
 		)
@@ -217,7 +218,7 @@ class TestMidiDeviceSections {
 			Always Shown
 		"""
 
-		val (bandSynthOnly, err1) = parseTextLines(
+		val [bandSynthOnly, err1] = parseTextLines(
 			songText,
 			variation = "Band",
 			connectedMidiDevices = setOf("Synth")
@@ -228,7 +229,7 @@ class TestMidiDeviceSections {
 			bandSynthOnly
 		)
 
-		val (bandBothSynths, err2) = parseTextLines(
+		val [bandBothSynths, err2] = parseTextLines(
 			songText,
 			variation = "Band",
 			connectedMidiDevices = setOf("Synth", "BackupSynth")
@@ -239,7 +240,7 @@ class TestMidiDeviceSections {
 			bandBothSynths
 		)
 
-		val (acousticWithSynth, err3) = parseTextLines(
+		val [acousticWithSynth, err3] = parseTextLines(
 			songText,
 			variation = "Acoustic",
 			connectedMidiDevices = setOf("Synth")
@@ -262,14 +263,14 @@ class TestMidiDeviceSections {
 			Using [[rig]]
 		"""
 
-		val (linesDisconnected, errDisconnected) = parseTextLines(
+		val [linesDisconnected, errDisconnected] = parseTextLines(
 			songText,
 			connectedMidiDevices = emptySet()
 		)
 		assertTrue(errDisconnected.isEmpty())
 		assertEquals(listOf("Using DefaultRig"), linesDisconnected)
 
-		val (linesConnected, errConnected) = parseTextLines(
+		val [linesConnected, errConnected] = parseTextLines(
 			songText,
 			connectedMidiDevices = setOf("Helix")
 		)
@@ -286,7 +287,7 @@ class TestMidiDeviceSections {
 			Line After
 		"""
 
-		val (lines, errors) = parseTextLines(songText)
+		val [lines, errors] = parseTextLines(songText)
 		assertTrue(errors.isNotEmpty())
 		assertEquals(listOf("Line Before", "Line After"), lines)
 	}

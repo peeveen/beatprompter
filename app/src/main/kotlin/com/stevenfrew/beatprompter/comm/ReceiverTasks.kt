@@ -19,7 +19,7 @@ class ReceiverTasks {
 		}
 
 	fun stopAndRemoveReceiver(id: String) {
-		val (receiverTask, receiverThread) = synchronized(receiverThreadsLock) {
+		val [receiverTask, receiverThread] = synchronized(receiverThreadsLock) {
 			Logger.logComms({ "Removing receiver task '$id'" })
 			(receiverTasks.remove(id) to receiverThreads.remove(id)).also {
 				Logger.logComms({ "Removed receiver task '$id'" })

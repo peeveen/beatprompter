@@ -16,7 +16,6 @@ import com.stevenfrew.beatprompter.cache.CachedFolder
 import com.stevenfrew.beatprompter.events.Events
 import com.stevenfrew.beatprompter.util.CoroutineTask
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.cancel
 import kotlin.coroutines.CoroutineContext
 
 /**
@@ -141,8 +140,6 @@ class DownloadTask(
 		errorOccurred = true
 		handler.obtainMessage(Events.CLOUD_SYNC_ERROR, t.message).sendToTarget()
 	}
-
-	private fun cancelWhenAuthenticationRequired() = cancel("Authentication required.")
 
 	private fun closeProgressDialog() {
 		if (progressDialog != null)

@@ -92,13 +92,13 @@ class GoogleDriveStorage(parentFragment: Fragment) :
 				googleSignInClient.signOut()
 				alreadySignedInAccount = null
 			}
-			if (alreadySignedInAccount == null) {
+			if (alreadySignedInAccount == null)
 				authorize(
 					googleSignInClient.signInIntent,
 					itemSource,
 					action
 				)
-			} else {
+			else {
 				val credential = GoogleAccountCredential.usingOAuth2(
 					context, listOf(*SCOPES)
 				)

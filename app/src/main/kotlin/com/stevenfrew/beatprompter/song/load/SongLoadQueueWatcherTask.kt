@@ -86,19 +86,17 @@ object SongLoadQueueWatcherTask : Task(true) {
 		// A result of CanInterrupt means that the current song has been instructed to end and, once it has, it will load the new one.
 		// A result of NoSongToInterrupt, however, means full steam ahead.
 		when (SongDisplayActivity.interruptCurrentSong(loadJob)) {
-			SongInterruptResult.NoSongToInterrupt -> {
+			SongInterruptResult.NoSongToInterrupt ->
 				synchronized(songLoadLock)
 				{
 					Logger.logLoader({ "Adding a song to the load queue: ${loadJob.songLoadInfo.songInfo.title}" })
 					songToLoadOnResume = null
 					songToLoad = loadJob
 				}
-			}
 
 			SongInterruptResult.CannotInterrupt -> loadJob.stopLoading()
-			SongInterruptResult.CanInterrupt -> {
+			SongInterruptResult.CanInterrupt ->
 				Logger.logLoader("CanInterrupt ... song will load when activity finishes.")
-			}
 
 			SongInterruptResult.SongAlreadyLoaded -> return
 		}

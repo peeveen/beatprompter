@@ -73,27 +73,15 @@ abstract class Line internal constructor(
 	internal fun isFullyOnScreen(currentSongPixelPosition: Int): Boolean =
 		currentSongPixelPosition in (songPixelPosition + measurements.lineHeight) - displaySettings.usableScreenHeight..songPixelPosition
 
-	internal fun screenCoverage(currentSongPixelPosition: Int): Double =
-		// If line is off top of screen, no coverage
-		if (currentSongPixelPosition > songPixelPosition + measurements.lineHeight)
-			0.0
-		// If line is off end of screen, no coverage
-		else if (currentSongPixelPosition < songPixelPosition - displaySettings.usableScreenHeight)
-			0.0
-		// If line fills or covers screen, full coverage!
-		else if (currentSongPixelPosition >= songPixelPosition && currentSongPixelPosition <= songPixelPosition + measurements.lineHeight)
-			1.0
-		// line amount before point
-		else (currentSongPixelPosition - songPixelPosition).let {
-			// If line crosses top boundary, return remainder
-			if (it > measurements.lineHeight)
-				(measurements.lineHeight - it) / displaySettings.usableScreenHeight.toDouble()
-			// If line crosses bottom boundary, return remainder
-			val lineAmountBeforeScreenEnd =
-				(currentSongPixelPosition + displaySettings.usableScreenHeight) - songPixelPosition
-			if (lineAmountBeforeScreenEnd in 0..measurements.lineHeight)
-				lineAmountBeforeScreenEnd / displaySettings.usableScreenHeight.toDouble()
-			// Only other scenario is: line entirely onscreen
-			measurements.lineHeight / displaySettings.usableScreenHeight.toDouble()
+	internal fun screenCoverage(currentSongPixelPosition: Int): Double {
+		val lineEnd = songPixelPosition + measurements.lineHeight
+		val screenEnd = currentSongPixelPosition + displaySettings.usableScreenHeight
+		return when {
+			currentSongPixelPosition > lineEnd || screenEnd < songPixelPosition -> 0.0
+			currentSongPixelPosition in songPixelPosition..lineEnd -> 1.0
+			screenEnd - songPixelPosition in 0..measurements.lineHeight ->
+				(screenEnd - songPixelPosition) / displaySettings.usableScreenHeight.toDouble()
+			else -> measurements.lineHeight / displaySettings.usableScreenHeight.toDouble()
 		}
+	}
 }

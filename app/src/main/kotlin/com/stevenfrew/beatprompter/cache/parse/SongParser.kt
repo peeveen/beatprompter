@@ -371,9 +371,8 @@ class SongParser(
 					it is BeatsPerBarTag || it is BarsPerLineTag || it is ScrollBeatModifierTag ||
 					it is ScrollBeatTag || it is BeatStartTag || it is BeatStopTag || it is PauseTag
 			}
-			if (commaBars > 0 || hasTimingTags) {
+			if (commaBars > 0 || hasTimingTags)
 				addError(ContentParsingError(endOfTabTag, R.string.timing_not_allowed_on_end_of_tab))
-			}
 		}
 
 		if (startOfTabTag != null) {
@@ -382,9 +381,8 @@ class SongParser(
 		}
 
 		if (activeTabTag != null && startOfTabTag == null && endOfTabTag == null) {
-			if (line.lineWithNoTags.isNotBlank()) {
+			if (line.lineWithNoTags.isNotBlank())
 				activeTabLines.add(line.lineWithNoTags)
-			}
 			return true
 		}
 
@@ -578,7 +576,6 @@ class SongParser(
 				val addToPause = if (lines.isEmpty()) songTime else 0L
 
 				// Generate beat events (may return null in smooth mode)
-				pauseEvents?.maxOf { it.eventTime }
 				val beatEvents = if (paused || currentLineBeatInfo.scrollMode === ScrollingMode.Smooth)
 					EventBlock(listOf(), pauseEvents?.maxOf { it.eventTime } ?: 0)
 				else
@@ -987,13 +984,12 @@ class SongParser(
 			// If we have a non-negative value for this beatThatWeWillScrollOn, we can retroactively
 			// set beat events with this to improve visibility.
 
-			if (beatThatWeWillScrollOn >= 0) {
+			if (beatThatWeWillScrollOn >= 0)
 				// Find the previous beat event, with a beat counter at least equal to the scrollbeat,
 				// with a -2 value for willScrollOnBeat
 				(if (beatEvents.isEmpty()) events.filterIsInstance<BeatEvent>() else beatEvents)
 					.takeLastWhile { it.willScrollOnBeat == -2 }
 					.forEach { it.willScrollOnBeat = beatThatWeWillScrollOn }
-			}
 			var rolloverBPB = 0
 			var rolloverBeatLength = 0L
 			// Create the next beat event. If there are rollover beats (caused by the

@@ -564,7 +564,7 @@ class TextLine internal constructor(
 							}
 							for (j in 0 until section.highlightingRectangles.size) {
 								val highlightingRectangle = section.highlightingRectangles[j]
-								val (left, _, right, _, color) = highlightingRectangle
+								val [left, _, right, _, color] = highlightingRectangle
 								paint.color = color
 								canvas.drawRect(
 									Rect(

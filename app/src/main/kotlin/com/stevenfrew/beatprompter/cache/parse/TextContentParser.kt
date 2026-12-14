@@ -22,7 +22,6 @@ import com.stevenfrew.beatprompter.util.splitAndTrim
 import org.w3c.dom.Element
 import java.lang.reflect.InvocationTargetException
 import kotlin.reflect.KClass
-import kotlin.reflect.KParameter
 import kotlin.reflect.full.findAnnotation
 import kotlin.reflect.full.primaryConstructor
 

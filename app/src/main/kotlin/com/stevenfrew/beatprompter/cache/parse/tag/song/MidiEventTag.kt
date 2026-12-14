@@ -58,7 +58,7 @@ class MidiEventTag internal constructor(
 			lineNumber: Int,
 			aliasSets: List<AliasSet>
 		): Pair<Pair<List<MidiMessage>, Set<AliasSet>>, EventOffset> =
-			normalizeMIDIValues(name, value, lineNumber).let { (tagName, tagValue, eventOffset) ->
+			normalizeMIDIValues(name, value, lineNumber).let { [tagName, tagValue, eventOffset] ->
 				val firstPassParamValues =
 					tagValue
 						.splitAndTrim(",")
@@ -67,7 +67,7 @@ class MidiEventTag internal constructor(
 						.map { bit -> parseValue(bit) }
 						.toList()
 
-				val (params, channelValue) =
+				val [params, channelValue] =
 					separateParametersFromChannel(
 						firstPassParamValues,
 						MidiMessage.getChannelFromBitmask(BeatPrompter.preferences.defaultMIDIOutputChannel)

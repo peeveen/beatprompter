@@ -33,11 +33,12 @@ class SetListEntry private constructor(
 	)
 
 	fun matches(songFile: SongInfo): SetListMatch =
-		if (songFile.normalizedTitle.equals(normalizedTitle, true)) {
+		if (songFile.normalizedTitle.equals(normalizedTitle, true))
 			if (songFile.normalizedArtist.equals(normalizedArtist, true))
 				SetListMatch.TitleAndArtistMatch
-			SetListMatch.TitleMatch
-		} else
+			else
+				SetListMatch.TitleMatch
+		else
 			SetListMatch.NoMatch
 
 	fun toDisplayString(): String =

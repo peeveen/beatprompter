@@ -8,7 +8,7 @@ import kotlin.test.assertTrue
 
 class FragmentIncludeTest {
 	init {
-		TestUtils.toString()
+		TestUtils.init()
 	}
 
 	@Test
@@ -502,9 +502,8 @@ class FragmentIncludeTest {
 		val parseResult = TestUtils.parseSong(songFile)
 		val song = parseResult.first
 		val errors = parseResult.second
-		if (errors.isNotEmpty()) {
+		if (errors.isNotEmpty())
 			throw Exception("ERRORS: " + errors.map { "${it.sourceFile} (${it.lineNumber}): ${it.message}" })
-		}
 		val textLines = song.lines.filterIsInstance<com.stevenfrew.beatprompter.song.line.TextLine>()
 		assertEquals("Line 1: GlobalValue", textLines[0].text)
 	}

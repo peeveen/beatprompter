@@ -13,6 +13,6 @@ open class ValueTag internal constructor(
 	sourceFile: String? = null
 ) : Tag(name, lineNumber, position, sourceFile) {
 	init {
-		value.ifBlank { throw MalformedTagException(R.string.tag_has_blank_value, name) }
+		if (value.isBlank()) throw MalformedTagException(R.string.tag_has_blank_value, name)
 	}
 }

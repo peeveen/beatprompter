@@ -81,12 +81,12 @@ internal class MidiNativeDeviceListener(
 
 	companion object {
 		private fun getBluetoothDevice(deviceInfo: MidiDeviceInfo): BluetoothDevice? =
-			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
 				deviceInfo.properties.getParcelable(
 					MidiDeviceInfo.PROPERTY_BLUETOOTH_DEVICE,
 					BluetoothDevice::class.java
 				)
-			} else {
+			else {
 				@Suppress("DEPRECATION")
 				deviceInfo.properties.getParcelable(MidiDeviceInfo.PROPERTY_BLUETOOTH_DEVICE)
 			}
@@ -103,7 +103,7 @@ internal class MidiNativeDeviceListener(
 			}
 
 		private fun getBluetoothDeviceAlias(device: BluetoothDevice): String? =
-			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
 				try {
 					device.alias?.takeIf { it.isNotBlank() }
 				} catch (se: SecurityException) {
@@ -113,9 +113,8 @@ internal class MidiNativeDeviceListener(
 					)
 					null
 				}
-			} else {
+			else
 				null
-			}
 
 		fun getDisplayName(deviceInfo: MidiDeviceInfo): String? {
 			val btDevice = getBluetoothDevice(deviceInfo)

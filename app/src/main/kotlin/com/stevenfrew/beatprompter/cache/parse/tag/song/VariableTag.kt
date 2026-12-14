@@ -25,13 +25,11 @@ class VariableTag internal constructor(
 
 	init {
 		val bits = value.splitAndTrim(",")
-		if (bits.isEmpty() || bits[0].isBlank()) {
+		if (bits.isEmpty() || bits[0].isBlank())
 			throw MalformedTagException(R.string.invalid_variable_tag_name)
-		}
 		val rawVarName = bits[0]
-		if (!rawVarName[0].isLetter() || rawVarName.endsWith("?")) {
+		if (!rawVarName[0].isLetter() || rawVarName.endsWith("?"))
 			throw MalformedTagException(R.string.invalid_variable_tag_name)
-		}
 		variableName = rawVarName
 		variableValue = if (bits.size > 1) bits.subList(1, bits.size).joinToString(",") else ""
 	}

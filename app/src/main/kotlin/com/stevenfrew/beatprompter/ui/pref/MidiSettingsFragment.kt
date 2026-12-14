@@ -11,7 +11,6 @@ class MidiSettingsFragment : BaseSettingsFragment(R.xml.midipreferences) {
 				MidiChannelPreferenceDialog.newInstance(preference.key, preference.singleSelect)
 			f.setTargetFragment(this, 0)
 			f.show(parentFragmentManager, "seekBarDialog")
-		} else {
+		} else
 			super.onDisplayPreferenceDialog(preference)
-		}
 }

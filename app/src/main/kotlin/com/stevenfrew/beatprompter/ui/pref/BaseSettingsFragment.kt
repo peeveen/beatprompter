@@ -31,9 +31,8 @@ open class BaseSettingsFragment(private val prefsResourceId: Int) :
 			)
 			f.setTargetFragment(this, 0)
 			f.show(parentFragmentManager, "seekBarDialog")
-		} else {
+		} else
 			super.onDisplayPreferenceDialog(preference)
-		}
 
 	class NoOpSettingsEventHandler internal constructor() :
 		Handler(), SettingsEventHandler {
