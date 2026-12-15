@@ -553,7 +553,7 @@ class SongParser(
 			stopAddingStartupItems = true
 
 			if (imageTag != null && (workLine.isNotBlank() || chordsFound))
-				addError(ContentParsingError(line.lineNumber, R.string.text_found_with_image))
+				addError(ContentParsingError(line.lineNumber, line.sourceFile, R.string.text_found_with_image))
 
 			// Measuring a blank line will result in a 0x0 measurement, so we
 			// need to have SOMETHING to measure. A nice wee "down arrow" should look OK.
@@ -1518,6 +1518,7 @@ class SongParser(
 				addError(
 					ContentParsingError(
 						midiEvent.offset.sourceFileLineNumber,
+						midiEvent.offset.sourceFile,
 						R.string.midi_offset_is_before_start_of_song
 					)
 				)

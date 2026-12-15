@@ -7,7 +7,8 @@ import kotlin.math.abs
 data class EventOffset(
 	val amount: Int,
 	val offsetType: EventOffsetType,
-	val sourceFileLineNumber: Int
+	val sourceFileLineNumber: Int,
+	val sourceFile: String? = null
 ) {
 	constructor(lineNumber: Int) : this(0, EventOffsetType.Milliseconds, lineNumber)
 

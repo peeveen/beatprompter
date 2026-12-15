@@ -132,6 +132,7 @@ abstract class SongContentParser<TResultType>(
 			addError(
 				ContentParsingError(
 					line.lineNumber,
+					line.sourceFile,
 					R.string.unknownVariations,
 					unknownNamedVariations.joinToString(", ")
 				)
@@ -232,7 +233,7 @@ abstract class SongContentParser<TResultType>(
 					variationAudioTags[it] = mutableListOf()
 				}
 			} else
-				addError(ContentParsingError(line.lineNumber, R.string.variationsAlreadyDefined))
+				addError(ContentParsingError(line.lineNumber, line.sourceFile, R.string.variationsAlreadyDefined))
 		}
 
 		// Each audio file defined on a line now maps to a variation.
@@ -244,6 +245,7 @@ abstract class SongContentParser<TResultType>(
 				index,
 				audioTags.count(),
 				line.lineNumber,
+				line.sourceFile,
 				it.filename,
 				noVariationsDefined
 			)
@@ -279,7 +281,7 @@ abstract class SongContentParser<TResultType>(
 		thisScrollBeatTotalOffset += scrollBeatTagDiff
 
 		if ((beatsPerBarInThisLine != 0) && (thisScrollBeatTotalOffset < -beatsPerBarInThisLine || thisScrollBeatTotalOffset >= beatsPerBarInThisLine)) {
-			addError(ContentParsingError(line.lineNumber, R.string.scrollbeatOffTheMap))
+			addError(ContentParsingError(line.lineNumber, line.sourceFile, R.string.scrollbeatOffTheMap))
 			thisScrollBeatTotalOffset = 0
 		}
 
@@ -342,6 +344,7 @@ abstract class SongContentParser<TResultType>(
 		index: Int,
 		audioTagCount: Int,
 		lineNumber: Int,
+		sourceFile: String?,
 		filename: String,
 		canAddVariation: Boolean
 	): List<String>? {
@@ -355,7 +358,7 @@ abstract class SongContentParser<TResultType>(
 			variationAudioTags[filename] = mutableListOf()
 			return listOf(filename)
 		}
-		addError(ContentParsingError(lineNumber, R.string.tooManyAudioTags))
+		addError(ContentParsingError(lineNumber, sourceFile, R.string.tooManyAudioTags))
 		return null
 	}
 

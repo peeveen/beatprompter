@@ -1045,4 +1045,45 @@ class FragmentIncludeTest {
 			Cache.cachedCloudItems = previousCollection
 		}
 	}
+
+	@Test
+	fun testFragmentErrorSourceFileAttribution() {
+		val previousCollection = Cache.cachedCloudItems
+		try {
+			val badFrag = createFragment(
+				"BadFrag",
+				"""
+				{varxstart:NonExistentVar}
+				{title:Duplicate}
+				{varxend}
+				""".trimIndent()
+			)
+			Cache.cachedCloudItems = CachedCloudCollection().apply {
+				add(badFrag)
+			}
+
+			val songFile = java.io.File.createTempFile("test_frag_error_attr", ".txt").apply {
+				deleteOnExit()
+				writeText(
+					"""
+					{title: Frag Error Attribution Test}
+					{variations:Default}
+					{include: BadFrag}
+					Verse 1
+					""".trimIndent()
+				)
+			}
+			val songCachedFile =
+				CachedFile(songFile, "song_frag_err_id", songFile.name, java.util.Date(), "hash", emptyList())
+			val parsedSong = com.stevenfrew.beatprompter.cache.parse.SongInfoParser(songCachedFile).parse()
+
+			assertTrue(parsedSong.errors.size >= 2, "Expected errors from BadFrag, got: ${parsedSong.errors}")
+			assertTrue(
+				parsedSong.errors.all { it.sourceFile == "BadFrag" },
+				"Expected all errors to have sourceFile='BadFrag', got: ${parsedSong.errors.map { "${it.sourceFile}: ${it.message}" }}"
+			)
+		} finally {
+			Cache.cachedCloudItems = previousCollection
+		}
+	}
 }

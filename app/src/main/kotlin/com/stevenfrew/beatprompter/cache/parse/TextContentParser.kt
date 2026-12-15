@@ -334,7 +334,7 @@ abstract class TextContentParser<TFileResult>(
 								else -> foundTag.value
 							}
 						}
-						return call(*args.toTypedArray<Any?>())
+						return call(*args.toTypedArray<Any?>()).also { it.sourceFile = sourceFile }
 					}
 				} catch (ite: InvocationTargetException) {
 					throw ite.targetException

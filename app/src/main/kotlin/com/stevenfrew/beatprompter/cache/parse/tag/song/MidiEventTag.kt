@@ -43,7 +43,7 @@ class MidiEventTag internal constructor(
 		aliasSetsUsed = parsedEvent.first.second
 	}
 
-	fun toMIDIEvent(time: Long): MidiEvent = MidiEvent(time, messages, offset)
+	fun toMIDIEvent(time: Long): MidiEvent = MidiEvent(time, messages, offset.copy(sourceFile = sourceFile))
 
 	companion object {
 		const val MIDI_SEND_TAG = "midi_send"

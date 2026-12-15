@@ -7,5 +7,5 @@ abstract class Tag protected constructor(
 	val name: String,
 	internal val lineNumber: Int,
 	val position: Int,
-	internal val sourceFile: String? = null
+	internal var sourceFile: String? = null
 )
