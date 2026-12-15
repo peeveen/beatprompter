@@ -486,7 +486,7 @@ songteksten en [Em]akkoorden op de maat toont.\n
 	<string name="pref_sendInitialMidiMessagesPoint_summary">Wanneer moeten initiële MIDI-berichten worden verzonden?</string>
 	<string name="at_title_screen">Op het titelscherm</string>
 	<string name="after_title_screen">Na het titelscherm</string>
-	<string name="placeholder_not_yet_available">Plaatshouder {%1$s} is gebruikt voordat de tag werd gedefinieerd.</string>
+	<string name="placeholder_not_yet_available">Plaatshouder %1$s is gebruikt voordat deze werd gedefinieerd.</string>
 	<string name="fragment_not_found_error">Opgenomen fragment \'%1$s\' is niet gevonden.</string>
 	<string name="circular_include_error">Circulaire opname gedetecteerd voor fragment \'%1$s\'.</string>
 	<string name="fragment_tag_not_allowed_in_song">De tag {fragment} mag alleen aan het begin van een fragmentbestand worden gebruikt.</string>

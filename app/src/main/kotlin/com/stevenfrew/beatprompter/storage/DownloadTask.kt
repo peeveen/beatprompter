@@ -13,6 +13,7 @@ import com.stevenfrew.beatprompter.cache.Cache.writeDatabase
 import com.stevenfrew.beatprompter.cache.CacheComparisonResult
 import com.stevenfrew.beatprompter.cache.CachedFile
 import com.stevenfrew.beatprompter.cache.CachedFolder
+import com.stevenfrew.beatprompter.cache.FragmentFile
 import com.stevenfrew.beatprompter.events.Events
 import com.stevenfrew.beatprompter.util.CoroutineTask
 import kotlinx.coroutines.Dispatchers
@@ -32,6 +33,7 @@ class DownloadTask(
 	override val coroutineContext: CoroutineContext
 		get() = Dispatchers.Main
 	private var stopDownload = false
+	private var fragmentsChanged = false
 	private var progressUpdater: (suspend (String) -> Unit)? = null
 
 	private val folderSearchListener = object : FolderSearchListener {
@@ -96,11 +98,18 @@ class DownloadTask(
 
 	private val itemDownloadListener = object : ItemDownloadListener {
 		override fun onItemDownloaded(result: DownloadResult) {
-			if (result is SuccessfulDownloadResult)
-				Cache.cachedCloudItems.add(CachedFile.createCachedCloudFile(result))
-			else
-			// IMPLICIT if(result is FailedDownloadResult)
+			val previousItem = Cache.cachedCloudItems[result.fileInfo.id]
+			if (result is SuccessfulDownloadResult) {
+				val cachedFile = CachedFile.createCachedCloudFile(result)
+				Cache.cachedCloudItems.add(cachedFile)
+				if (cachedFile is FragmentFile || previousItem is FragmentFile)
+					fragmentsChanged = true
+			} else {
+				// IMPLICIT if(result is FailedDownloadResult)
 				Cache.cachedCloudItems.remove(result.fileInfo)
+				if (previousItem is FragmentFile)
+					fragmentsChanged = true
+			}
 		}
 
 		override suspend fun onProgressMessageReceived(message: String) =
@@ -112,10 +121,15 @@ class DownloadTask(
 		}
 
 		override fun onDownloadComplete() {
-			if (!isRefreshingSelectedFiles)
-				Cache.cachedCloudItems.removeNonExistent(
+			if (!isRefreshingSelectedFiles) {
+				val removed = Cache.cachedCloudItems.removeNonExistent(
 					cloudItemsFound.values.asSequence().map { c -> c.id }.toSet()
 				)
+				if (removed.any { it is FragmentFile })
+					fragmentsChanged = true
+			}
+			if (fragmentsChanged)
+				Cache.cachedCloudItems.reparseSongFiles()
 			writeDatabase()
 			handler.obtainMessage(Events.CACHE_UPDATED, Cache.cachedCloudItems)
 				.sendToTarget()

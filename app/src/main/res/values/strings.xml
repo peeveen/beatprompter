@@ -933,7 +933,7 @@ lyrics and [Em]chords in time with a beat.\n
     <string name="storage_authentication_required">Authentication (or re-authentication) is required.</string>
     <string name="at_title_screen">At title screen</string>
     <string name="after_title_screen">After title screen</string>
-    <string name="placeholder_not_yet_available">Placeholder {%1$s} was used before the tag was defined.</string>
+    <string name="placeholder_not_yet_available">Placeholder %1$s was used before it was defined.</string>
     <string name="fragment_not_found_error">Included fragment \'%1$s\' was not found.</string>
     <string name="circular_include_error">Circular include detected for fragment \'%1$s\'.</string>
     <string name="fragment_tag_not_allowed_in_song">The {fragment} tag can only be used at the start of a fragment file.</string>

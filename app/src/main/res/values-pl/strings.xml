@@ -486,7 +486,7 @@ teksty i [Em]akordy w rytmie muzyki.\n
 	<string name="pref_sendInitialMidiMessagesPoint_summary">Kiedy powinny zostać wysłane początkowe komunikaty MIDI?</string>
 	<string name="at_title_screen">Na ekranie tytułowym</string>
 	<string name="after_title_screen">Po ekranie tytułowym</string>
-	<string name="placeholder_not_yet_available">Symbol zastępczy {%1$s} został użyty przed zdefiniowaniem znacznika.</string>
+	<string name="placeholder_not_yet_available">Symbol zastępczy %1$s został użyty przed jego zdefiniowaniem.</string>
 	<string name="fragment_not_found_error">Nie znaleziono dołączonego fragmentu \'%1$s\'.</string>
 	<string name="circular_include_error">Wykryto cykliczne dołączanie dla fragmentu \'%1$s\'.</string>
 	<string name="fragment_tag_not_allowed_in_song">Znacznika {fragment} można używać tylko na początku pliku fragmentu.</string>

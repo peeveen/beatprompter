@@ -486,7 +486,7 @@ text och [Em]ackord i takt med musiken.\n
 	<string name="pref_sendInitialMidiMessagesPoint_summary">När ska initiala MIDI-meddelanden skickas?</string>
 	<string name="at_title_screen">På titelskärmen</string>
 	<string name="after_title_screen">Efter titelskärmen</string>
-	<string name="placeholder_not_yet_available">Platshållaren {%1$s} användes innan taggen definierades.</string>
+	<string name="placeholder_not_yet_available">Platshållaren %1$s användes innan den definierades.</string>
 	<string name="fragment_not_found_error">Inkluderat fragment \'%1$s\' hittades inte.</string>
 	<string name="circular_include_error">Cirkulär inkludering upptäckt för fragmentet \'%1$s\'.</string>
 	<string name="fragment_tag_not_allowed_in_song">Taggen {fragment} får endast användas i början av en fragmentfil.</string>

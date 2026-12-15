@@ -486,7 +486,7 @@ letras e [Em]acordes no ritmo da batida.\n
 	<string name="pref_sendInitialMidiMessagesPoint_summary">Quando as mensagens MIDI iniciais devem ser enviadas?</string>
 	<string name="at_title_screen">Na tela de título</string>
 	<string name="after_title_screen">Após a tela de título</string>
-	<string name="placeholder_not_yet_available">O marcador de posição {%1$s} foi usado antes de definir a tag.</string>
+	<string name="placeholder_not_yet_available">O marcador de posição %1$s foi usado antes de ser definido.</string>
 	<string name="fragment_not_found_error">O fragmento incluído \'%1$s\' não foi encontrado.</string>
 	<string name="circular_include_error">Inclusão circular detectada para o fragmento \'%1$s\'.</string>
 	<string name="fragment_tag_not_allowed_in_song">A tag {fragment} só pode ser usada no início de um arquivo de fragmentos.</string>

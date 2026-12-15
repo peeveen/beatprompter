@@ -486,7 +486,7 @@
 	<string name="pref_sendInitialMidiMessagesPoint_summary">Когда следует отправлять начальные MIDI-сообщения?</string>
 	<string name="at_title_screen">На титульном экране</string>
 	<string name="after_title_screen">После титульного экрана</string>
-	<string name="placeholder_not_yet_available">Заполнитель {%1$s} был использован до того, как тег был определён.</string>
+	<string name="placeholder_not_yet_available">Заполнитель %1$s был использован до того, как он был определён.</string>
 	<string name="fragment_not_found_error">Включённый фрагмент \'%1$s\' не найден.</string>
 	<string name="circular_include_error">Обнаружено циклическое включение для фрагмента \'%1$s\'.</string>
 	<string name="fragment_tag_not_allowed_in_song">Тег {fragment} можно использовать только в начале файла фрагмента.</string>

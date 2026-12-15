@@ -936,4 +936,113 @@ class FragmentIncludeTest {
 			Cache.cachedCloudItems = previousCollection
 		}
 	}
+
+	@Test
+	fun testReparseSongFilesClearsErrorsAfterFragmentUpdate() {
+		val previousCollection = Cache.cachedCloudItems
+		try {
+			val globalFrag = createFragment("Global", "{var:GuitaraokeMinimal,GuitaraokeMinimal}")
+			val brokenRepertoire = createFragment(
+				"Repertoire",
+				"""
+				{varstart:[[Minimal]]?}
+				{audio:[[symtitle]]_[[Minimal]].wav}
+				{varend}
+				""".trimIndent()
+			)
+			val collection = CachedCloudCollection().apply {
+				add(globalFrag)
+				add(brokenRepertoire)
+			}
+			Cache.cachedCloudItems = collection
+
+			val songFile = java.io.File.createTempFile("test_song_reparse", ".txt").apply {
+				deleteOnExit()
+				writeText(
+					"""
+					{title: Reparse Test}
+					{variations:[[GuitaraokeMinimal]]}
+					{include:Repertoire}
+					Verse 1
+					""".trimIndent()
+				)
+			}
+			val songCachedFile =
+				CachedFile(songFile, "song_reparse_id", songFile.name, java.util.Date(), "hash", emptyList())
+			val initialSong = com.stevenfrew.beatprompter.cache.parse.SongInfoParser(songCachedFile).parse()
+			collection.add(initialSong)
+
+			assertTrue(initialSong.errors.isNotEmpty(), "Expected placeholder error before fragment fix")
+
+			val fixedRepertoire = FragmentFile(
+				CachedFile(
+					java.io.File.createTempFile("test_frag_fixed", ".txt").apply {
+						deleteOnExit()
+						writeText(
+							"""
+							{fragment: Repertoire}
+							{varstart:[[GuitaraokeMinimal]]?}
+							{audio:[[symtitle]]_[[GuitaraokeMinimal]].wav}
+							{varend}
+							""".trimIndent()
+						)
+					},
+					brokenRepertoire.id,
+					brokenRepertoire.name,
+					java.util.Date(),
+					"hash_fixed",
+					emptyList()
+				),
+				"Repertoire",
+				emptyList()
+			)
+			collection.add(fixedRepertoire)
+			collection.reparseSongFiles()
+
+			val updatedSong = collection["song_reparse_id"] as SongFile
+			assertTrue(updatedSong.errors.isEmpty(), "Expected errors to clear after reparse: ${updatedSong.errors}")
+			assertEquals(
+				listOf("reparsetest_guitaraokeminimal.wav"),
+				updatedSong.audioFiles["GuitaraokeMinimal"]
+			)
+		} finally {
+			Cache.cachedCloudItems = previousCollection
+		}
+	}
+
+	@Test
+	fun testGetFilesToRefreshOrdersFragmentsBeforeSong() {
+		val previousCollection = Cache.cachedCloudItems
+		try {
+			val globalFrag = createFragment("Global", "{var:MyVar,Value}")
+			val extraFrag = createFragment("ExtraFrag", "{bpm:120}")
+			val collection = CachedCloudCollection().apply {
+				add(globalFrag)
+				add(extraFrag)
+			}
+			Cache.cachedCloudItems = collection
+
+			val songFile = java.io.File.createTempFile("test_song_order", ".txt").apply {
+				deleteOnExit()
+				writeText(
+					"""
+					{title: Order Test}
+					{include: ExtraFrag}
+					Verse 1
+					""".trimIndent()
+				)
+			}
+			val songCachedFile =
+				CachedFile(songFile, "song_order_id", songFile.name, java.util.Date(), "hash", emptyList())
+			val parsedSong = com.stevenfrew.beatprompter.cache.parse.SongInfoParser(songCachedFile).parse()
+			collection.add(parsedSong)
+
+			val refreshList = collection.getFilesToRefresh(parsedSong, includeDependencies = true)
+			val songIndex = refreshList.indexOf(parsedSong)
+			assertTrue(refreshList.indexOf(globalFrag) in 0 until songIndex)
+			assertTrue(refreshList.indexOf(extraFrag) in 0 until songIndex)
+		} finally {
+			Cache.cachedCloudItems = previousCollection
+		}
+	}
 }

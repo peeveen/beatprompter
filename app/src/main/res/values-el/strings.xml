@@ -486,7 +486,7 @@
 	<string name="pref_sendInitialMidiMessagesPoint_summary">Πότε πρέπει να αποστέλλονται τα αρχικά μηνύματα MIDI;</string>
 	<string name="at_title_screen">Στην οθόνη τίτλου</string>
 	<string name="after_title_screen">Μετά την οθόνη τίτλου</string>
-	<string name="placeholder_not_yet_available">Το σύμβολο κράτησης θέσης {%1$s} χρησιμοποιήθηκε πριν οριστεί η ετικέτα.</string>
+	<string name="placeholder_not_yet_available">Το σύμβολο κράτησης θέσης %1$s χρησιμοποιήθηκε πριν οριστεί.</string>
 	<string name="fragment_not_found_error">Το συμπεριλαμβανόμενο τμήμα \'%1$s\' δεν βρέθηκε.</string>
 	<string name="circular_include_error">Εντοπίστηκε κυκλική συμπερίληψη για το τμήμα \'%1$s\'.</string>
 	<string name="fragment_tag_not_allowed_in_song">Η ετικέτα {fragment} μπορεί να χρησιμοποιηθεί μόνο στην αρχή ενός αρχείου τμήματος.</string>

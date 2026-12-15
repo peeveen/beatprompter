@@ -2,6 +2,8 @@ package com.stevenfrew.beatprompter.cache
 
 import com.stevenfrew.beatprompter.BeatPrompter
 import com.stevenfrew.beatprompter.Logger
+import com.stevenfrew.beatprompter.cache.parse.InvalidBeatPrompterFileException
+import com.stevenfrew.beatprompter.cache.parse.SongInfoParser
 import com.stevenfrew.beatprompter.cache.parse.TextContentParser
 import com.stevenfrew.beatprompter.comm.midi.message.MidiMessage
 import com.stevenfrew.beatprompter.midi.alias.Alias
@@ -87,6 +89,8 @@ class CachedCloudCollection {
 			}
 		}
 
+	operator fun get(id: String): CachedItem? = items[id]
+
 	fun add(cachedItem: CachedItem) {
 		items[cachedItem.id] = cachedItem
 	}
@@ -109,16 +113,29 @@ class CachedCloudCollection {
 				CacheComparisonResult.Same
 		} ?: CacheComparisonResult.Newer
 
-	fun removeNonExistent(storageIDs: Set<String>) {
+	fun removeNonExistent(storageIDs: Set<String>): List<CachedItem> {
+		val removed = items.values.filterNot { storageIDs.contains(it.id) }
 		// Delete no-longer-existing files.
-		items.values.filterIsInstance<CachedFile>().filterNot { storageIDs.contains(it.id) }
-			.forEach { f ->
-				if (!f.file.delete())
-					Logger.log({ "Failed to delete file: ${f.file.name}" }, true)
-			}
+		removed.filterIsInstance<CachedFile>().forEach { f ->
+			if (!f.file.delete())
+				Logger.log({ "Failed to delete file: ${f.file.name}" }, true)
+		}
 		// Keep remaining files.
 		items = items.filter { storageIDs.contains(it.value.id) }.toMutableMap()
+		return removed
 	}
+
+	fun reparseSongFiles() =
+		songFiles.forEach { songFile ->
+			val baseFile = CachedFile(songFile)
+			val reparsed = try {
+				SongInfoParser(baseFile).parse()
+			} catch (_: InvalidBeatPrompterFileException) {
+				Logger.log("Failed to re-parse song file: ${songFile.name}")
+				IrrelevantFile(baseFile)
+			}
+			items[reparsed.id] = reparsed
+		}
 
 	fun clear() = items.clear()
 
@@ -258,20 +275,19 @@ class CachedCloudCollection {
 		includeDependencies: Boolean
 	): List<CachedFile> =
 		mutableListOf<CachedFile>().apply {
-			if (fileToRefresh != null) {
+			if (fileToRefresh is SongFile && includeDependencies) {
+				addAll(getReferencedFragmentFiles(fileToRefresh))
 				add(fileToRefresh)
-				if (fileToRefresh is SongFile && includeDependencies) {
-					addAll(fileToRefresh.audioFiles.flatMap {
-						it.value.flatMap { audioFile ->
-							getMappedAudioFiles(
-								audioFile
-							)
-						}
-					})
-					addAll(fileToRefresh.imageFiles.flatMap { getMappedImageFiles(it) })
-					addAll(getReferencedFragmentFiles(fileToRefresh))
-				}
-			}
+				addAll(fileToRefresh.audioFiles.flatMap {
+					it.value.flatMap { audioFile ->
+						getMappedAudioFiles(
+							audioFile
+						)
+					}
+				})
+				addAll(fileToRefresh.imageFiles.flatMap { getMappedImageFiles(it) })
+			} else if (fileToRefresh != null)
+				add(fileToRefresh)
 		}
 
 	private fun getParentFolderIDs(subfolderID: String): Set<String> =
