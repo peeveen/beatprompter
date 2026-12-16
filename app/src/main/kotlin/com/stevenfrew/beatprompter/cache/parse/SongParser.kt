@@ -195,6 +195,11 @@ class SongParser(
 	private val showKey: Boolean
 	private val showCapo: Boolean
 	private val variationBpm: Double = songLoadInfo.songInfo.getBpm(songLoadInfo.variation)
+	private val variationKeySignature: String? =
+		songLoadInfo.songInfo.getKeySignature(songLoadInfo.variation)
+	private val variationBaseKeySignature: String? =
+		songLoadInfo.songInfo.getBaseKeySignature(songLoadInfo.variation)
+	private val variationCapo: Int = songLoadInfo.songInfo.getCapo(songLoadInfo.variation)
 	private val showBpm: ShowBPMContext
 	private val triggerContext: TriggerOutputContext
 	private val beatCounterTextOverlay: BeatCounterTextOverlay
@@ -230,11 +235,11 @@ class SongParser(
 	private var pendingTabLineDuration: Long? = null
 	private var pendingTabStartAndStopScrollTimes: Pair<Long, Long>? = null
 	private var pendingTabBeatEvents: EventBlock? = null
-	private var chordMap: ChordMap? = songLoadInfo.songInfo.firstChord?.let {
+	private var chordMap: ChordMap? = songLoadInfo.songInfo.getFirstChord(songLoadInfo.variation)?.let {
 		ChordMap(
 			songLoadInfo.songInfo.chords.toSet(),
 			it,
-			songLoadInfo.songInfo.keySignature
+			variationBaseKeySignature
 		).transpose(songLoadInfo.transposeShift)
 	}
 	private var firstParsedChord: String? = null
@@ -254,9 +259,9 @@ class SongParser(
 		val defaultMIDIOutputChannelPrefValue = BeatPrompter.preferences.defaultMIDIOutputChannel
 		defaultMidiOutputChannel = MidiMessage.getChannelFromBitmask(defaultMIDIOutputChannelPrefValue)
 		showKey =
-			BeatPrompter.preferences.showKey && !songLoadInfo.songInfo.keySignature.isNullOrBlank()
+			BeatPrompter.preferences.showKey && !variationKeySignature.isNullOrBlank()
 		showCapo =
-			(BeatPrompter.preferences.showCapo || songLoadInfo.songInfo is UltimateGuitarSongInfo) && songLoadInfo.songInfo.capo != 0
+			(BeatPrompter.preferences.showCapo || songLoadInfo.songInfo is UltimateGuitarSongInfo) && variationCapo != 0
 		showBpm =
 			if (variationBpm > 0.0) BeatPrompter.preferences.showBPMContext else ShowBPMContext.No
 
@@ -274,7 +279,7 @@ class SongParser(
 
 		val selectedVariation = songLoadInfo.variation
 		val audioFilenamesForThisVariation =
-			songLoadInfo.songInfo.audioFiles[selectedVariation] ?: listOf()
+			songLoadInfo.songInfo.getAudioFiles(selectedVariation)
 		flatAudioFiles =
 			audioFilenamesForThisVariation.filter { !AudioTag.isNoneFilename(it) }.mapNotNull {
 				supportFileResolver.getMappedAudioFiles(it).firstOrNull()
@@ -288,16 +293,17 @@ class SongParser(
 				lengthOfBackingTrack
 			else
 				variationDuration
-		if (songTime > 0 && songLoadInfo.songInfo.totalPauseDuration > songTime) {
+		if (songTime > 0 && songLoadInfo.songInfo.getTotalPauseDuration(selectedVariation) > songTime) {
 			addError(ContentParsingError(R.string.pauseLongerThanSong))
 			ongoingBeatInfo = SongBeatInfo(scrollMode = ScrollingMode.Manual)
 			currentLineBeatInfo = LineBeatInfo(ongoingBeatInfo)
 			songTime = 0
 		}
 
+		val variationBars = songLoadInfo.songInfo.getBars(selectedVariation)
 		timePerBar =
-			if (songTime > 0L)
-				(songTime.toDouble() / songLoadInfo.songInfo.bars).toLong()
+			if (songTime > 0L && variationBars > 0)
+				(songTime.toDouble() / variationBars).toLong()
 			else
 				0
 	}
@@ -313,8 +319,8 @@ class SongParser(
 		}?.toDisplayString()
 		return ChordMap(
 			chordTags.map { it.name }.toSet(),
-			songLoadInfo.songInfo.firstChord ?: firstParsedChord ?: "C",
-			songLoadInfo.songInfo.keySignature
+			songLoadInfo.songInfo.getFirstChord(songLoadInfo.variation) ?: firstParsedChord ?: "C",
+			variationBaseKeySignature
 		)
 	}
 
@@ -1266,7 +1272,7 @@ class SongParser(
 				)
 			if (showKey) {
 				val keyString =
-					BeatPrompter.appResources.getString(R.string.keyPrefix) + ": " + songLoadInfo.songInfo.keySignature
+					BeatPrompter.appResources.getString(R.string.keyPrefix) + ": " + variationKeySignature
 				startScreenStrings.add(
 					ScreenString.create(
 						keyString,
@@ -1280,7 +1286,7 @@ class SongParser(
 			}
 			if (showCapo) {
 				val keyString =
-					BeatPrompter.appResources.getString(R.string.capoPrefix) + " " + songLoadInfo.songInfo.capo
+					BeatPrompter.appResources.getString(R.string.capoPrefix) + " " + variationCapo
 				startScreenStrings.add(
 					ScreenString.create(
 						keyString,

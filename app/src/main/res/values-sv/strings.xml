@@ -500,4 +500,5 @@ text och [Em]ackord i takt med musiken.\n
 	<string name="pref_fullWidthTabs_summary">Sträck ut gitarrtabulaturgrafiken över hela skärmens bredd.</string>
 	<string name="timing_not_allowed_on_end_of_tab">Tidstaggar (kommatecken, {b}, {bpm} m.m.) är inte tillåtna på raden {end_of_tab}. Placera tidsangivelser på raden {start_of_tab} istället.</string>
 	<string name="whats_new">Nyheter …</string>
+	<string name="tag_not_allowed_in_conditional_section">Taggen {%1$s} kan inte användas i ett villkorligt avsnitt.</string>
 </resources>

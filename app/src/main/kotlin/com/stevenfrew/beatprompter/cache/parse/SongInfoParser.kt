@@ -48,6 +48,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfVariationInclusio
 import com.stevenfrew.beatprompter.cache.parse.tag.song.TagTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.TimeTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.TitleTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.TransposeTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.VariationsTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.WithMidiDeviceTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.WithoutMidiDeviceTag
@@ -56,6 +57,7 @@ import com.stevenfrew.beatprompter.chord.Chord
 import com.stevenfrew.beatprompter.midi.MidiTrigger
 import com.stevenfrew.beatprompter.midi.SongTrigger
 import com.stevenfrew.beatprompter.song.ScrollingMode
+import com.stevenfrew.beatprompter.song.VariationSongInfo
 import org.w3c.dom.Element
 
 @ParseTags(
@@ -86,13 +88,18 @@ import org.w3c.dom.Element
 	EndOfVariationExclusionTag::class,
 	StartOfVariationInclusionTag::class,
 	EndOfVariationInclusionTag::class,
+	WithoutMidiDeviceTag::class,
+	EndWithoutMidiDeviceTag::class,
+	WithMidiDeviceTag::class,
+	EndWithMidiDeviceTag::class,
 	BeatStopTag::class,
 	AudioTag::class,
 	VariationsTag::class,
 	ChordTag::class,
 	YearTag::class,
 	IconTag::class,
-	CapoTag::class
+	CapoTag::class,
+	TransposeTag::class
 )
 @IgnoreTags(
 	LegacyTag::class,
@@ -102,10 +109,6 @@ import org.w3c.dom.Element
 	CountTag::class,
 	StartOfHighlightTag::class,
 	EndOfHighlightTag::class,
-	WithoutMidiDeviceTag::class,
-	EndWithoutMidiDeviceTag::class,
-	WithMidiDeviceTag::class,
-	EndWithMidiDeviceTag::class,
 	ActivateMidiAliasesTag::class,
 	DeactivateMidiAliasesTag::class,
 	MuteTag::class
@@ -118,14 +121,23 @@ class SongInfoParser(private val cachedCloudFile: CachedFile) :
 	private var mTitle: String? = null
 	override val title: String? get() = mTitle
 	private var artist: String? = null
-	private var key: String? = null
-	private var capo: Int = 0
+	private var defaultKey: String? = null
+	private val variationKeys = mutableMapOf<String, String>()
+	private var defaultCapo: Int = 0
+	private val variationCapos = mutableMapOf<String, Int>()
+	private val defaultTransposes = mutableListOf<String>()
+	private val variationTransposes = mutableMapOf<String, MutableList<String>>()
+	private var defaultHasSeenContent = false
+	private val variationsWithContent = mutableSetOf<String>()
 	private var defaultBpm: Double = 0.0
 	private val variationBpms = mutableMapOf<String, Double>()
-	private var bars: Int = 0
-	private var beats: Int = 0
+	private var defaultBars: Int = 0
+	private val variationBars = mutableMapOf<String, Int>()
+	private var defaultFirstChord: String? = null
+	private val variationFirstChords = mutableMapOf<String, String>()
 	private val chords: MutableList<String> = mutableListOf()
-	private var totalPauseDuration: Long = 0L
+	private var defaultTotalPauseDuration: Long = 0L
+	private val variationTotalPauseDurations = mutableMapOf<String, Long>()
 	private var defaultDuration: Long = 0L
 	private val variationDurations = mutableMapOf<String, Long>()
 	private val imageFiles = mutableListOf<String>()
@@ -152,6 +164,18 @@ class SongInfoParser(private val cachedCloudFile: CachedFile) :
 		return super.parse(element)
 	}
 
+	private fun applyToLineVariations(
+		defaultVariationName: String,
+		onDefault: () -> Unit,
+		onVariation: (String) -> Unit
+	) {
+		if (variations.isEmpty()) {
+			if (!currentLineExcludedVariations.contains(defaultVariationName))
+				onDefault()
+		} else
+			variations.subtract(currentLineExcludedVariations).forEach(onVariation)
+	}
+
 	override fun parseLine(line: TextContentLine<SongFile>): Boolean {
 		super.parseLine(line)
 		++lines
@@ -160,7 +184,7 @@ class SongInfoParser(private val cachedCloudFile: CachedFile) :
 		val titleTag = tagSequence.filterIsInstance<TitleTag>().firstOrNull()
 		val artistTag = tagSequence.filterIsInstance<ArtistTag>().firstOrNull()
 		val keyTag = tagSequence.filterIsInstance<KeyTag>().firstOrNull()
-		val chordTags = tagSequence.filterIsInstance<ChordTag>()
+		val chordTags = tagSequence.filterIsInstance<ChordTag>().toList()
 		val midiSongSelectTriggerTag =
 			tagSequence.filterIsInstance<MidiSongSelectTriggerTag>().firstOrNull()
 		val midiProgramChangeTriggerTag =
@@ -171,12 +195,13 @@ class SongInfoParser(private val cachedCloudFile: CachedFile) :
 		val beatStopTag = tagSequence.filterIsInstance<BeatStopTag>().firstOrNull()
 		val timeTag = tagSequence.filterIsInstance<TimeTag>().firstOrNull()
 		val imageTags = line.tags.filterIsInstance<ImageTag>()
-		val pauseTag = tagSequence.filterIsInstance<PauseTag>().firstOrNull()
+		val linePauseDuration = tagSequence.filterIsInstance<PauseTag>().sumOf { it.duration }
 		val tagTags = tagSequence.filterIsInstance<TagTag>()
 		val ratingTag = tagSequence.filterIsInstance<RatingTag>().firstOrNull()
 		val yearTag = tagSequence.filterIsInstance<YearTag>().firstOrNull()
 		val iconTag = tagSequence.filterIsInstance<IconTag>().firstOrNull()
 		val capoTag = tagSequence.filterIsInstance<CapoTag>().firstOrNull()
+		val transposeTags = tagSequence.filterIsInstance<TransposeTag>().toList()
 
 		if (titleTag != null)
 			mTitle = titleTag.title
@@ -184,13 +209,25 @@ class SongInfoParser(private val cachedCloudFile: CachedFile) :
 		if (artistTag != null)
 			artist = artistTag.artist
 
+		val defaultVariationName = BeatPrompter.appResources.getString(R.string.defaultVariationName)
 		if (keyTag != null)
-			key = keyTag.key
+			applyToLineVariations(
+				defaultVariationName,
+				onDefault = { defaultKey = keyTag.key },
+				onVariation = { variationKeys[it] = keyTag.key }
+			)
 
 		if (filterOnlyTag != null)
 			isFilterOnly = true
 
 		chords.addAll(chordTags.map { it.name })
+		val lineFirstChord = chordTags.map { it.name }.firstOrNull { Chord.isChord(it) }
+		if (lineFirstChord != null)
+			applyToLineVariations(
+				defaultVariationName,
+				onDefault = { if (defaultFirstChord == null) defaultFirstChord = lineFirstChord },
+				onVariation = { variationFirstChords.putIfAbsent(it, lineFirstChord) }
+			)
 
 		if (midiSongSelectTriggerTag != null)
 			midiSongSelectTrigger = midiSongSelectTriggerTag.trigger
@@ -198,37 +235,36 @@ class SongInfoParser(private val cachedCloudFile: CachedFile) :
 		if (midiProgramChangeTriggerTag != null)
 			midiProgramChangeTrigger = midiProgramChangeTriggerTag.trigger
 
-		val defaultVariationName = BeatPrompter.appResources.getString(R.string.defaultVariationName)
-		if (bpmTag != null) {
-			if (variations.isEmpty()) {
-				if (!currentLineExcludedVariations.contains(defaultVariationName))
-					defaultBpm = bpmTag.bpm
-			} else
-				variations.subtract(currentLineExcludedVariations).forEach {
-					variationBpms[it] = bpmTag.bpm
+		if (bpmTag != null)
+			applyToLineVariations(
+				defaultVariationName,
+				onDefault = { defaultBpm = bpmTag.bpm },
+				onVariation = { variationBpms[it] = bpmTag.bpm }
+			)
+
+		if (linePauseDuration > 0L)
+			applyToLineVariations(
+				defaultVariationName,
+				onDefault = { defaultTotalPauseDuration += linePauseDuration },
+				onVariation = {
+					variationTotalPauseDurations[it] =
+						(variationTotalPauseDurations[it] ?: 0L) + linePauseDuration
 				}
-		}
+			)
 
-		if (pauseTag != null)
-			totalPauseDuration += pauseTag.duration
+		if (timeTag != null)
+			applyToLineVariations(
+				defaultVariationName,
+				onDefault = { defaultDuration = timeTag.duration },
+				onVariation = { variationDurations[it] = timeTag.duration }
+			)
 
-		if (timeTag != null) {
-			if (variations.isEmpty()) {
-				if (!currentLineExcludedVariations.contains(defaultVariationName))
-					defaultDuration = timeTag.duration
-			} else
-				variations.subtract(currentLineExcludedVariations).forEach {
-					variationDurations[it] = timeTag.duration
-				}
-		}
-
-		if (beatStartTag != null || beatStopTag != null) {
-			if (variations.isEmpty()) {
-				if (!currentLineExcludedVariations.contains(defaultVariationName))
-					hasDefaultBeatStartOrStop = true
-			} else
-				mixedModeVariations.addAll(variations.subtract(currentLineExcludedVariations))
-		}
+		if ((beatStartTag != null) || (beatStopTag != null))
+			applyToLineVariations(
+				defaultVariationName,
+				onDefault = { hasDefaultBeatStartOrStop = true },
+				onVariation = { mixedModeVariations.add(it) }
+			)
 
 		if (ratingTag != null)
 			rating = ratingTag.rating
@@ -240,52 +276,67 @@ class SongInfoParser(private val cachedCloudFile: CachedFile) :
 			icon = iconTag.icon
 
 		if (capoTag != null)
-			capo = capoTag.value
+			applyToLineVariations(
+				defaultVariationName,
+				onDefault = { defaultCapo = capoTag.value },
+				onVariation = { variationCapos[it] = capoTag.value }
+			)
 
-		if (line.lineWithNoTags.isNotBlank() || imageTags.isNotEmpty() || chordTags.any()) {
-			bars += currentLineBeatInfo.bpl
-			beats += currentLineBeatInfo.beats
+		if (transposeTags.isNotEmpty()) {
+			val transposeValues = transposeTags.map { it.value }
+			applyToLineVariations(
+				defaultVariationName,
+				onDefault = { if (!defaultHasSeenContent) defaultTransposes.addAll(transposeValues) },
+				onVariation = {
+					if (!defaultHasSeenContent && !variationsWithContent.contains(it))
+						variationTransposes.getOrPut(it) { mutableListOf() }.addAll(transposeValues)
+				}
+			)
 		}
+
+		if (line.lineWithNoTags.isNotBlank() || imageTags.isNotEmpty() || chordTags.isNotEmpty())
+			applyToLineVariations(
+				defaultVariationName,
+				onDefault = {
+					defaultBars += currentLineBeatInfo.bpl
+					defaultHasSeenContent = true
+				},
+				onVariation = {
+					variationBars[it] = (variationBars[it] ?: 0) + currentLineBeatInfo.bpl
+					variationsWithContent.add(it)
+				}
+			)
 
 		imageFiles.addAll(imageTags.map { it.filename })
 		tags.addAll(tagTags.map { it.tag })
 		return true
 	}
 
-	private val firstChord: String?
-		get() = chords.firstOrNull { Chord.isChord(it) }
-
 	override fun getResult(): SongFile {
 		val effectiveVariations =
 			if (variations.isEmpty()) listOf(BeatPrompter.appResources.getString(R.string.defaultVariationName)) else variations
-		val finalMixedModeVariations =
-			if (hasDefaultBeatStartOrStop)
-				mixedModeVariations + effectiveVariations
-			else
-				mixedModeVariations
-		val finalVariationBpms = effectiveVariations.associateWith {
-			variationBpms[it] ?: defaultBpm
-		}.filterValues { it > 0.0 }
-		val songBpm = finalVariationBpms.values.firstOrNull() ?: defaultBpm
-		val finalVariationDurations = effectiveVariations.associateWith {
-			variationDurations[it] ?: defaultDuration
-		}.filterValues { it != 0L }
-		val songDuration = finalVariationDurations.values.firstOrNull() ?: defaultDuration
+		val finalVariationSongInfo = effectiveVariations.associateWith { v ->
+			VariationSongInfo(
+				bpm = variationBpms[v] ?: defaultBpm,
+				duration = variationDurations[v] ?: defaultDuration,
+				key = (variationKeys[v] ?: defaultKey)?.takeIf { it.isNotBlank() },
+				capo = variationCapos[v] ?: defaultCapo,
+				transposes = defaultTransposes + (variationTransposes[v] ?: emptyList()),
+				audioFiles = variationAudioTags[v]?.map { it.normalizedFilename } ?: emptyList(),
+				isMixedMode = hasDefaultBeatStartOrStop || mixedModeVariations.contains(v),
+				firstChord = defaultFirstChord ?: variationFirstChords[v],
+				totalPauseDuration = defaultTotalPauseDuration + (variationTotalPauseDurations[v] ?: 0L),
+				bars = defaultBars + (variationBars[v] ?: 0)
+			)
+		}
 		return if (mTitle.isNullOrBlank())
 			throw InvalidBeatPrompterFileException(R.string.noTitleFound, cachedCloudFile.name)
 		else
 			SongFile(
 				cachedCloudFile,
 				lines,
-				bars,
 				mTitle!!,
 				artist ?: "",
-				key,
-				songBpm,
-				songDuration,
-				finalMixedModeVariations.toList(),
-				totalPauseDuration,
-				variationAudioTags.mapValues { kvp -> kvp.value.map { it.normalizedFilename } },
 				imageFiles,
 				tags.toSet(),
 				midiProgramChangeTrigger
@@ -296,13 +347,9 @@ class SongInfoParser(private val cachedCloudFile: CachedFile) :
 				rating,
 				year,
 				icon,
-				effectiveVariations,
 				chords,
-				firstChord,
-				capo,
 				errors,
-				finalVariationBpms,
-				finalVariationDurations
+				finalVariationSongInfo
 			)
 	}
 }

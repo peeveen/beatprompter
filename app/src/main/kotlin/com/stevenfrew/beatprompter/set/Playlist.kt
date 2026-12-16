@@ -28,7 +28,11 @@ internal class Playlist private constructor(
 	fun sortByArtist(): Playlist =
 		Playlist(buildSongList(songs.sortedBy { it.first.sortableArtist }))
 
-	fun sortByKey(): Playlist = Playlist(buildSongList(songs.sortedBy { it.first.keySignature }))
+	fun sortByKey(resolveVariation: ((SongInfo, String?) -> String)? = null): Playlist =
+		Playlist(buildSongList(songs.sortedBy { [song, variation] ->
+			val effectiveVariation = resolveVariation?.invoke(song, variation) ?: variation
+			effectiveVariation?.let { song.getKeySignature(it) } ?: song.keySignature
+		}))
 	fun sortByYear(): Playlist = Playlist(buildSongList(songs.sortedBy { it.first.year }))
 	fun sortByIcon(): Playlist = Playlist(buildSongList(songs.sortedBy { it.first.icon }))
 

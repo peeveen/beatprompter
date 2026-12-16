@@ -42,6 +42,7 @@ abstract class TextContentParser<TFileResult>(
 
 	protected open val isExcludingLines: Boolean get() = false
 	protected open val includeGlobalFragment: Boolean get() = false
+	protected open fun isInConditionalSection(line: TextContentLine<TFileResult>): Boolean = false
 
 	override fun parse(element: Element?): TFileResult {
 		val tagParseHelper = TagParsingUtility.getTagParsingHelper(this)
@@ -86,6 +87,7 @@ abstract class TextContentParser<TFileResult>(
 				useUnicodeEllipsis,
 				trimTrailingPunctuation
 			)
+				val inConditionalSection = isInConditionalSection(textLine)
 				val lineTags = mutableSetOf<KClass<out Tag>>()
 				textLine.tags.forEach { tag ->
 					val tagClass = tag::class
@@ -96,9 +98,10 @@ abstract class TextContentParser<TFileResult>(
 					val lineExclusiveTags = tagClass.annotations.filterIsInstance<LineExclusive>()
 					val alreadyUsedInFile = fileTags.contains(tagClass)
 					val alreadyUsedInLine = lineTags.contains(tagClass)
-					fileTags.add(tagClass)
+					if (!inConditionalSection)
+						fileTags.add(tagClass)
 					lineTags.add(tagClass)
-					if (isOncePerFile && alreadyUsedInFile)
+					if (isOncePerFile && !inConditionalSection && alreadyUsedInFile)
 						addError(ContentParsingError(tag, R.string.tag_used_multiple_times_in_file, tag.name))
 					if (isOncePerLine && alreadyUsedInLine)
 						addError(ContentParsingError(tag, R.string.tag_used_multiple_times_in_line, tag.name))

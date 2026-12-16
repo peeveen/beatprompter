@@ -24,28 +24,19 @@ class UltimateGuitarSongInfo(private val tabInfo: TabInfo) : SongInfoProvider, S
 	override val votes get() = tabInfo.votes
 	override val id get() = tabInfo.tabUrl
 	override val icon get() = null
-	override val isBeatScrollable = false
-	override val isSmoothScrollable = false
 	override val rating get() = tabInfo.rating.roundToInt()
 	override val year = null
 	override val lastModified = Date()
-	override val variations =
-		listOf(BeatPrompter.appResources.getString(R.string.defaultVariationName))
-	override val mixedModeVariations = listOf<String>()
-	override val firstChord = null
+	override val variationSongInfo =
+		mapOf(BeatPrompter.appResources.getString(R.string.defaultVariationName) to VariationSongInfo(bars = 4))
 	override val lines = 1
-	override val bars = 4
 	override val capo get() = getSong()?.tabView?.meta?.capo ?: 0
-	override val bpm: Double = 120.0
-	override val variationBpms = mapOf<String, Double>()
+	override fun getCapo(variation: String): Int = capo
 	override val programChangeTrigger = SongTrigger.DEAD_TRIGGER
 	override val songSelectTrigger = SongTrigger.DEAD_TRIGGER
 	override val chords = listOf<String>()
 	override val tags = setOf<String>()
 	override val errors = listOf<ContentParsingError>()
-	override val duration = 0L
-	override val variationDurations = mapOf<String, Long>()
-	override val totalPauseDuration = 0L
 	override val songContentProvider
 		get() = object : TextContentProvider {
 			override fun getContent(): String {
@@ -54,7 +45,8 @@ class UltimateGuitarSongInfo(private val tabInfo: TabInfo) : SongInfoProvider, S
 			}
 		}
 	override val keySignature = tabInfo.key.ifBlank { null }
-	override val audioFiles = mapOf<String, List<String>>()
+	override fun getBaseKeySignature(variation: String): String? = keySignature
+	override fun getKeySignature(variation: String): String? = keySignature
 	override val defaultVariation = ""
 	override fun matchesTrigger(trigger: SongTrigger): Boolean = false
 

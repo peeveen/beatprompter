@@ -36,4 +36,8 @@ class SongListAdapter(
 	override fun hasAudio(item: PlaylistNode): Boolean =
 		resolveVariation?.let { item.songInfo.hasAudio(it(item)) }
 			?: super.hasAudio(item)
+
+	override fun getKeySignature(item: PlaylistNode): String? =
+		resolveVariation?.let { item.songInfo.getKeySignature(it(item)) }
+			?: item.songInfo.keySignature
 }

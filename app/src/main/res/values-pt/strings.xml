@@ -500,4 +500,5 @@ letras e [Em]acordes no ritmo da batida.\n
 	<string name="pref_fullWidthTabs_summary">Estender os gráficos da tablatura de guitarra por toda a largura da tela.</string>
 	<string name="timing_not_allowed_on_end_of_tab">Tags de tempo (vírgulas, {b}, {bpm}, etc.) não são permitidas na linha {end_of_tab}. Coloque o tempo na linha {start_of_tab}.</string>
 	<string name="whats_new">Novidades …</string>
+	<string name="tag_not_allowed_in_conditional_section">A tag {%1$s} não pode ser usada dentro de uma seção condicional.</string>
 </resources>

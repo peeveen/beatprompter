@@ -157,8 +157,37 @@ open class KeySignatureDefinition(
 				}
 			}
 
-		fun getKeySignature(key: String?, firstChord: String?, shift: Int = 0): KeySignature? =
-			getKeySignature(key) ?: getKeySignature(firstChord, shift)
+		fun getKeySignature(
+			key: String?,
+			firstChord: String?,
+			shift: Int = 0,
+			transposes: List<String> = emptyList()
+		): KeySignature? =
+			getKeySignature(key)?.let { applyTransposes(it, transposes) }
+				?: applyTransposes(getKeySignature(firstChord), transposes)?.shift(shift)
+
+		private fun applyTransposes(
+			baseKey: KeySignature?,
+			transposes: List<String>
+		): KeySignature? {
+			var current = baseKey ?: return null
+			for (amount in transposes) {
+				current = try {
+					val shiftAmount = amount.toInt()
+					if ((shiftAmount < NUMBER_OF_KEYS) && (shiftAmount > -NUMBER_OF_KEYS))
+						current.shift(shiftAmount) ?: current
+					else
+						current
+				} catch (_: NumberFormatException) {
+					try {
+						valueOf(Chord.parse(amount)) ?: current
+					} catch (_: InvalidChordException) {
+						current
+					}
+				}
+			}
+			return current
+		}
 	}
 
 	/**

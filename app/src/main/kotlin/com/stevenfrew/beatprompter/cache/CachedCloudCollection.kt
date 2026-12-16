@@ -278,8 +278,8 @@ class CachedCloudCollection {
 			if (fileToRefresh is SongFile && includeDependencies) {
 				addAll(getReferencedFragmentFiles(fileToRefresh))
 				add(fileToRefresh)
-				addAll(fileToRefresh.audioFiles.flatMap {
-					it.value.flatMap { audioFile ->
+				addAll(fileToRefresh.variationSongInfo.values.flatMap {
+					it.audioFiles.flatMap { audioFile ->
 						getMappedAudioFiles(
 							audioFile
 						)

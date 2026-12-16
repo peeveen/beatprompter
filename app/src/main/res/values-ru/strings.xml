@@ -500,4 +500,5 @@
 	<string name="pref_fullWidthTabs_summary">Растягивать графику гитарной табулатуры на всю ширину экрана.</string>
 	<string name="timing_not_allowed_on_end_of_tab">Теги тайминга (запятые, {b}, {bpm} и т. п.) не допускаются в строке {end_of_tab}. Вместо этого указывайте тайминг в строке {start_of_tab}.</string>
 	<string name="whats_new">Что нового …</string>
+	<string name="tag_not_allowed_in_conditional_section">Тег {%1$s} нельзя использовать внутри условного раздела.</string>
 </resources>
