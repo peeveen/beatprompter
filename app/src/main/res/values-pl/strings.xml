@@ -505,4 +505,6 @@ teksty i [Em]akordy w rytmie muzyki.\n
 	<string name="reparsingSongs">Aktualizowanie utworów</string>
 	<string name="reparsingSong">Ponowne analizowanie %1$s</string>
 	<string name="savingDatabase">Zapisywanie bazy danych …</string>
+	<string name="tag_must_be_on_own_line">Znacznik {%1$s} musi znajdować się w osobnym wierszu bez innej zawartości ani znaczników.</string>
+	<string name="no_other_visible_content_on_line">W wierszu zawierającym znacznik {%1$s} nie jest dozwolona żadna inna widoczna zawartość (tekst, akordy itp.).</string>
 </resources>

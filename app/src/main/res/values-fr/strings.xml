@@ -505,4 +505,6 @@ les paroles et [Em]accords en rythme.\n
 	<string name="reparsingSongs">Mise à jour des chansons</string>
 	<string name="reparsingSong">Réanalyse de %1$s</string>
 	<string name="savingDatabase">Enregistrement de la base de données …</string>
+	<string name="tag_must_be_on_own_line">La balise {%1$s} doit apparaître seule sur sa propre ligne, sans autre contenu ni balise.</string>
+	<string name="no_other_visible_content_on_line">Aucun autre contenu visible (paroles, accords, etc.) n\'est autorisé sur une ligne contenant une balise {%1$s}.</string>
 </resources>

@@ -27,6 +27,17 @@
 		android:textSize="18sp" />
 
 	<ImageView
+		android:id="@+id/filterErrorIcon"
+		android:layout_width="30dip"
+		android:layout_height="30dip"
+		android:layout_gravity="center_vertical"
+		android:layout_marginEnd="5dp"
+		android:contentDescription="@string/pointlessString"
+		android:scaleType="fitCenter"
+		android:src="@drawable/error"
+		android:visibility="gone" />
+
+	<ImageView
 		android:id="@+id/filterSelectedIcon"
 		android:layout_width="wrap_content"
 		android:layout_height="fill_parent"

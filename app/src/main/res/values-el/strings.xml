@@ -505,4 +505,6 @@
 	<string name="reparsingSongs">Ενημέρωση τραγουδιών</string>
 	<string name="reparsingSong">Επανανάλυση %1$s</string>
 	<string name="savingDatabase">Αποθήκευση βάσης δεδομένων …</string>
+	<string name="tag_must_be_on_own_line">Η ετικέτα {%1$s} πρέπει να βρίσκεται στη δική της γραμμή χωρίς άλλο περιεχόμενο ή ετικέτες.</string>
+	<string name="no_other_visible_content_on_line">Δεν επιτρέπεται άλλο ορατό περιεχόμενο (στίχοι, συγχορδίες κ.λπ.) σε γραμμή που περιέχει την ετικέτα {%1$s}.</string>
 </resources>

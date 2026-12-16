@@ -1,18 +1,18 @@
 package com.stevenfrew.beatprompter.cache.parse.tag.song
 
-import com.stevenfrew.beatprompter.cache.parse.tag.Tag
 import com.stevenfrew.beatprompter.util.splitAndTrim
 
-abstract class StartOfVariationTag internal constructor(
+sealed class StartOfVariationTag(
 	name: String,
 	lineNumber: Int,
 	position: Int,
 	value: String
-) : Tag(
+) : ConditionalSectionTag(
 	name,
 	lineNumber,
 	position,
 ) {
+	override val sectionType: ConditionalSectionType = ConditionalSectionType.Variation
 	data class VariationEntry(val name: String, val isOptional: Boolean)
 
 	val variationEntries: List<VariationEntry> = value.splitAndTrim(",")

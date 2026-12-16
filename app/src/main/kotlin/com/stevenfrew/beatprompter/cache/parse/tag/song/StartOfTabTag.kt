@@ -1,9 +1,13 @@
 package com.stevenfrew.beatprompter.cache.parse.tag.song
 
+import com.stevenfrew.beatprompter.cache.parse.tag.DisallowedLineContent
+import com.stevenfrew.beatprompter.cache.parse.tag.NoOtherLineContent
+import com.stevenfrew.beatprompter.cache.parse.tag.OncePerLine
 import com.stevenfrew.beatprompter.cache.parse.tag.Tag
 import com.stevenfrew.beatprompter.cache.parse.tag.TagName
 import com.stevenfrew.beatprompter.cache.parse.tag.TagType
 import com.stevenfrew.beatprompter.cache.parse.tag.TagParsingUtility
+import com.stevenfrew.beatprompter.cache.parse.tag.Visible
 import com.stevenfrew.beatprompter.cache.parse.tag.find.Type
 import com.stevenfrew.beatprompter.util.splitAndTrim
 
@@ -12,6 +16,9 @@ enum class TabMode {
 	Animated
 }
 
+@OncePerLine
+@Visible
+@NoOtherLineContent(DisallowedLineContent.VisibleContent)
 @TagName("start_of_tab", "startoftab", "sot")
 @TagType(Type.Directive)
 /**

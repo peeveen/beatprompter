@@ -67,6 +67,7 @@ class SongFile(
 		writeStringsToElement(doc, element, TAGS_TAG, tags)
 		writeStringsToElement(doc, element, IMAGE_FILES_TAG, imageFiles)
 		writeStringsToElement(doc, element, CHORDS_TAG, chords.toSet())
+		writeErrorsToElement(doc, element, errors)
 		writeVariationSongInfoToElement(doc, element, variationSongInfo)
 
 		if (!songSelectTrigger.isDeadTrigger)
@@ -112,6 +113,9 @@ class SongFile(
 		private const val VARIATION_ATTRIBUTE = "variation"
 		private const val AUDIO_FILE_TAG = "audioFile"
 		private const val TRANSPOSE_TAG = "transpose"
+		private const val ERROR_TAG = "error"
+		private const val ERROR_LINE_NUMBER_ATTRIBUTE = "lineNumber"
+		private const val ERROR_SOURCE_FILE_ATTRIBUTE = "sourceFile"
 
 		private const val PROGRAM_CHANGE_TRIGGER_TAG = "programChangeTrigger"
 		private const val SONG_SELECT_TRIGGER_TAG = "songSelectTrigger"
@@ -139,6 +143,7 @@ class SongFile(
 					val tags = getStringsFromElement(element, TAGS_TAG).toSet()
 					val imageFiles = getStringsFromElement(element, IMAGE_FILES_TAG)
 					val chords = getStringsFromElement(element, CHORDS_TAG)
+					val errors = getErrorsFromElement(element)
 
 					val variationSongInfo = getVariationSongInfoFromElement(element)
 					if (variationSongInfo.isEmpty())
@@ -167,7 +172,7 @@ class SongFile(
 						year,
 						icon,
 						chords,
-						listOf(),
+						errors,
 						variationSongInfo,
 						parsedForUser
 					)
@@ -228,6 +233,34 @@ class SongFile(
 					}
 				}
 			}
+
+		private fun getErrorsFromElement(element: Element): List<ContentParsingError> =
+			mutableListOf<ContentParsingError>().apply {
+				element.getElementsByTagName(ERROR_TAG).run {
+					repeat(length) {
+						val tagElement = item(it) as Element
+						val lineNumber =
+							tagElement.getAttribute(ERROR_LINE_NUMBER_ATTRIBUTE).takeIf(String::isNotBlank)?.toIntOrNull() ?: -1
+						val sourceFile =
+							tagElement.getAttribute(ERROR_SOURCE_FILE_ATTRIBUTE).takeIf(String::isNotBlank)
+						add(ContentParsingError(lineNumber, sourceFile, tagElement.textContent))
+					}
+				}
+			}
+
+		private fun writeErrorsToElement(
+			doc: Document,
+			element: Element,
+			errors: Iterable<ContentParsingError>
+		) = errors.forEach { error ->
+			doc.createElement(ERROR_TAG).apply {
+				if (error.lineNumber != -1)
+					setAttribute(ERROR_LINE_NUMBER_ATTRIBUTE, error.lineNumber.toString())
+				error.sourceFile?.also { setAttribute(ERROR_SOURCE_FILE_ATTRIBUTE, it) }
+				textContent = error.message
+				element.appendChild(this)
+			}
+		}
 
 		private fun writeStringsToElement(
 			doc: Document,

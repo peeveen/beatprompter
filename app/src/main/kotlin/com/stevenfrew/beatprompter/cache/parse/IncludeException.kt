@@ -9,3 +9,6 @@ class CircularIncludeException(fragmentName: String, sourceLine: SourceLine? = n
 
 class FragmentNotFoundException(fragmentName: String, sourceLine: SourceLine? = null) :
 	IncludeException(fragmentName, sourceLine, "Fragment '$fragmentName' was not found")
+
+class InlineIncludeException(fragmentName: String, sourceLine: SourceLine? = null) :
+	IncludeException(fragmentName, sourceLine, "{include} tag must be on its own line")

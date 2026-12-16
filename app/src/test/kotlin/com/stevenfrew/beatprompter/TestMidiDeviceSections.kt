@@ -177,12 +177,18 @@ class TestMidiDeviceSections {
 	}
 
 	@Test
-	fun testSingleLineSectionsAndDeviceAliasMatching() {
+	fun testDeviceAliasMatching() {
 		val songText = """
-			{title: Single Line And Alias Test}
-			{with_midi_device: My Pedalboard}Single Line Included By Alias{end_with_midi_device}
-			{with_midi_device: WIDI Master}Single Line Included By Name{end_with_midi_device}
-			{without_midi_device: My Pedalboard}Single Line Excluded By Alias{end_without_midi_device}
+			{title: Alias Matching Test}
+			{with_midi_device: My Pedalboard}
+			Included By Alias
+			{end_with_midi_device}
+			{with_midi_device: WIDI Master}
+			Included By Name
+			{end_with_midi_device}
+			{without_midi_device: My Pedalboard}
+			Excluded By Alias
+			{end_without_midi_device}
 			Always Here
 		"""
 
@@ -194,8 +200,8 @@ class TestMidiDeviceSections {
 		assertTrue(errors.isEmpty())
 		assertEquals(
 			listOf(
-				"Single Line Included By Alias",
-				"Single Line Included By Name",
+				"Included By Alias",
+				"Included By Name",
 				"Always Here"
 			),
 			lines

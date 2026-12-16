@@ -1,11 +1,14 @@
 package com.stevenfrew.beatprompter.cache.parse.tag.song
 
 import com.stevenfrew.beatprompter.R
+import com.stevenfrew.beatprompter.cache.parse.tag.DisallowedLineContent
 import com.stevenfrew.beatprompter.cache.parse.tag.MalformedTagException
+import com.stevenfrew.beatprompter.cache.parse.tag.NoOtherLineContent
 import com.stevenfrew.beatprompter.cache.parse.tag.OncePerLine
 import com.stevenfrew.beatprompter.cache.parse.tag.TagName
 import com.stevenfrew.beatprompter.cache.parse.tag.TagType
 import com.stevenfrew.beatprompter.cache.parse.tag.ValueTag
+import com.stevenfrew.beatprompter.cache.parse.tag.Visible
 import com.stevenfrew.beatprompter.cache.parse.tag.find.Type
 import com.stevenfrew.beatprompter.graphics.ImageScalingMode
 import com.stevenfrew.beatprompter.util.splitAndTrim
@@ -13,6 +16,8 @@ import java.io.File
 import java.util.Locale
 
 @OncePerLine
+@Visible
+@NoOtherLineContent(DisallowedLineContent.VisibleContent)
 @TagName("image")
 @TagType(Type.Directive)
 /**

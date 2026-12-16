@@ -19,19 +19,25 @@ class RecursiveAliasComponent(
 		parameters: ByteArray,
 		channel: Byte
 	): Pair<List<MidiMessage>, Set<AliasSet>> {
-		val normalizedReferencedAliasName = referencedAliasName.normalize()
-		val [alias, set] = aliases.firstNotNullOfOrNull { set ->
+		val isOptional = referencedAliasName.endsWith("?")
+		val cleanReferencedAliasName = if (isOptional) referencedAliasName.dropLast(1).trim() else referencedAliasName
+		val normalizedReferencedAliasName = cleanReferencedAliasName.normalize()
+		val match = aliases.firstNotNullOfOrNull { set ->
 			set.aliases.firstOrNull {
 				it.normalizedName == normalizedReferencedAliasName && it.parameterCount == arguments.size
 			}?.let {
 				it to set
 			}
-		} ?: throw ResolutionException(
-			BeatPrompter.appResources.getString(
-				R.string.unknown_midi_directive,
-				referencedAliasName
+		} ?: if (isOptional)
+			return emptyList<MidiMessage>() to emptySet()
+		else
+			throw ResolutionException(
+				BeatPrompter.appResources.getString(
+					R.string.unknown_midi_directive,
+					cleanReferencedAliasName
+				)
 			)
-		)
+		val [alias, set] = match
 		val [midiMessages, usedSets] = alias.resolve(set, aliases, arguments.map {
 			it.resolve(parameters, channelValue?.value ?: channel)
 		}.toByteArray(), channelValue?.value ?: channel)

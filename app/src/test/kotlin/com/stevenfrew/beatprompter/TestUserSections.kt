@@ -54,7 +54,9 @@ class TestUserSections {
 			{userxstart: Steve}
 			[D]Not for Steve
 			{userxend}
-			{userstart: Steve}[G]Only for Steve{userend}
+			{userstart: Steve}
+			[G]Only for Steve
+			{userend}
 			[C]Shared line
 			"""
 		)
@@ -112,8 +114,12 @@ class TestUserSections {
 			{title: Nested Var And User}
 			{variations: Band, Solo}
 			{varstart: Band}
-			{userstart: Steve}{transpose: +2}{userend}
-			{userstart: Dave}{transpose: -2}{userend}
+			{userstart: Steve}
+			{transpose: +2}
+			{userend}
+			{userstart: Dave}
+			{transpose: -2}
+			{userend}
 			{varend}
 			{key: G}
 			[G]Hello
@@ -209,8 +215,12 @@ class TestUserSections {
 			"test_user_cache",
 			"""
 			{title: User Cache Test}
-			{userstart: Steve}{capo: 3}{userend}
-			{userstart: Dave}{capo: 1}{userend}
+			{userstart: Steve}
+			{capo: 3}
+			{userend}
+			{userstart: Dave}
+			{capo: 1}
+			{userend}
 			[G]Verse
 			"""
 		)

@@ -505,4 +505,6 @@ letras e [Em]acordes no ritmo da batida.\n
 	<string name="reparsingSongs">Atualizando músicas</string>
 	<string name="reparsingSong">Reanalisando %1$s</string>
 	<string name="savingDatabase">Salvando banco de dados …</string>
+	<string name="tag_must_be_on_own_line">A tag {%1$s} deve aparecer em sua própria linha sem nenhum outro conteúdo ou tag.</string>
+	<string name="no_other_visible_content_on_line">Nenhum outro conteúdo visível (letras, acordes, etc.) é permitido em uma linha que contenha uma tag {%1$s}.</string>
 </resources>

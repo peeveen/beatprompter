@@ -57,10 +57,13 @@ class TestUnconditionalTags {
 	}
 
 	@Test
-	fun testUnconditionalTagsErrorInVariationExclusionAndSingleLineSection() {
+	fun testUnconditionalTagsErrorInVariationExclusionSection() {
 		val songText = """
+			{title: Base Title}
 			{variations: Full, Acoustic}
-			{varxstart: Acoustic}{title: Single Line Title}{varxend}
+			{varxstart: Acoustic}
+			{artist: Conditional Artist}
+			{varxend}
 			Verse 1
 		"""
 
