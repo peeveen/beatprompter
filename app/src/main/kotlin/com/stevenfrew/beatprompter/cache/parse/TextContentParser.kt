@@ -40,12 +40,16 @@ abstract class TextContentParser<TFileResult>(
 ) : ContentParser<TFileResult> {
 	private data class PendingLine(
 		val sourceLine: SourceLine,
-		val includeStack: Set<String>
+		val includeStack: Set<String>,
+		val isFromConditionalBranch: Boolean = false
 	)
 
 	protected open val isExcludingLines: Boolean get() = false
 	protected open val includeGlobalFragment: Boolean get() = false
 	protected open val isInConditionalSection: Boolean get() = false
+	protected open val shouldStopParsing: Boolean get() = false
+	protected var isInConditionalBranch: Boolean = false
+		private set
 
 	override fun parse(element: Element?): TFileResult {
 		val tagParseHelper = TagParsingUtility.getTagParsingHelper(this)
@@ -60,6 +64,7 @@ abstract class TextContentParser<TFileResult>(
 		}
 		while (pendingLines.isNotEmpty()) {
 			val current = pendingLines.removeFirst()
+			isInConditionalBranch = current.isFromConditionalBranch
 			val sourceLine = current.sourceLine
 			val lineNumber = sourceLine.lineNumber
 			val sourceFile = sourceLine.sourceFile
@@ -75,14 +80,20 @@ abstract class TextContentParser<TFileResult>(
 				continue
 			}
 
-			val processedTxt = preprocessLine(txt, lineNumber, sourceFile)
-			if (processedTxt != txt && CachedFile.INCLUDE_TAG_REGEX.containsMatchIn(processedTxt)) {
-				pendingLines.addFirst(PendingLine(sourceLine.copy(text = processedTxt), current.includeStack))
+			val processedVariants = preprocessLineVariants(txt, lineNumber, sourceFile)
+			val includeVariants =
+				processedVariants.filter { it != txt && CachedFile.INCLUDE_TAG_REGEX.containsMatchIn(it) }
+			if (includeVariants.isNotEmpty()) {
+				val fromBranch = current.isFromConditionalBranch || includeVariants.size > 1
+				for (i in includeVariants.lastIndex downTo 0)
+					pendingLines.addFirst(
+						PendingLine(sourceLine.copy(text = includeVariants[i]), current.includeStack, fromBranch)
+					)
 				continue
 			}
 
 			val textLine = TextContentLine(
-				processedTxt,
+				processedVariants.first(),
 				lineNumber,
 				sourceFile,
 				tagParseHelper,
@@ -90,7 +101,7 @@ abstract class TextContentParser<TFileResult>(
 				useUnicodeEllipsis,
 				trimTrailingPunctuation
 			)
-			val inConditionalSection = isInConditionalSection
+			val inConditionalSection = isInConditionalSection || isInConditionalBranch
 			val lineTags = mutableSetOf<KClass<out Tag>>()
 			textLine.tags.forEach { tag ->
 				val tagClass = tag::class
@@ -165,6 +176,20 @@ abstract class TextContentParser<TFileResult>(
 				}
 			}
 			parseLine(textLine)
+			if (shouldStopParsing)
+				break
+			for (i in 1 until processedVariants.size) {
+				val variantLine = TextContentLine(
+					processedVariants[i],
+					lineNumber,
+					sourceFile,
+					tagParseHelper,
+					this,
+					useUnicodeEllipsis,
+					trimTrailingPunctuation
+				)
+				parseAdditionalLineVariant(variantLine)
+			}
 		}
 		return getResult()
 	}
@@ -196,72 +221,85 @@ abstract class TextContentParser<TFileResult>(
 		if (isExcludingLines)
 			return
 
-		val resolvedTagContent = preprocessLine(includeMatch.groupValues[1], lineNumber, sourceFile).trim()
-		val tokens = resolvedTagContent.splitAndTrim(",")
-		val rawFragmentName = tokens.firstOrNull() ?: ""
-		val isOptionalInclude = rawFragmentName.endsWith("?")
-		val fragmentName =
-			if (isOptionalInclude) rawFragmentName.dropLast(1).trim() else rawFragmentName
-		val parameters = tokens.drop(1)
-		val normalized = fragmentName.normalize()
+		val resolvedContents =
+			preprocessLineVariants(includeMatch.groupValues[1], lineNumber, sourceFile)
+				.map { it.trim() }
+				.distinct()
+		val isBranchInclude = current.isFromConditionalBranch || resolvedContents.size > 1
 
-		if (!validateIncludeFragmentName(rawFragmentName, lineNumber, sourceFile))
-			return
+		for (variantIdx in resolvedContents.lastIndex downTo 0) {
+			val resolvedTagContent = resolvedContents[variantIdx]
+			val tokens = resolvedTagContent.splitAndTrim(",")
+			val rawFragmentName = tokens.firstOrNull() ?: ""
+			val isOptionalInclude = rawFragmentName.endsWith("?")
+			val fragmentName =
+				if (isOptionalInclude) rawFragmentName.dropLast(1).trim() else rawFragmentName
+			val parameters = tokens.drop(1)
+			val normalized = fragmentName.normalize()
 
-		if (PLACEHOLDER_REGEX.containsMatchIn(rawFragmentName))
-			return
+			if (!validateIncludeFragmentName(rawFragmentName, lineNumber, sourceFile))
+				continue
 
-		if (fragmentName.isBlank()) {
-			if (!isOptionalInclude)
+			if (PLACEHOLDER_REGEX.containsMatchIn(rawFragmentName))
+				continue
+
+			if (fragmentName.isBlank()) {
+				if (!isOptionalInclude)
+					addError(
+						ContentParsingError(
+							lineNumber = lineNumber,
+							sourceFile = sourceFile,
+							resourceId = R.string.fragment_not_found_error,
+							fragmentName
+						)
+					)
+				continue
+			}
+
+			if (current.includeStack.contains(normalized)) {
 				addError(
 					ContentParsingError(
 						lineNumber = lineNumber,
 						sourceFile = sourceFile,
-						resourceId = R.string.fragment_not_found_error,
+						resourceId = R.string.circular_include_error,
 						fragmentName
 					)
 				)
-			return
-		}
+				continue
+			}
 
-		if (current.includeStack.contains(normalized)) {
-			addError(
-				ContentParsingError(
-					lineNumber = lineNumber,
-					sourceFile = sourceFile,
-					resourceId = R.string.circular_include_error,
-					fragmentName
-				)
-			)
-			return
-		}
-
-		val fragmentFile = Cache.getFragment(fragmentName)
-		if (fragmentFile == null) {
-			if (!isOptionalInclude)
-				addError(
-					ContentParsingError(
-						lineNumber = lineNumber,
-						sourceFile = sourceFile,
-						resourceId = R.string.fragment_not_found_error,
-						fragmentName
+			val fragmentFile = Cache.getFragment(fragmentName)
+			if (fragmentFile == null) {
+				if (!isOptionalInclude)
+					addError(
+						ContentParsingError(
+							lineNumber = lineNumber,
+							sourceFile = sourceFile,
+							resourceId = R.string.fragment_not_found_error,
+							fragmentName
+						)
 					)
-				)
-			return
-		}
+				continue
+			}
 
-		val fragSourceLines =
-			CachedFile.applyFragmentParameters(fragmentFile.getRawSourceLines(), parameters)
-		val childStack = current.includeStack + normalized
-		for (i in fragSourceLines.lastIndex downTo 0)
-			pendingLines.addFirst(PendingLine(fragSourceLines[i], childStack))
+			val fragSourceLines =
+				CachedFile.applyFragmentParameters(fragmentFile.getRawSourceLines(), parameters)
+			val childStack = current.includeStack + normalized
+			for (i in fragSourceLines.lastIndex downTo 0)
+				pendingLines.addFirst(PendingLine(fragSourceLines[i], childStack, isBranchInclude))
+		}
 	}
 
 	abstract fun getResult(): TFileResult
 
 	abstract fun parseLine(line: TextContentLine<TFileResult>): Boolean
 
+	protected open fun parseAdditionalLineVariant(line: TextContentLine<TFileResult>) {}
+
 	open fun resolvePlaceholder(placeholderName: String, lineNumber: Int): String? = null
+
+	open fun resolvePlaceholderValues(placeholderName: String, lineNumber: Int): List<String>? =
+		resolvePlaceholder(placeholderName, lineNumber)?.let(::listOf)
 
 	protected open fun validateIncludeFragmentName(
 		fragmentName: String,
@@ -271,14 +309,24 @@ abstract class TextContentParser<TFileResult>(
 
 	protected open fun validateTagBeforeConstruct(foundTag: FoundTag, tagClass: KClass<out Tag>) {}
 
-	private fun preprocessLine(line: String, lineNumber: Int, sourceFile: String? = null): String {
-		var result = line
-		PLACEHOLDER_REGEX.findAll(line).forEach { match ->
+	private fun preprocessLineVariants(line: String, lineNumber: Int, sourceFile: String? = null): List<String> {
+		val matches = PLACEHOLDER_REGEX.findAll(line).toList()
+		if (matches.isEmpty())
+			return listOf(line)
+		var variants = listOf(line)
+		val seenPlaceholders = mutableSetOf<String>()
+		matches.forEach { match ->
 			val fullPlaceholder = match.value
+			if (!seenPlaceholders.add(fullPlaceholder.lowercase()))
+				return@forEach
 			val placeholderName = match.groupValues[1].trim()
-			val resolvedValue = resolvePlaceholder(placeholderName, lineNumber)
-			if (resolvedValue != null)
-				result = result.replace(fullPlaceholder, resolvedValue, ignoreCase = true)
+			val resolvedValues = resolvePlaceholderValues(placeholderName, lineNumber)
+			if (resolvedValues != null)
+				variants = variants.flatMap { currentVariant ->
+					resolvedValues.map { value ->
+						currentVariant.replace(fullPlaceholder, value, ignoreCase = true)
+					}
+				}.distinct().take(MAX_LINE_VARIANTS)
 			else if (!isExcludingLines)
 				addError(
 					ContentParsingError(
@@ -289,11 +337,12 @@ abstract class TextContentParser<TFileResult>(
 					)
 				)
 		}
-		return result
+		return variants
 	}
 
 	companion object {
 		val PLACEHOLDER_REGEX = Regex("""\[\[([^]]+)]]""")
+		private const val MAX_LINE_VARIANTS = 64
 	}
 
 	fun parseTag(

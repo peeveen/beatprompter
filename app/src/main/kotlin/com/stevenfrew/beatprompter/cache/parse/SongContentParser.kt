@@ -74,12 +74,20 @@ abstract class SongContentParser<TResultType>(
 	private val midiDeviceExclusionExclusions: ArrayDeque<Boolean> = ArrayDeque()
 	private val userInclusionExclusions: ArrayDeque<Boolean> = ArrayDeque()
 	private val userExclusionExclusions: ArrayDeque<Boolean> = ArrayDeque()
-	protected val definedVariables = mutableMapOf<String, String>()
+	protected val definedVariables = mutableMapOf<String, LinkedHashSet<String>>()
+	protected var sawVariationSection: Boolean = false
+		private set
 
 	abstract val title: String?
 
 	override val includeGlobalFragment: Boolean
 		get() = contentProvider is CachedFile
+
+	private val isInMidiDeviceSection: Boolean
+		get() = midiDeviceInclusionExclusions.isNotEmpty() || midiDeviceExclusionExclusions.isNotEmpty()
+
+	private val isAdditiveVariableContext: Boolean
+		get() = connectedMidiDevices == null && (isInMidiDeviceSection || isInConditionalBranch)
 
 	override val isExcludingLines: Boolean
 		get() = (variation != null && variationExclusions.any { it.contains(variation) }) ||
@@ -95,21 +103,24 @@ abstract class SongContentParser<TResultType>(
 			userInclusionExclusions.isNotEmpty() ||
 			userExclusionExclusions.isNotEmpty()
 
-	override fun resolvePlaceholder(placeholderName: String, lineNumber: Int): String? {
+	protected open fun resolveVariationPlaceholder(): String? =
+		variation?.takeIf { it.isNotBlank() } ?: VARIATION_PLACEHOLDER_SENTINEL
+
+	override fun resolvePlaceholderValues(placeholderName: String, lineNumber: Int): List<String>? {
 		val isOptional = placeholderName.endsWith("?")
 		val cleanName = if (isOptional) placeholderName.dropLast(1) else placeholderName
 		val lowercaseName = cleanName.lowercase()
 
-		val resolvedValue = when {
-			definedVariables.containsKey(lowercaseName) -> definedVariables[lowercaseName]
-			lowercaseName == "title" -> title
-			lowercaseName == "symtitle" -> title?.let { Utils.makeDefaultSymbolicTitle(it) }
-			lowercaseName == "user" -> userName.takeIf { it.isNotBlank() }
-			lowercaseName == "variation" -> variation?.takeIf { it.isNotBlank() } ?: VARIATION_PLACEHOLDER_SENTINEL
-			else -> super.resolvePlaceholder(cleanName, lineNumber)
+		val resolvedValues = when {
+			definedVariables.containsKey(lowercaseName) -> definedVariables[lowercaseName]!!.toList()
+			lowercaseName == "title" -> title?.let(::listOf)
+			lowercaseName == "symtitle" -> title?.let { listOf(Utils.makeDefaultSymbolicTitle(it)) }
+			lowercaseName == "user" -> userName.takeIf { it.isNotBlank() }?.let(::listOf)
+			lowercaseName == "variation" -> resolveVariationPlaceholder()?.let(::listOf)
+			else -> super.resolvePlaceholderValues(cleanName, lineNumber)
 		}
 
-		return resolvedValue ?: if (isOptional) "" else null
+		return resolvedValues ?: if (isOptional) listOf("") else null
 	}
 
 	private fun isAnyMidiDeviceConnected(devices: List<String>): Boolean =
@@ -127,6 +138,7 @@ abstract class SongContentParser<TResultType>(
 	) {
 		when (tag) {
 			is StartOfVariationTag -> {
+				sawVariationSection = true
 				val unknownNamedVariations = tag.variationEntries.filter { entry ->
 					!entry.isOptional && !variations.contains(entry.name)
 				}.map { it.name }
@@ -151,7 +163,7 @@ abstract class SongContentParser<TResultType>(
 					is StartOfVariationExclusionTag -> variationExclusions.add(effectiveTagVariations.toList())
 					is StartOfVariationInclusionTag -> variationExclusions.add(
 						if (variations.isEmpty() && optionalVariationSectionStack.any { it })
-							listOf(BeatPrompter.appResources.getString(R.string.defaultVariationName))
+							listOfNotNull(variation, BeatPrompter.appResources.getString(R.string.defaultVariationName))
 						else
 							variations.minus(effectiveTagVariations)
 					)
@@ -236,16 +248,14 @@ abstract class SongContentParser<TResultType>(
 		if (isExcludingLines)
 			return false
 
-		line.tags.filterIsInstance<VariableTag>().forEach { tag ->
-			definedVariables[tag.variableName.lowercase()] = tag.variableValue
-		}
+		line.tags.filterIsInstance<VariableTag>().forEach { recordVariable(it) }
 
 		val barsTag = tagSequence.filterIsInstance<BarsTag>().firstOrNull()
 		val barsPerLineTag = tagSequence.filterIsInstance<BarsPerLineTag>().firstOrNull()
 		val beatsPerBarTag = tagSequence.filterIsInstance<BeatsPerBarTag>().firstOrNull()
 		val beatsPerMinuteTag = tagSequence.filterIsInstance<BeatsPerMinuteTag>().firstOrNull()
 		val scrollBeatTag = tagSequence.filterIsInstance<ScrollBeatTag>().firstOrNull()
-		val audioTags = tagSequence.filterIsInstance<AudioTag>()
+		val audioTags = tagSequence.filterIsInstance<AudioTag>().toList()
 		val variationsTags = tagSequence.filterIsInstance<VariationsTag>()
 
 		// Variations can only be defined once.
@@ -262,20 +272,7 @@ abstract class SongContentParser<TResultType>(
 		// Each audio file defined on a line now maps to a variation.
 		// The audio filename itself can be a variation name is no explicitly-named variations
 		// have been defined. Otherwise, they are mapped to variation by index.
-		val noVariationsDefined = variations.isEmpty()
-		audioTags.forEachIndexed { index, it ->
-			val variationNames = getVariationNamesForIndexedAudioFile(
-				index,
-				audioTags.count(),
-				line.lineNumber,
-				line.sourceFile,
-				it.filename,
-				noVariationsDefined
-			)
-			variationNames
-				?.filterNot { currentLineExcludedVariations.contains(it) }
-				?.forEach { variationName -> variationAudioTags[variationName]?.add(it) }
-		}
+		recordAudioTags(audioTags, line.lineNumber, line.sourceFile)
 
 		// Commas take precedence.
 		val barsInThisLine = if (commaBars == 0) barsTag?.bars ?: barsPerLineTag?.bpl
@@ -361,6 +358,42 @@ abstract class SongContentParser<TResultType>(
 			newScrollMode
 		)
 		return true
+	}
+
+	private fun recordVariable(tag: VariableTag, additive: Boolean = false) {
+		val key = tag.variableName.lowercase()
+		if (additive || isAdditiveVariableContext)
+			definedVariables.getOrPut(key) { linkedSetOf() }.add(tag.variableValue)
+		else
+			definedVariables[key] = linkedSetOf(tag.variableValue)
+	}
+
+	private fun recordAudioTags(audioTags: List<AudioTag>, lineNumber: Int, sourceFile: String?) {
+		val noVariationsDefined = variations.isEmpty()
+		audioTags.forEachIndexed { index, it ->
+			val variationNames = getVariationNamesForIndexedAudioFile(
+				index,
+				audioTags.count(),
+				lineNumber,
+				sourceFile,
+				it.filename,
+				noVariationsDefined
+			)
+			variationNames
+				?.filterNot { currentLineExcludedVariations.contains(it) }
+				?.forEach { variationName -> variationAudioTags[variationName]?.add(it) }
+		}
+	}
+
+	override fun parseAdditionalLineVariant(line: TextContentLine<TResultType>) {
+		if (isExcludingLines)
+			return
+		if (optionalVariationSectionStack.any { it }) {
+			line.tags.filterIsInstance<AudioTag>().forEach { it.isOptional = true }
+			line.tags.filterIsInstance<ImageTag>().forEach { it.isOptional = true }
+		}
+		line.tags.filterIsInstance<VariableTag>().forEach { recordVariable(it, additive = true) }
+		recordAudioTags(line.tags.filterIsInstance<AudioTag>(), line.lineNumber, line.sourceFile)
 	}
 
 	private fun getVariationNamesForIndexedAudioFile(

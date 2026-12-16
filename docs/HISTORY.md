@@ -44,11 +44,11 @@ Versions prior to 1.70 are not listed.
 		`{audio:[[symtitle]].wav}`). By default, `symtitle` ("symbolic title") is the song title with
 		all whitespace and invalid filename characters removed, and can be overridden with
 		`{var:symtitle,...}`.
-	- `[[variation]]` is replaced by the current variation name, but is only supported in some tags.
-		- Ad-hoc variables can also be defined using `{var:name,value}` (synonym
-		  `{variable:name,value}`)
-			and substituted via `[[name]]` or `[[name?]]`.
-		- Variable names must start with a letter and cannot end with `?`.
+	- `[[variation]]` is replaced by the current variation name (cannot be used to define variation
+		names in `{variations}` or implicit `{audio}` tags).
+	- Ad-hoc variables can also be defined using `{var:name,value}` (synonym `{variable:name,value}`)
+		and substituted via `[[name]]` or `[[name?]]`.
+	- Variable names must start with a letter and cannot end with `?`.
 - Added guitar tablature support with `{start_of_tab}` / `{sot}` and `{end_of_tab}` / `{eot}` tags.
 	- Supports `{sot:static}` (default, static staff) and `{sot:animated}` (animated fretboard
 		sequence loop).

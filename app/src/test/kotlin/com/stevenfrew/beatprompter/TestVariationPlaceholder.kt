@@ -246,54 +246,194 @@ class TestVariationPlaceholder {
 	}
 
 	@Test
-	fun testVariationPlaceholderDisallowedInInfoAndMetadataTags() {
-		val errors = parseInfoErrors(
-			"test_var_disallowed_tags",
+	fun testVariationPlaceholderInAudioImageAndIncludeTags() {
+		val bandIntro = createFragmentFile(
+			"Band_intro",
 			"""
-			{title: Disallowed Variation Placeholder}
-			{variations: Band, Solo}
-			{include: [[variation]]_intro}
-			{audio: [[symtitle]]_[[variation]].mp3}
-			{image: [[variation]].png?}
-			{key: [[variation]]}
-			{varstart: [[variation]]}
-			{varend}
-			[G[[variation]]]Lyrics
+			{fragment: Band_intro}
+			{key: E}
+			[E]Band intro
 			"""
 		)
-		val tagErrorCount = errors.count {
-			it.message.contains("${R.string.variation_placeholder_not_allowed_in_tag}")
+		val soloIntro = createFragmentFile(
+			"Solo_intro",
+			"""
+			{fragment: Solo_intro}
+			{key: A}
+			[A]Solo intro
+			"""
+		)
+		val audioFrag = createFragmentFile(
+			"VarAudio",
+			"""
+			{fragment: VarAudio}
+			{audio: [[symtitle]]_[[%1]].mp3}
+			"""
+		)
+		withCloudCollection(fragments = listOf(bandIntro, soloIntro, audioFrag)) {
+			val file = tempSongFile(
+				"test_var_everywhere",
+				"""
+				{title: Var Everywhere}
+				{variations: Band, Solo}
+				{include: VarAudio, [[variation]]}
+				{include: [[variation]]_intro}
+				{image: [[variation]].png?}
+				Shared line
+				"""
+			)
+			val info = SongInfoParser(CachedFile(file, "ve1", file.name, Date(), "hve1", emptyList())).parse()
+			assertTrue(info.errors.isEmpty(), "Unexpected errors: ${info.errors}")
+			assertEquals(listOf("vareverywhere_band.mp3"), info.getAudioFiles("Band"))
+			assertEquals(listOf("vareverywhere_solo.mp3"), info.getAudioFiles("Solo"))
+			assertEquals("E", info.getKey("Band"))
+			assertEquals("A", info.getKey("Solo"))
+			assertEquals(listOf("Band.png", "Solo.png"), info.imageFiles)
 		}
-		val chordErrorCount = errors.count {
-			it.message.contains("${R.string.variation_placeholder_not_allowed_in_chord}")
-		}
-		assertEquals(5, tagErrorCount, "Expected 5 disallowed-in-tag errors, got: $errors")
-		assertEquals(1, chordErrorCount, "Expected 1 disallowed-in-chord error, got: $errors")
 	}
 
 	@Test
-	fun testVariationPlaceholderDisallowedWhenPassedViaFragmentIntoAudioTag() {
-		val badFrag = createFragmentFile(
-			"BadAudio",
+	fun testVariationPlaceholderDisallowedWhenDefiningVariations() {
+		val badVarErrors = parseInfoErrors(
+			"test_var_in_variations",
 			"""
-			{fragment: BadAudio}
-			{audio: [[%1]].mp3}
+			{title: Circular Variations}
+			{variations: [[variation]], Solo}
+			Lyrics
 			"""
 		)
-		withCloudCollection(fragments = listOf(badFrag)) {
-			val errors = parseInfoErrors(
-				"test_var_frag_audio",
+		assertTrue(
+			badVarErrors.any { it.message.contains("${R.string.variation_placeholder_not_allowed_in_tag}") },
+			"Expected error for [[variation]] inside {variations}, got: $badVarErrors"
+		)
+
+		val badImplicitAudioErrors = parseInfoErrors(
+			"test_var_in_implicit_audio",
+			"""
+			{title: Circular Implicit Audio}
+			{audio: [[symtitle]]_[[variation]].mp3}
+			Lyrics
+			"""
+		)
+		assertTrue(
+			badImplicitAudioErrors.any { it.message.contains("${R.string.variation_placeholder_not_allowed_in_tag}") },
+			"Expected error for [[variation]] inside implicit {audio}, got: $badImplicitAudioErrors"
+		)
+	}
+
+	@Test
+	fun testVariablesScopedPerVariationInSongInfoParser() {
+		val file = tempSongFile(
+			"test_var_scoped_vars",
+			"""
+			{title: Per Variation Vars}
+			{variations: VariationName1, VariationName2}
+			{varstart: VariationName1}
+			{var: Blah, Value1}
+			{varend}
+			{varstart: VariationName2}
+			{var: Blah, Value2}
+			{varend}
+			{audio: [[Blah]].wav}
+			{image: [[Blah]].png}
+			Lyrics
+			"""
+		)
+		val info = SongInfoParser(CachedFile(file, "vsv1", file.name, Date(), "hvsv1", emptyList())).parse()
+		assertTrue(info.errors.isEmpty(), "Unexpected errors: ${info.errors}")
+		assertEquals(listOf("value1.wav"), info.getAudioFiles("VariationName1"))
+		assertEquals(listOf("value2.wav"), info.getAudioFiles("VariationName2"))
+		assertEquals(listOf("Value1.png", "Value2.png"), info.imageFiles)
+	}
+
+	@Test
+	fun testVariablesDefinedInMidiDeviceSectionsCollectAllDependencies() {
+		val file = tempSongFile(
+			"test_midi_device_var_deps",
+			"""
+			{title: MIDI Device Var Deps}
+			{variations: Band, Solo}
+			{varstart: Band}
+			{var: Base, band}
+			{varend}
+			{varstart: Solo}
+			{var: Base, solo}
+			{varend}
+			{var: Suffix, default}
+			{with_midi_device: Synth}
+			{var: Suffix, synth}
+			{end_with_midi_device}
+			{without_midi_device: Synth}
+			{var: AltTrack, nosynth_[[Base]]}
+			{end_without_midi_device}
+			{with_midi_device: Synth}
+			{var: AltTrack, withsynth_[[Base]]}
+			{end_with_midi_device}
+			{var: Chained, [[Base]]_[[Suffix]]}
+			{audio: [[Chained]].wav}
+			{audio: [[AltTrack]].wav}
+			{image: [[Chained]].png}
+			Lyrics
+			"""
+		)
+		val info = SongInfoParser(CachedFile(file, "mdv1", file.name, Date(), "hmdv1", emptyList())).parse()
+		assertTrue(info.errors.isEmpty(), "Unexpected errors: ${info.errors}")
+		assertEquals(
+			listOf("band_default.wav", "band_synth.wav", "nosynth_band.wav", "withsynth_band.wav"),
+			info.getAudioFiles("Band")
+		)
+		assertEquals(
+			listOf("solo_default.wav", "solo_synth.wav", "nosynth_solo.wav", "withsynth_solo.wav"),
+			info.getAudioFiles("Solo")
+		)
+		assertEquals(
+			listOf("band_default.png", "band_synth.png", "solo_default.png", "solo_synth.png"),
+			info.imageFiles
+		)
+		// Image line (1) + Lyrics line (1) = 2 content lines * 4 default bpl = 8 bars (not double-counted for variants)
+		assertEquals(8, info.getBars("Band"))
+		assertEquals(8, info.getBars("Solo"))
+	}
+
+	@Test
+	fun testMidiDeviceConditionalIncludeCollectsAllDependencies() {
+		val synthFrag = createFragmentFile(
+			"SynthFrag",
+			"""
+			{fragment: SynthFrag}
+			{audio: synth_backing.wav}
+			{var: Banner, synth_banner}
+			"""
+		)
+		val plainFrag = createFragmentFile(
+			"PlainFrag",
+			"""
+			{fragment: PlainFrag}
+			{audio: plain_backing.wav}
+			{var: Banner, plain_banner}
+			"""
+		)
+		withCloudCollection(fragments = listOf(synthFrag, plainFrag)) {
+			val file = tempSongFile(
+				"test_midi_cond_include",
 				"""
-				{title: Bad Frag Audio}
-				{variations: Band, Solo}
-				{include: BadAudio, [[variation]]}
+				{title: MIDI Cond Include}
+				{variations: Main}
+				{with_midi_device: Synth}
+				{var: FragName, SynthFrag}
+				{end_with_midi_device}
+				{without_midi_device: Synth}
+				{var: FragName, PlainFrag}
+				{end_without_midi_device}
+				{include: [[FragName]]}
+				{image: [[Banner]].png}
 				Lyrics
 				"""
 			)
-			assertTrue(
-				errors.any { it.message.contains("${R.string.variation_placeholder_not_allowed_in_tag}") },
-				"Expected variation_placeholder_not_allowed_in_tag error, got: $errors"
-			)
+			val info = SongInfoParser(CachedFile(file, "mci1", file.name, Date(), "hmci1", emptyList())).parse()
+			assertTrue(info.errors.isEmpty(), "Unexpected errors: ${info.errors}")
+			assertEquals(listOf("synth_backing.wav", "plain_backing.wav"), info.getAudioFiles("Main"))
+			assertEquals(listOf("synth_banner.png", "plain_banner.png"), info.imageFiles)
 		}
 	}
 
