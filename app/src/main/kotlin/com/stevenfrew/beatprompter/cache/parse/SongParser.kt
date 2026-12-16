@@ -465,7 +465,7 @@ class SongParser(
 				// Only use MIDI events generated from alias sets that are ALL active.
 				// We could have a recursive chain of aliases between sets, but if even
 				// one set is inactive, the whole thing is invalid.
-				is MidiEventTag -> if (activeMidiAliasSets.containsAll(it.aliasSetsUsed)) {
+				is MidiEventTag -> if (it.messages.isNotEmpty() && activeMidiAliasSets.containsAll(it.aliasSetsUsed)) {
 					if (stopAddingStartupItems || isLineContent || isPause)
 						events.add(it.toMIDIEvent(songTime))
 					else {

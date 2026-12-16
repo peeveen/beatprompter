@@ -105,6 +105,7 @@ abstract class SongContentParser<TResultType>(
 			lowercaseName == "title" -> title
 			lowercaseName == "symtitle" -> title?.let { Utils.makeDefaultSymbolicTitle(it) }
 			lowercaseName == "user" -> userName.takeIf { it.isNotBlank() }
+			lowercaseName == "variation" -> variation?.takeIf { it.isNotBlank() } ?: VARIATION_PLACEHOLDER_SENTINEL
 			else -> super.resolvePlaceholder(cleanName, lineNumber)
 		}
 
@@ -413,4 +414,8 @@ abstract class SongContentParser<TResultType>(
 		val scrollBeat: Int = 4,
 		val scrollMode: ScrollingMode = ScrollingMode.Beat
 	)
+
+	protected companion object {
+		const val VARIATION_PLACEHOLDER_SENTINEL = "\uE000"
+	}
 }

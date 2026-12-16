@@ -168,9 +168,13 @@ into the simple example above.
 Text of the form `[[...]]` is considered to be a placeholder, and will be replaced with an
 appropriate value (if available). Built-in placeholders are `title`, `symtitle` (the song title
 with whitespace and invalid filename characters removed, which can also be overridden using
-`{var:symtitle,...}`), and `user` (the configured “User Name” preference; use `[[user?]]` to default
-to an empty string when no user name is set, as `[[user]]` triggers a parser error if unset). Ad-hoc
-placeholders can be defined with `{var:name,value}`.
+`{var:symtitle,...}`), `user` (the configured “User Name” preference; use `[[user?]]` to default
+to an empty string when no user name is set, as `[[user]]` triggers a parser error if unset), and
+`variation` (the name of the currently playing variation, or “Default” if no variations are defined;
+`[[variation]]` is resolved at playback time, so it can only be used in playback tags such as MIDI
+directives and comments, or in lyrics — using it in `{include}`, `{audio}`, `{image}`, chords, or
+song metadata tags will report a parsing error). Ad-hoc placeholders can be defined with
+`{var:name,value}`.
 
 ## Supported Song File Tags
 

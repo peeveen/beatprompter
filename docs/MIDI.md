@@ -81,7 +81,7 @@ to save you having to remember the numeric values all the time.
    `{midi_aliases:alias_set_name,active_by_default}`
    as the first line (see below for meaning of the `active_by_default` argument).
 2. In the following lines, create a tag `{midi_alias:alias_name}`, putting the name of your choice
-   in place of `alias_name`.
+   in place of `alias_name` (alias names cannot end with `?`).
 3. On the next lines, enter some MIDI message tags as usual (the usual hashtag comments are also
    allowed). You can parameterize your aliases using `?1`, `?2`, and `?3` to identify parameters.
    Also, any hexadecimal values that contain an underscore character will have this replaced by the
@@ -92,6 +92,9 @@ to save you having to remember the numeric values all the time.
 5. Now, whenever you want to use that sequence of aliased MIDI messages in your song file, simply
    put the tag `{alias_name}`. Obviously your alias name should not match any of the existing tags
    that BeatPrompter recognises!
+   - You can append `?` to the alias name (e.g. `{alias_name?}`, `{alias_name?:1,2}`, or
+     `{[[symtitle]]_[[variation]]?}`) to mark the MIDI directive as **optional**: if no matching
+     alias exists, it is silently ignored instead of reporting an unknown MIDI directive error.
 6. An alias can refer to any alias defined **earlier** in the same file, but not to aliases defined
    in other files.
 7. Multiple aliases can have the same name with different numbers of parameters. The appropriate one

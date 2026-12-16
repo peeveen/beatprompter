@@ -4,6 +4,10 @@ import com.stevenfrew.beatprompter.BeatPrompter
 import com.stevenfrew.beatprompter.R
 import com.stevenfrew.beatprompter.cache.CachedFile
 import com.stevenfrew.beatprompter.cache.SongFile
+import com.stevenfrew.beatprompter.cache.parse.tag.MalformedTagException
+import com.stevenfrew.beatprompter.cache.parse.tag.Tag
+import com.stevenfrew.beatprompter.cache.parse.tag.find.FoundTag
+import com.stevenfrew.beatprompter.cache.parse.tag.find.Type
 import com.stevenfrew.beatprompter.cache.parse.tag.midi.trigger.MidiProgramChangeTriggerTag
 import com.stevenfrew.beatprompter.cache.parse.tag.midi.trigger.MidiSongSelectTriggerTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.ActivateMidiAliasesTag
@@ -63,6 +67,7 @@ import com.stevenfrew.beatprompter.midi.SongTrigger
 import com.stevenfrew.beatprompter.song.ScrollingMode
 import com.stevenfrew.beatprompter.song.VariationSongInfo
 import org.w3c.dom.Element
+import kotlin.reflect.KClass
 
 @ParseTags(
 	TimeTag::class,
@@ -170,6 +175,38 @@ class SongInfoParser(private val cachedCloudFile: CachedFile) :
 			// So re-parse the whole file.
 		}
 		return super.parse(element)
+	}
+
+	override fun validateIncludeFragmentName(
+		fragmentName: String,
+		lineNumber: Int,
+		sourceFile: String?
+	): Boolean {
+		if (fragmentName.contains(VARIATION_PLACEHOLDER_SENTINEL)) {
+			addError(
+				ContentParsingError(
+					lineNumber,
+					sourceFile,
+					R.string.variation_placeholder_not_allowed_in_tag,
+					"include"
+				)
+			)
+			return false
+		}
+		return true
+	}
+
+	override fun validateTagBeforeConstruct(foundTag: FoundTag, tagClass: KClass<out Tag>) {
+		if (tagClass != VariableTag::class &&
+			(foundTag.name.contains(VARIATION_PLACEHOLDER_SENTINEL) || foundTag.value.contains(VARIATION_PLACEHOLDER_SENTINEL))
+		)
+			if (foundTag.type == Type.Chord)
+				throw MalformedTagException(R.string.variation_placeholder_not_allowed_in_chord)
+			else
+				throw MalformedTagException(
+					R.string.variation_placeholder_not_allowed_in_tag,
+					foundTag.name.replace(VARIATION_PLACEHOLDER_SENTINEL, "[[variation]]")
+				)
 	}
 
 	private fun applyToLineVariations(

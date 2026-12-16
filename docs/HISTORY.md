@@ -44,9 +44,11 @@ Versions prior to 1.70 are not listed.
 		`{audio:[[symtitle]].wav}`). By default, `symtitle` ("symbolic title") is the song title with
 		all whitespace and invalid filename characters removed, and can be overridden with
 		`{var:symtitle,...}`.
-	- Ad-hoc variables can also be defined using `{var:name,value}` (synonym `{variable:name,value}`)
-		and substituted via `[[name]]` or `[[name?]]`.
-	- Variable names must start with a letter and cannot end with `?`.
+	- `[[variation]]` is replaced by the current variation name, but is only supported in some tags.
+		- Ad-hoc variables can also be defined using `{var:name,value}` (synonym
+		  `{variable:name,value}`)
+			and substituted via `[[name]]` or `[[name?]]`.
+		- Variable names must start with a letter and cannot end with `?`.
 - Added guitar tablature support with `{start_of_tab}` / `{sot}` and `{end_of_tab}` / `{eot}` tags.
 	- Supports `{sot:static}` (default, static staff) and `{sot:animated}` (animated fretboard
 		sequence loop).
@@ -101,6 +103,10 @@ Versions prior to 1.70 are not listed.
 	- "Custom Comments User" preference has been renamed to "User Name".
 	- The value you define for the "User Name" preference automatically becomes a `[[user]]`
 		variable.
+- Added optional MIDI directive support by appending `?` to the directive name (e.g.
+	`{[[symtitle]]_[[variation]]?}` or `{my_alias?:1,2}`), which silently skips the directive if no
+	matching alias is defined. MIDI alias names defined with `{midi_alias:...}` can no longer end
+	with `?`.
 - **BREAKING CHANGE**: Conditional section tags (`{varstart}`/`{varend}`, `{varxstart}`/`{varxend}`,
 	`{with_midi_device}`/`{end_with_midi_device}`, `{without_midi_device}`/
 	`{end_without_midi_device}`, `{userstart}`/`{userend}`, `{userxstart}`/`{userxend}` and all

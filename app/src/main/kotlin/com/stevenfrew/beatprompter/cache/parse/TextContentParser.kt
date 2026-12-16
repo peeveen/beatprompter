@@ -205,6 +205,9 @@ abstract class TextContentParser<TFileResult>(
 		val parameters = tokens.drop(1)
 		val normalized = fragmentName.normalize()
 
+		if (!validateIncludeFragmentName(rawFragmentName, lineNumber, sourceFile))
+			return
+
 		if (PLACEHOLDER_REGEX.containsMatchIn(rawFragmentName))
 			return
 
@@ -260,6 +263,14 @@ abstract class TextContentParser<TFileResult>(
 
 	open fun resolvePlaceholder(placeholderName: String, lineNumber: Int): String? = null
 
+	protected open fun validateIncludeFragmentName(
+		fragmentName: String,
+		lineNumber: Int,
+		sourceFile: String?
+	): Boolean = true
+
+	protected open fun validateTagBeforeConstruct(foundTag: FoundTag, tagClass: KClass<out Tag>) {}
+
 	private fun preprocessLine(line: String, lineNumber: Int, sourceFile: String? = null): String {
 		var result = line
 		PLACEHOLDER_REGEX.findAll(line).forEach { match ->
@@ -299,6 +310,7 @@ abstract class TextContentParser<TFileResult>(
 			if (tagClass != null) {
 				// We found a match!
 				// Construct a tag of this class
+				validateTagBeforeConstruct(foundTag, tagClass)
 				try {
 					tagClass.primaryConstructor?.apply {
 						val args = parameters.map { param ->
