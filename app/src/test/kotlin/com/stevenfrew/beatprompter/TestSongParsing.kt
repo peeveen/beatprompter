@@ -836,16 +836,22 @@ class TestSongParsing {
 
 	@Test
 	fun testPerVariationBpmEdgeCases() {
-		// 1. Single-line varxstart / varstart with BPM
-		val singleLineFile = java.io.File.createTempFile("test_single_line_var_bpm", ".txt").apply {
+		// 1. Multi-line varxstart / varstart with BPM
+		val singleLineFile = java.io.File.createTempFile("test_var_bpm", ".txt").apply {
 			deleteOnExit()
 			writeText(
 				"""
-				{t:Single Line Var BPM}
+				{t:Var BPM}
 				{variations:Drums,Unaccompanied,Fast}
-				{varxstart:Unaccompanied}{bpm:120}{varxend}
-				{varstart:Fast}{bpm:145}{varend}
-				{varstart:Drums}{beatstop}{varend}
+				{varxstart:Unaccompanied}
+				{bpm:120}
+				{varxend}
+				{varstart:Fast}
+				{bpm:145}
+				{varend}
+				{varstart:Drums}
+				{beatstop}
+				{varend}
 				[C]Hello
 				""".trimIndent()
 			)
@@ -992,7 +998,7 @@ class TestSongParsing {
 		kotlin.test.assertFalse(timeTrackInfo.isSmoothScrollable("Unaccompanied"))
 		assertEquals(ScrollingMode.Manual, timeTrackInfo.bestScrollingMode("Unaccompanied"))
 
-		// 3. {time:...} before {variations:...} overridden by single-line {varstart}
+		// 3. {time:...} before {variations:...} overridden by {varstart}
 		val beforeVarsFile = java.io.File.createTempFile("test_time_before_vars", ".txt").apply {
 			deleteOnExit()
 			writeText(
@@ -1000,7 +1006,9 @@ class TestSongParsing {
 				{t:Time Before Variations}
 				{time:3:00}
 				{variations:Normal,Extended}
-				{varstart:Extended}{time:4:30}{varend}
+				{varstart:Extended}
+				{time:4:30}
+				{varend}
 				[C]Hello
 				""".trimIndent()
 			)
@@ -1152,7 +1160,9 @@ class TestSongParsing {
 				{t:Capo Inferred Key}
 				{capo:2}
 				{variations:Capoed,Open}
-				{varstart:Open}{capo:0}{varend}
+				{varstart:Open}
+				{capo:0}
+				{varend}
 				[G]Hello
 				""".trimIndent()
 			)

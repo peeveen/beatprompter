@@ -505,4 +505,6 @@ text och [Em]ackord i takt med musiken.\n
 	<string name="reparsingSongs">Uppdaterar låtar</string>
 	<string name="reparsingSong">Analyserar %1$s igen</string>
 	<string name="savingDatabase">Sparar databas …</string>
+	<string name="tag_must_be_on_own_line">Taggen {%1$s} måste stå på en egen rad utan annat innehåll eller andra taggar.</string>
+	<string name="no_other_visible_content_on_line">Inget annat synligt innehåll (text, ackord m.m.) är tillåtet på en rad som innehåller taggen {%1$s}.</string>
 </resources>

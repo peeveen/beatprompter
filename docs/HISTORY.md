@@ -54,6 +54,8 @@ Versions prior to 1.70 are not listed.
 		`{sot:animated, 300}`), which loops after `delay * 2` milliseconds.
 	- All timing information for a tab section must be specified on the `{start_of_tab}` line; placing
 		timing tags or commas on `{end_of_tab}` raises a parser error.
+	- No other visible content (chords, lyrics, etc) can exist on the lines that define the tab.
+		Adding any such content will generate a parser error.
 - Introduced song fragment files and `{include:fragment_name}` tag.
 	- Support for parameterized fragments (e.g. `{include:fragment_name, param1, param2}`) with
 		positional placeholders `[[%1]]`, `[[%2]]`.
@@ -99,6 +101,14 @@ Versions prior to 1.70 are not listed.
 	- "Custom Comments User" preference has been renamed to "User Name".
 	- The value you define for the "User Name" preference automatically becomes a `[[user]]`
 		variable.
+- **BREAKING CHANGE**: Conditional section tags (`{varstart}`/`{varend}`, `{varxstart}`/`{varxend}`,
+	`{with_midi_device}`/`{end_with_midi_device}`, `{without_midi_device}`/
+	`{end_without_midi_device}`, `{userstart}`/`{userend}`, `{userxstart}`/`{userxend}` and all
+	synonyms), as well as `{variations}`, `{include}`, and `{end_of_tab}`/`{eot}`, must now appear on
+	their own lines with no other text, chords, or tags. Single-line conditional sections and inline
+	`{include}` tags will now report a parsing error.
+- `{image}` tags now report a parsing error if any other visible content (lyrics, chords, or
+- another visual tag) appears on the same line (timing and metadata tags are still allowed).
 - Now targets Android SDK 37 (hopefully no ill-effects)
 
 ## 1.84

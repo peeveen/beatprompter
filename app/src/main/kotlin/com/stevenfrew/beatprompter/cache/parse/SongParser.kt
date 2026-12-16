@@ -372,19 +372,8 @@ class SongParser(
 				chordMap = lineChordMap
 		}
 
-		val commaBars = line.tags.filterIsInstance<BarMarkerTag>().size
 		val startOfTabTag = line.tags.filterIsInstance<StartOfTabTag>().firstOrNull()
 		val endOfTabTag = line.tags.filterIsInstance<EndOfTabTag>().firstOrNull()
-
-		if (endOfTabTag != null) {
-			val hasTimingTags = tagSequence.any {
-				it is BarMarkerTag || it is BarsTag || it is BeatsPerMinuteTag ||
-					it is BeatsPerBarTag || it is BarsPerLineTag || it is ScrollBeatModifierTag ||
-					it is ScrollBeatTag || it is BeatStartTag || it is BeatStopTag || it is PauseTag
-			}
-			if (commaBars > 0 || hasTimingTags)
-				addError(ContentParsingError(endOfTabTag, R.string.timing_not_allowed_on_end_of_tab))
-		}
 
 		if (startOfTabTag != null) {
 			activeTabTag = startOfTabTag
@@ -563,9 +552,6 @@ class SongParser(
 			// Any comments or MIDI events from here will be part of the song,
 			// rather than startup events.
 			stopAddingStartupItems = true
-
-			if (imageTag != null && (workLine.isNotBlank() || chordsFound))
-				addError(ContentParsingError(line.lineNumber, line.sourceFile, R.string.text_found_with_image))
 
 			// Measuring a blank line will result in a 0x0 measurement, so we
 			// need to have SOMETHING to measure. A nice wee "down arrow" should look OK.

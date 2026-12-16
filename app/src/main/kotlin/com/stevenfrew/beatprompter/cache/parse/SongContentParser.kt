@@ -16,6 +16,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.song.BeatStopTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.BeatsPerBarTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.BeatsPerMinuteTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.ChordTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.ConditionalSectionTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.VariableTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfUserExclusionTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfUserInclusionTag
@@ -31,6 +32,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfUserExclusionTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfUserInclusionTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfVariationExclusionTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfVariationInclusionTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfVariationTag
 import com.stevenfrew.beatprompter.cache.parse.tag.Unconditional
 import com.stevenfrew.beatprompter.cache.parse.tag.song.VariationsTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.WithMidiDeviceTag
@@ -86,22 +88,12 @@ abstract class SongContentParser<TResultType>(
 			userInclusionExclusions.any { it } ||
 			userExclusionExclusions.any { it }
 
-	private val isInConditionalSection: Boolean
+	override val isInConditionalSection: Boolean
 		get() = variationExclusions.isNotEmpty() ||
 			midiDeviceInclusionExclusions.isNotEmpty() ||
 			midiDeviceExclusionExclusions.isNotEmpty() ||
 			userInclusionExclusions.isNotEmpty() ||
 			userExclusionExclusions.isNotEmpty()
-
-	override fun isInConditionalSection(line: TextContentLine<TResultType>): Boolean =
-		isInConditionalSection || line.tags.any {
-			it is StartOfVariationExclusionTag ||
-				it is StartOfVariationInclusionTag ||
-				it is WithMidiDeviceTag ||
-				it is WithoutMidiDeviceTag ||
-				it is StartOfUserInclusionTag ||
-				it is StartOfUserExclusionTag
-		}
 
 	override fun resolvePlaceholder(placeholderName: String, lineNumber: Int): String? {
 		val isOptional = placeholderName.endsWith("?")
@@ -128,6 +120,80 @@ abstract class SongContentParser<TResultType>(
 	private fun matchesCurrentUser(users: List<String>): Boolean =
 		userName.isNotBlank() && users.any { it.equals(userName, ignoreCase = true) }
 
+	private fun handleConditionalSectionTag(
+		tag: ConditionalSectionTag,
+		line: TextContentLine<TResultType>
+	) {
+		when (tag) {
+			is StartOfVariationTag -> {
+				val unknownNamedVariations = tag.variationEntries.filter { entry ->
+					!entry.isOptional && !variations.contains(entry.name)
+				}.map { it.name }
+
+				if (unknownNamedVariations.any())
+					addError(
+						ContentParsingError(
+							line.lineNumber,
+							line.sourceFile,
+							R.string.unknownVariations,
+							unknownNamedVariations.joinToString(", ")
+						)
+					)
+
+				val effectiveTagVariations = tag.variationEntries.mapNotNull { entry ->
+					if (variations.contains(entry.name)) entry.name else null
+				}.toSet()
+
+				optionalVariationSectionStack.addLast(tag.variationEntries.any { it.isOptional })
+
+				when (tag) {
+					is StartOfVariationExclusionTag -> variationExclusions.add(effectiveTagVariations.toList())
+					is StartOfVariationInclusionTag -> variationExclusions.add(
+						if (variations.isEmpty() && optionalVariationSectionStack.any { it })
+							listOf(BeatPrompter.appResources.getString(R.string.defaultVariationName))
+						else
+							variations.minus(effectiveTagVariations)
+					)
+				}
+			}
+
+			is EndOfVariationExclusionTag, is EndOfVariationInclusionTag -> {
+				if (variationExclusions.isNotEmpty())
+					variationExclusions.removeLast()
+				if (optionalVariationSectionStack.isNotEmpty())
+					optionalVariationSectionStack.removeLast()
+			}
+
+			is WithoutMidiDeviceTag ->
+				midiDeviceExclusionExclusions.addLast(isAnyMidiDeviceConnected(tag.devices))
+
+			is WithMidiDeviceTag ->
+				midiDeviceInclusionExclusions.addLast(!isAnyMidiDeviceConnected(tag.devices))
+
+			is EndWithoutMidiDeviceTag ->
+				if (midiDeviceExclusionExclusions.isNotEmpty())
+					midiDeviceExclusionExclusions.removeLast()
+
+			is EndWithMidiDeviceTag ->
+				if (midiDeviceInclusionExclusions.isNotEmpty())
+					midiDeviceInclusionExclusions.removeLast()
+
+			is StartOfUserExclusionTag ->
+				userExclusionExclusions.addLast(matchesCurrentUser(tag.users))
+
+			is StartOfUserInclusionTag ->
+				userInclusionExclusions.addLast(!matchesCurrentUser(tag.users))
+
+			is EndOfUserExclusionTag ->
+				if (userExclusionExclusions.isNotEmpty())
+					userExclusionExclusions.removeLast()
+
+			is EndOfUserInclusionTag ->
+				if (userInclusionExclusions.isNotEmpty())
+					userInclusionExclusions.removeLast()
+		}
+	}
+
 	override fun parseLine(line: TextContentLine<TResultType>): Boolean {
 		val lastLineBeatInfo = currentLineBeatInfo
 
@@ -144,82 +210,14 @@ abstract class SongContentParser<TResultType>(
 		if (fragmentTag != null)
 			addError(ContentParsingError(fragmentTag, R.string.fragment_tag_not_allowed_in_song))
 
-		// We're going to check if we're in a variation exclusion section.
-		// This section MIGHT be defined as a one-line exclusion, with varxstart/varxstop on the same line.
-		// So before we check, we need to look for varxstart tags.
-		val variationExclusionStartTag =
-			tagSequence.filterIsInstance<StartOfVariationExclusionTag>().firstOrNull()
-		val variationInclusionStartTag =
-			tagSequence.filterIsInstance<StartOfVariationInclusionTag>().firstOrNull()
-		val variationEntries =
-			variationInclusionStartTag?.variationEntries
-				?: variationExclusionStartTag?.variationEntries
-				?: emptyList()
-
-		val unknownNamedVariations = variationEntries.filter { entry ->
-			!entry.isOptional && !variations.contains(entry.name)
-		}.map { it.name }
-
-		if (unknownNamedVariations.any())
-			addError(
-				ContentParsingError(
-					line.lineNumber,
-					line.sourceFile,
-					R.string.unknownVariations,
-					unknownNamedVariations.joinToString(", ")
-				)
-			)
-
-		val effectiveTagVariations = variationEntries.mapNotNull { entry ->
-			if (variations.contains(entry.name)) entry.name else null
-		}.toSet()
-
-		if (variationExclusionStartTag != null || variationInclusionStartTag != null) {
-			val isOptionalSection = variationEntries.any { it.isOptional }
-			optionalVariationSectionStack.addLast(isOptionalSection)
+		// Conditional section start/end tags must be on their own lines, so update their
+		// stacks first and bail out immediately when any are present.
+		val conditionalTags = line.tags.filterIsInstance<ConditionalSectionTag>()
+		if (conditionalTags.isNotEmpty()) {
+			conditionalTags.forEach { handleConditionalSectionTag(it, line) }
+			currentLineExcludedVariations = variationExclusions.flatten().toSet()
+			return false
 		}
-
-		val inOptionalSection = optionalVariationSectionStack.any { it }
-		if (inOptionalSection) {
-			line.tags.filterIsInstance<AudioTag>().forEach { it.isOptional = true }
-			line.tags.filterIsInstance<ImageTag>().forEach { it.isOptional = true }
-		}
-
-		if (variationExclusionStartTag != null)
-			variationExclusions.add(effectiveTagVariations.toList())
-		if (variationInclusionStartTag != null)
-			variationExclusions.add(
-				if (variations.isEmpty() && inOptionalSection)
-					listOf(BeatPrompter.appResources.getString(R.string.defaultVariationName))
-				else
-					variations.minus(effectiveTagVariations)
-			)
-
-		currentLineExcludedVariations = variationExclusions.flatten().toSet()
-
-		// Check for MIDI device inclusion/exclusion start tags (which may also be one-line sections).
-		val withoutMidiDeviceTag =
-			tagSequence.filterIsInstance<WithoutMidiDeviceTag>().firstOrNull()
-		val withMidiDeviceTag =
-			tagSequence.filterIsInstance<WithMidiDeviceTag>().firstOrNull()
-		if (withoutMidiDeviceTag != null)
-			midiDeviceExclusionExclusions.addLast(
-				isAnyMidiDeviceConnected(withoutMidiDeviceTag.devices)
-			)
-		if (withMidiDeviceTag != null)
-			midiDeviceInclusionExclusions.addLast(
-				!isAnyMidiDeviceConnected(withMidiDeviceTag.devices)
-			)
-
-		// Check for user inclusion/exclusion start tags (which may also be one-line sections).
-		val userExclusionStartTag =
-			tagSequence.filterIsInstance<StartOfUserExclusionTag>().firstOrNull()
-		val userInclusionStartTag =
-			tagSequence.filterIsInstance<StartOfUserInclusionTag>().firstOrNull()
-		if (userExclusionStartTag != null)
-			userExclusionExclusions.addLast(matchesCurrentUser(userExclusionStartTag.users))
-		if (userInclusionStartTag != null)
-			userInclusionExclusions.addLast(!matchesCurrentUser(userInclusionStartTag.users))
 
 		if (isInConditionalSection)
 			line.tags
@@ -228,49 +226,13 @@ abstract class SongContentParser<TResultType>(
 					addError(ContentParsingError(it, R.string.tag_not_allowed_in_conditional_section, it.name))
 				}
 
-		// Are we in a variation, MIDI device, or user exclusion section?
-		// Does it instruct us to exclude this line?
-		val excludeByVariation = if (variation == null) false else
-			currentLineExcludedVariations.contains(variation)
-		val excludeByMidiDevice = if (connectedMidiDevices == null) false else
-			midiDeviceInclusionExclusions.any { it } || midiDeviceExclusionExclusions.any { it }
-		val excludeByUser =
-			userInclusionExclusions.any { it } || userExclusionExclusions.any { it }
-		val excludeLine = excludeByVariation || excludeByMidiDevice || excludeByUser
-
-		// Now that we've figured out whether this is an exclusion section, we need to look for end tags
-		// on this line.
-		val variationExclusionEndTag =
-			tagSequence.filterIsInstance<EndOfVariationExclusionTag>().firstOrNull()
-		val variationInclusionEndTag =
-			tagSequence.filterIsInstance<EndOfVariationInclusionTag>().firstOrNull()
-		if (variationExclusionEndTag != null || variationInclusionEndTag != null) {
-			if (variationExclusions.isNotEmpty())
-				variationExclusions.removeLast()
-			if (optionalVariationSectionStack.isNotEmpty())
-				optionalVariationSectionStack.removeLast()
+		if (optionalVariationSectionStack.any { it }) {
+			line.tags.filterIsInstance<AudioTag>().forEach { it.isOptional = true }
+			line.tags.filterIsInstance<ImageTag>().forEach { it.isOptional = true }
 		}
 
-		val endWithoutMidiDeviceTag =
-			tagSequence.filterIsInstance<EndWithoutMidiDeviceTag>().firstOrNull()
-		val endWithMidiDeviceTag =
-			tagSequence.filterIsInstance<EndWithMidiDeviceTag>().firstOrNull()
-		if (endWithoutMidiDeviceTag != null && midiDeviceExclusionExclusions.isNotEmpty())
-			midiDeviceExclusionExclusions.removeLast()
-		if (endWithMidiDeviceTag != null && midiDeviceInclusionExclusions.isNotEmpty())
-			midiDeviceInclusionExclusions.removeLast()
-
-		val userExclusionEndTag =
-			tagSequence.filterIsInstance<EndOfUserExclusionTag>().firstOrNull()
-		val userInclusionEndTag =
-			tagSequence.filterIsInstance<EndOfUserInclusionTag>().firstOrNull()
-		if (userExclusionEndTag != null && userExclusionExclusions.isNotEmpty())
-			userExclusionExclusions.removeLast()
-		if (userInclusionEndTag != null && userInclusionExclusions.isNotEmpty())
-			userInclusionExclusions.removeLast()
-
 		// If we're in an exclusion section, bail out. We do not process any other tags or text.
-		if (excludeLine)
+		if (isExcludingLines)
 			return false
 
 		line.tags.filterIsInstance<VariableTag>().forEach { tag ->

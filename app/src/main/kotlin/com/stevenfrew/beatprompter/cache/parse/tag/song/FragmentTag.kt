@@ -1,5 +1,7 @@
 package com.stevenfrew.beatprompter.cache.parse.tag.song
 
+import com.stevenfrew.beatprompter.cache.parse.tag.DisallowedLineContent
+import com.stevenfrew.beatprompter.cache.parse.tag.NoOtherLineContent
 import com.stevenfrew.beatprompter.cache.parse.tag.OncePerFile
 import com.stevenfrew.beatprompter.cache.parse.tag.TagName
 import com.stevenfrew.beatprompter.cache.parse.tag.TagType
@@ -7,6 +9,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.ValueTag
 import com.stevenfrew.beatprompter.cache.parse.tag.find.Type
 
 @OncePerFile
+@NoOtherLineContent(DisallowedLineContent.Anything)
 @TagName("fragment")
 @TagType(Type.Directive)
 /**

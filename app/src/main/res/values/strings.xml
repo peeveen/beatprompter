@@ -965,4 +965,6 @@ lyrics and [Em]chords in time with a beat.\n
     <string name="reparsingSongs">Updating Songs</string>
     <string name="reparsingSong">Re-parsing %1$s</string>
     <string name="savingDatabase">Saving database …</string>
+    <string name="tag_must_be_on_own_line">The {%1$s} tag must appear on its own line with no other content or tags.</string>
+    <string name="no_other_visible_content_on_line">No other visible content (lyrics, chords, etc.) is allowed on a line containing a {%1$s} tag.</string>
 </resources>

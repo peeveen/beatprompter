@@ -505,4 +505,6 @@ letras y [Em]acordes al compás del ritmo.\n
 	<string name="reparsingSongs">Actualizando canciones</string>
 	<string name="reparsingSong">Volviendo a analizar %1$s</string>
 	<string name="savingDatabase">Guardando base de datos …</string>
+	<string name="tag_must_be_on_own_line">La etiqueta {%1$s} debe aparecer en su propia línea sin otro contenido ni etiquetas.</string>
+	<string name="no_other_visible_content_on_line">No se permite otro contenido visible (letras, acordes, etc.) en una línea que contenga una etiqueta {%1$s}.</string>
 </resources>

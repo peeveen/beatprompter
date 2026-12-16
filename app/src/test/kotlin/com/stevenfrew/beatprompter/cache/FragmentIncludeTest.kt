@@ -428,14 +428,26 @@ class FragmentIncludeTest {
 			)
 		}
 
-		val parseResultOpenMic = TestUtils.parseSong(songFile, com.stevenfrew.beatprompter.song.ScrollingMode.Beat, variation = "OpenMic")
-		val songOpenMic = parseResultOpenMic.first
-		val errorsOpenMic = parseResultOpenMic.second
+		val [_, errorsInline] = TestUtils.parseSong(songFile, com.stevenfrew.beatprompter.song.ScrollingMode.Beat, variation = "OpenMic")
+		assertTrue(errorsInline.any { it.message.contains("${com.stevenfrew.beatprompter.R.string.tag_must_be_on_own_line}") })
+
+		val standaloneSongFile = java.io.File.createTempFile("test_standalone_song", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{title: Standalone Include Test}
+				{variations: Guitaraoke, OpenMic}
+				{beatstart}{bpm:123.213}{bpl:2}
+				{include: RepertoireAudio, Part1}
+				,As they [F]ask her to focus on
+				""".trimIndent()
+			)
+		}
+
+		val [_, errorsOpenMic] = TestUtils.parseSong(standaloneSongFile, com.stevenfrew.beatprompter.song.ScrollingMode.Beat, variation = "OpenMic")
 		assertTrue(errorsOpenMic.isEmpty())
 
-		val parseResultGuitaraoke = TestUtils.parseSong(songFile, com.stevenfrew.beatprompter.song.ScrollingMode.Beat, variation = "Guitaraoke")
-		val songGuitaraoke = parseResultGuitaraoke.first
-		val errorsGuitaraoke = parseResultGuitaraoke.second
+		val [_, errorsGuitaraoke] = TestUtils.parseSong(standaloneSongFile, com.stevenfrew.beatprompter.song.ScrollingMode.Beat, variation = "Guitaraoke")
 		assertTrue(errorsGuitaraoke.isEmpty())
 	}
 
@@ -812,7 +824,7 @@ class FragmentIncludeTest {
 	}
 
 	@Test
-	fun testMultipleIncludesOfSameFragmentOnSameLine() {
+	fun testMultipleIncludesOfSameFragmentOnSameLineRejected() {
 		val wordFrag = createFragment("WordFrag", "Hello")
 		Cache.cachedCloudItems = CachedCloudCollection().apply { add(wordFrag) }
 
@@ -822,14 +834,32 @@ class FragmentIncludeTest {
 				"""
 				{title: Same Line Include Test}
 				{include: WordFrag} {include: WordFrag}
+				Verse 1
 				""".trimIndent()
 			)
 		}
 
-		val [song, errors] = TestUtils.parseSong(songFile)
-		assertTrue(errors.isEmpty(), "Unexpected errors: $errors")
+		val [_, errors] = TestUtils.parseSong(songFile)
+		assertTrue(
+			errors.any { it.message.contains("${com.stevenfrew.beatprompter.R.string.tag_must_be_on_own_line}") },
+			"Expected standalone line error, got: $errors"
+		)
+
+		val multiLineSongFile = java.io.File.createTempFile("test_multi_line_inc", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{title: Multi Line Include Test}
+				{include: WordFrag}
+				{include: WordFrag}
+				""".trimIndent()
+			)
+		}
+
+		val [song, multiErrors] = TestUtils.parseSong(multiLineSongFile)
+		assertTrue(multiErrors.isEmpty(), "Unexpected errors: $multiErrors")
 		assertEquals(
-			listOf("Hello Hello"),
+			listOf("Hello", "Hello"),
 			song.lines
 				.filterIsInstance<com.stevenfrew.beatprompter.song.line.TextLine>()
 				.map { it.text }
