@@ -500,4 +500,5 @@ Texte und [Em]Akkorde im Takt anzeigt.\n
 	<string name="pref_fullWidthTabs_summary">Gitarren-Tabulatur-Grafiken über die gesamte Bildschirmbreite erstrecken.</string>
 	<string name="timing_not_allowed_on_end_of_tab">Zeitangaben (Kommas, {b}, {bpm} usw.) sind in der {end_of_tab}-Zeile nicht erlaubt. Platzieren Sie Zeitangaben stattdessen in der {start_of_tab}-Zeile.</string>
 	<string name="whats_new">Was ist neu …</string>
+	<string name="tag_not_allowed_in_conditional_section">Das {%1$s}-Tag kann nicht innerhalb eines bedingten Abschnitts verwendet werden.</string>
 </resources>

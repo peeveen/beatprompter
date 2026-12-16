@@ -27,10 +27,12 @@ import com.stevenfrew.beatprompter.cache.parse.tag.song.ScrollBeatModifierTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.ScrollBeatTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfVariationExclusionTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfVariationInclusionTag
+import com.stevenfrew.beatprompter.cache.parse.tag.Unconditional
 import com.stevenfrew.beatprompter.cache.parse.tag.song.VariationsTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.WithMidiDeviceTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.WithoutMidiDeviceTag
 import com.stevenfrew.beatprompter.song.ScrollingMode
+import kotlin.reflect.full.findAnnotation
 
 /**
  * Base class for song file parsing.
@@ -74,6 +76,11 @@ abstract class SongContentParser<TResultType>(
 		get() = (variation != null && variationExclusions.any { it.contains(variation) }) ||
 			(connectedMidiDevices != null &&
 				(midiDeviceInclusionExclusions.any { it } || midiDeviceExclusionExclusions.any { it }))
+
+	private val isInConditionalSection: Boolean
+		get() = variationExclusions.isNotEmpty() ||
+			midiDeviceInclusionExclusions.isNotEmpty() ||
+			midiDeviceExclusionExclusions.isNotEmpty()
 
 	override fun resolvePlaceholder(placeholderName: String, lineNumber: Int): String? {
 		val isOptional = placeholderName.endsWith("?")
@@ -178,6 +185,13 @@ abstract class SongContentParser<TResultType>(
 			midiDeviceInclusionExclusions.addLast(
 				!isAnyMidiDeviceConnected(withMidiDeviceTag.devices)
 			)
+
+		if (isInConditionalSection)
+			line.tags
+				.filter { it::class.findAnnotation<Unconditional>() != null }
+				.forEach {
+					addError(ContentParsingError(it, R.string.tag_not_allowed_in_conditional_section, it.name))
+				}
 
 		// Are we in a variation or MIDI device exclusion section?
 		// Does it instruct us to exclude this line?

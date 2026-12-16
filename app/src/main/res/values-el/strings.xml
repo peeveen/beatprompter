@@ -500,4 +500,5 @@
 	<string name="pref_fullWidthTabs_summary">Εκτείνει τα γραφικά ταμπλατούρας κιθάρας σε όλο το πλάτος της οθόνης.</string>
 	<string name="timing_not_allowed_on_end_of_tab">Οι ετικέτες χρονισμού (κόμματα, {b}, {bpm} κ.λπ.) δεν επιτρέπονται στη γραμμή {end_of_tab}. Τοποθετήστε τον χρονισμό στη γραμμή {start_of_tab}.</string>
 	<string name="whats_new">Τι νέο υπάρχει …</string>
+	<string name="tag_not_allowed_in_conditional_section">Η ετικέτα {%1$s} δεν μπορεί να χρησιμοποιηθεί εντός μιας ενότητας υπό συνθήκη.</string>
 </resources>
