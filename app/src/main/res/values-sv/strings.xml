@@ -127,8 +127,9 @@
 	<string name="please_buy">Köp gärna BeatPrompter</string>
 	<string name="pref_annotationColor_summary">Ackordtext som inte känns igen som ett giltigt ackord visas i denna färg.</string>
 	<string name="pref_annotationColor_title">Färg på övriga anteckningar</string>
-	<string name="pref_customComments_summary">För att bara se kommentarer avsedda för dig på låtens introduktionsskärm, ange ditt/dina namn här.</string>
-	<string name="pref_customComments_title">Användare för anpassade kommentarer</string>
+	<string name="pref_customComments_summary">Ditt användarnamn, som används för användarspecifika låtavsnitt och kommentarer.</string>
+	<string name="pref_customComments_title">Användarnamn</string>
+	<string name="pref_userName_no_commas">Användarnamnet får inte innehålla kommatecken.</string>
 	<string name="pref_defaultTrackVolume_message">Om inget annat anges i filen spelas bakgrundsspår upp med denna standardvolym.</string>
 	<string name="pref_defaultTrackVolume_title">Standardvolym för spår</string>
 	<string name="pref_screenAction_dialogTitle">Kontroller under uppträdande</string>

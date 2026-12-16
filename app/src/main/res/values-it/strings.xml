@@ -128,8 +128,9 @@
 	<string name="please_buy">Acquista BeatPrompter</string>
 	<string name="pref_annotationColor_summary">Qualsiasi testo di accordo non riconosciuto come accordo valido verrà mostrato in questo colore.</string>
 	<string name="pref_annotationColor_title">Colore delle annotazioni non accordi</string>
-	<string name="pref_customComments_summary">Per vedere nella schermata introduttiva del brano solo i commenti rivolti a te, inserisci qui il/i tuo/i nome/i.</string>
-	<string name="pref_customComments_title">Utente commenti personalizzati</string>
+	<string name="pref_customComments_summary">Il tuo nome utente, usato per le sezioni dei brani e i commenti specifici per utente.</string>
+	<string name="pref_customComments_title">Nome utente</string>
+	<string name="pref_userName_no_commas">Il nome utente non può contenere virgole.</string>
 	<string name="pref_defaultTrackVolume_message">Se non diversamente specificato nel file, questo è il volume predefinito di riproduzione delle basi musicali.</string>
 	<string name="pref_defaultTrackVolume_title">Volume traccia predefinito</string>
 	<string name="pref_screenAction_dialogTitle">Controlli durante l\'esibizione</string>

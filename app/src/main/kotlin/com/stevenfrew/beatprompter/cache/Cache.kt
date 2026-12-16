@@ -33,7 +33,10 @@ import com.stevenfrew.beatprompter.util.execute
 import com.stevenfrew.beatprompter.util.getMd5Hash
 import io.reactivex.disposables.CompositeDisposable
 import io.reactivex.subjects.PublishSubject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import org.w3c.dom.Document
 import org.w3c.dom.Element
 import java.io.File
@@ -321,6 +324,14 @@ object Cache {
 	fun onCacheUpdated(cache: CachedCloudCollection) {
 		cachedCloudItems = cache
 		EventRouter.sendEventToSongList(Events.CACHE_UPDATED, cache)
+	}
+
+	fun reparseSongFilesAsync() {
+		CoroutineScope(Dispatchers.IO).launch {
+			cachedCloudItems.reparseSongFiles()
+			writeDatabase()
+			CacheEventHandler.obtainMessage(Events.CACHE_UPDATED, cachedCloudItems).sendToTarget()
+		}
 	}
 
 	private val cloudPath: String

@@ -181,11 +181,11 @@ abstract class AbstractPreferences(
 	override val sendMIDIClock: Boolean
 		get() = getBooleanPreference(R.string.pref_sendMidi_key, false)
 
-	override val customCommentsUser: String
+	override val userName: String
 		get() = getStringPreference(
 			R.string.pref_customComments_key,
 			R.string.pref_customComments_defaultValue
-		)
+		).trim()
 
 	override val showChords: Boolean
 		get() = getBooleanPreference(

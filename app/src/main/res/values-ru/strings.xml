@@ -127,8 +127,9 @@
 	<string name="please_buy">Пожалуйста, купите BeatPrompter</string>
 	<string name="pref_annotationColor_summary">Любой текст аккорда, не распознанный как допустимый аккорд, будет показан этим цветом.</string>
 	<string name="pref_annotationColor_title">Цвет примечаний (не аккордов)</string>
-	<string name="pref_customComments_summary">Чтобы на экране вступления песни видеть только комментарии, предназначенные вам, введите здесь своё имя (или имена).</string>
-	<string name="pref_customComments_title">Пользователь для личных комментариев</string>
+	<string name="pref_customComments_summary">Ваше имя пользователя, используемое для пользовательских разделов песен и комментариев.</string>
+	<string name="pref_customComments_title">Имя пользователя</string>
+	<string name="pref_userName_no_commas">Имя пользователя не может содержать запятые.</string>
 	<string name="pref_defaultTrackVolume_message">Если не указано в файле, это громкость по умолчанию для воспроизведения минусовок.</string>
 	<string name="pref_defaultTrackVolume_title">Громкость дорожки по умолчанию</string>
 	<string name="pref_screenAction_dialogTitle">Управление во время выступления</string>

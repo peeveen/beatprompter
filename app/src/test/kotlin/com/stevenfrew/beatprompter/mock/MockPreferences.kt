@@ -39,7 +39,7 @@ class MockPreferences(
 	override val defaultCountIn: Int = 0,
 	override val audioLatency: Int = 0,
 	override val sendMIDIClock: Boolean = false,
-	override val customCommentsUser: String = "",
+	override val userName: String = "",
 	override val showChords: Boolean = true,
 	override val showKey: Boolean = false,
 	override val showCapo: Boolean = false,

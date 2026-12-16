@@ -24,6 +24,8 @@ import com.stevenfrew.beatprompter.cache.parse.tag.song.CountTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.DeactivateMidiAliasesTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.VariableTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfHighlightTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfUserExclusionTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfUserInclusionTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfVariationExclusionTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfVariationInclusionTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndWithMidiDeviceTag
@@ -43,6 +45,8 @@ import com.stevenfrew.beatprompter.cache.parse.tag.song.SendMIDIClockTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfHighlightTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfTabTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfTabTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfUserExclusionTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfUserInclusionTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfVariationExclusionTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfVariationInclusionTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.TagTag
@@ -92,6 +96,10 @@ import org.w3c.dom.Element
 	EndWithoutMidiDeviceTag::class,
 	WithMidiDeviceTag::class,
 	EndWithMidiDeviceTag::class,
+	StartOfUserInclusionTag::class,
+	EndOfUserInclusionTag::class,
+	StartOfUserExclusionTag::class,
+	EndOfUserExclusionTag::class,
 	BeatStopTag::class,
 	AudioTag::class,
 	VariationsTag::class,
@@ -177,8 +185,9 @@ class SongInfoParser(private val cachedCloudFile: CachedFile) :
 	}
 
 	override fun parseLine(line: TextContentLine<SongFile>): Boolean {
-		super.parseLine(line)
 		++lines
+		if (!super.parseLine(line))
+			return false
 
 		val tagSequence = line.tags.asSequence()
 		val titleTag = tagSequence.filterIsInstance<TitleTag>().firstOrNull()
@@ -349,7 +358,8 @@ class SongInfoParser(private val cachedCloudFile: CachedFile) :
 				icon,
 				chords,
 				errors,
-				finalVariationSongInfo
+				finalVariationSongInfo,
+				userName
 			)
 	}
 }
