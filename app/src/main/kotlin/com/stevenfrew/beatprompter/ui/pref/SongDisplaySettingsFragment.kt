@@ -35,6 +35,6 @@ class SongDisplaySettingsFragment :
 
 	override fun onSharedPreferenceChanged(prefs: SharedPreferences, key: String?) {
 		if (key == getString(R.string.pref_customComments_key))
-			Cache.reparseSongFilesAsync()
+			Cache.reparseSongFiles(requireContext())
 	}
 }

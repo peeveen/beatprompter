@@ -502,4 +502,7 @@ letras y [Em]acordes al compás del ritmo.\n
 	<string name="timing_not_allowed_on_end_of_tab">No se permiten etiquetas de tiempo (comas, {b}, {bpm}, etc.) en la línea {end_of_tab}. Coloca el tiempo en la línea {start_of_tab} en su lugar.</string>
 	<string name="whats_new">Novedades …</string>
 	<string name="tag_not_allowed_in_conditional_section">La etiqueta {%1$s} no se puede usar dentro de una sección condicional.</string>
+	<string name="reparsingSongs">Actualizando canciones</string>
+	<string name="reparsingSong">Volviendo a analizar %1$s</string>
+	<string name="savingDatabase">Guardando base de datos …</string>
 </resources>

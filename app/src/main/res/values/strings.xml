@@ -962,4 +962,7 @@ lyrics and [Em]chords in time with a beat.\n
 
     <string name="sendInitialMidiMessagesAtTitleScreenValue" translatable="false">AtTitleScreen</string>
     <string name="sendInitialMidiMessagesAfterTitleScreenValue" translatable="false">AfterTitleScreen</string>
+    <string name="reparsingSongs">Updating Songs</string>
+    <string name="reparsingSong">Re-parsing %1$s</string>
+    <string name="savingDatabase">Saving database …</string>
 </resources>

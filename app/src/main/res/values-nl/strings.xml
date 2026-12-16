@@ -502,4 +502,7 @@ songteksten en [Em]akkoorden op de maat toont.\n
 	<string name="timing_not_allowed_on_end_of_tab">Timingtags (komma\'s, {b}, {bpm}, enz.) zijn niet toegestaan op de regel {end_of_tab}. Plaats timing in plaats daarvan op de regel {start_of_tab}.</string>
 	<string name="whats_new">Wat is er nieuw …</string>
 	<string name="tag_not_allowed_in_conditional_section">De tag {%1$s} mag niet worden gebruikt binnen een voorwaardelijke sectie.</string>
+	<string name="reparsingSongs">Nummers bijwerken</string>
+	<string name="reparsingSong">Opnieuw verwerken van %1$s</string>
+	<string name="savingDatabase">Database opslaan …</string>
 </resources>

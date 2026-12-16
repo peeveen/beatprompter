@@ -502,4 +502,7 @@ Texte und [Em]Akkorde im Takt anzeigt.\n
 	<string name="timing_not_allowed_on_end_of_tab">Zeitangaben (Kommas, {b}, {bpm} usw.) sind in der {end_of_tab}-Zeile nicht erlaubt. Platzieren Sie Zeitangaben stattdessen in der {start_of_tab}-Zeile.</string>
 	<string name="whats_new">Was ist neu …</string>
 	<string name="tag_not_allowed_in_conditional_section">Das {%1$s}-Tag kann nicht innerhalb eines bedingten Abschnitts verwendet werden.</string>
+	<string name="reparsingSongs">Songs werden aktualisiert</string>
+	<string name="reparsingSong">Lese %1$s neu ein</string>
+	<string name="savingDatabase">Datenbank wird gespeichert …</string>
 </resources>

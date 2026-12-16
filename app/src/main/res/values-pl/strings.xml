@@ -502,4 +502,7 @@ teksty i [Em]akordy w rytmie muzyki.\n
 	<string name="timing_not_allowed_on_end_of_tab">Znaczniki czasu (przecinki, {b}, {bpm} itp.) nie są dozwolone w wierszu {end_of_tab}. Umieść oznaczenia czasu w wierszu {start_of_tab}.</string>
 	<string name="whats_new">Co nowego …</string>
 	<string name="tag_not_allowed_in_conditional_section">Znacznik {%1$s} nie może być używany w sekcji warunkowej.</string>
+	<string name="reparsingSongs">Aktualizowanie utworów</string>
+	<string name="reparsingSong">Ponowne analizowanie %1$s</string>
+	<string name="savingDatabase">Zapisywanie bazy danych …</string>
 </resources>

@@ -125,8 +125,9 @@ class CachedCloudCollection {
 		return removed
 	}
 
-	fun reparseSongFiles() =
+	fun reparseSongFiles(onSongReparsing: (SongFile) -> Unit = {}) =
 		songFiles.forEach { songFile ->
+			onSongReparsing(songFile)
 			val baseFile = CachedFile(songFile)
 			val reparsed = try {
 				SongInfoParser(baseFile).parse()
