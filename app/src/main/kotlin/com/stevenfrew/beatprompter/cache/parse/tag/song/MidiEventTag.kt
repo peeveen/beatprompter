@@ -58,7 +58,9 @@ class MidiEventTag internal constructor(
 			lineNumber: Int,
 			aliasSets: List<AliasSet>
 		): Pair<Pair<List<MidiMessage>, Set<AliasSet>>, EventOffset> =
-			normalizeMIDIValues(name, value, lineNumber).let { [tagName, tagValue, eventOffset] ->
+			normalizeMIDIValues(name, value, lineNumber).let { [rawTagName, tagValue, eventOffset] ->
+				val isOptional = rawTagName.endsWith("?")
+				val tagName = if (isOptional) rawTagName.dropLast(1).trim() else rawTagName
 				val firstPassParamValues =
 					tagValue
 						.splitAndTrim(",")
@@ -94,6 +96,7 @@ class MidiEventTag internal constructor(
 							channelValue.resolve()
 						)
 
+						isOptional -> emptyList<MidiMessage>() to emptySet()
 						else -> throw MalformedTagException(R.string.unknown_midi_directive, tagName)
 					} to eventOffset
 				} catch (re: ResolutionException) {

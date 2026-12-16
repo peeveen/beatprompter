@@ -6,7 +6,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.Tag
 /**
  * A description of a parsing error that can be shown to the user.
  */
-class ContentParsingError private constructor(
+class ContentParsingError internal constructor(
 	val lineNumber: Int,
 	val sourceFile: String?,
 	val message: String

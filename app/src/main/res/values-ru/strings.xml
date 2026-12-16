@@ -505,4 +505,6 @@
 	<string name="reparsingSongs">Обновление песен</string>
 	<string name="reparsingSong">Повторный разбор %1$s</string>
 	<string name="savingDatabase">Сохранение базы данных …</string>
+	<string name="tag_must_be_on_own_line">Тег {%1$s} должен находиться на отдельной строке без другого содержимого или тегов.</string>
+	<string name="no_other_visible_content_on_line">В строке с тегом {%1$s} не допускается другое видимое содержимое (текст, аккорды и т. д.).</string>
 </resources>

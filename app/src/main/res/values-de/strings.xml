@@ -505,4 +505,6 @@ Texte und [Em]Akkorde im Takt anzeigt.\n
 	<string name="reparsingSongs">Songs werden aktualisiert</string>
 	<string name="reparsingSong">Lese %1$s neu ein</string>
 	<string name="savingDatabase">Datenbank wird gespeichert …</string>
+	<string name="tag_must_be_on_own_line">Das {%1$s}-Tag muss in einer eigenen Zeile ohne weiteren Inhalt oder andere Tags stehen.</string>
+	<string name="no_other_visible_content_on_line">In einer Zeile mit einem {%1$s}-Tag ist kein weiterer sichtbarer Inhalt (Text, Akkorde usw.) erlaubt.</string>
 </resources>

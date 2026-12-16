@@ -1,5 +1,7 @@
 package com.stevenfrew.beatprompter.cache.parse.tag.midi.alias
 
+import com.stevenfrew.beatprompter.R
+import com.stevenfrew.beatprompter.cache.parse.tag.MalformedTagException
 import com.stevenfrew.beatprompter.cache.parse.tag.OncePerLine
 import com.stevenfrew.beatprompter.cache.parse.tag.TagName
 import com.stevenfrew.beatprompter.cache.parse.tag.TagType
@@ -25,6 +27,8 @@ class MidiAliasNameTag internal constructor(
 	init {
 		val bits = value.splitAndTrim(",")
 		aliasName = bits[0]
+		if (aliasName.endsWith("?"))
+			throw MalformedTagException(R.string.midi_alias_name_cannot_end_with_question_mark)
 		commandName = if (bits.size > 1 && bits[1].isNotEmpty())
 			bits[1]
 		else

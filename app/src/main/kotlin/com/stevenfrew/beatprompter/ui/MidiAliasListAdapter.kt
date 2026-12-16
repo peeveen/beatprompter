@@ -26,8 +26,7 @@ class MidiAliasListAdapter(private val values: List<MidiAliasFile>, context: Con
 			val titleView = it.findViewById<TextView>(R.id.alias_file_name)
 			val errorIcon = it.findViewById<ImageView>(R.id.erroricon)
 			val maf = values[position]
-			if (maf.errors.isEmpty())
-				errorIcon.visibility = View.GONE
+			errorIcon.visibility = if (maf.errors.isEmpty()) View.GONE else View.VISIBLE
 			titleView.text = maf.aliasSet.name
 		}
 }

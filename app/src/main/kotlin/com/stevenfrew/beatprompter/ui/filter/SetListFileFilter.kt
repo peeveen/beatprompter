@@ -13,6 +13,9 @@ open class SetListFileFilter(
 		songs.map { it.first }
 	)
 	var mWarned = mMissingSetListEntries.isEmpty()
+	var mErrorsWarned = setListFile.errors.isEmpty()
+	override val hasErrors: Boolean
+		get() = setListFile.errors.isNotEmpty() || mMissingSetListEntries.isNotEmpty()
 
 	companion object {
 		private fun getSongList(

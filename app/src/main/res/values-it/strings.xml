@@ -505,4 +505,6 @@ testi e [Em]accordi a tempo con il ritmo.\n
 	<string name="reparsingSongs">Aggiornamento dei brani</string>
 	<string name="reparsingSong">Rianalisi di %1$s</string>
 	<string name="savingDatabase">Salvataggio del database …</string>
+	<string name="tag_must_be_on_own_line">Il tag {%1$s} deve trovarsi su una riga propria senza altri contenuti o tag.</string>
+	<string name="no_other_visible_content_on_line">Non sono consentiti altri contenuti visibili (testo, accordi, ecc.) su una riga contenente un tag {%1$s}.</string>
 </resources>

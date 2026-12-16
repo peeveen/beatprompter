@@ -1,7 +1,9 @@
 package com.stevenfrew.beatprompter.cache.parse.tag.song
 
 import com.stevenfrew.beatprompter.R
+import com.stevenfrew.beatprompter.cache.parse.tag.DisallowedLineContent
 import com.stevenfrew.beatprompter.cache.parse.tag.MalformedTagException
+import com.stevenfrew.beatprompter.cache.parse.tag.NoOtherLineContent
 import com.stevenfrew.beatprompter.cache.parse.tag.OncePerFile
 import com.stevenfrew.beatprompter.cache.parse.tag.Tag
 import com.stevenfrew.beatprompter.cache.parse.tag.TagName
@@ -12,6 +14,7 @@ import com.stevenfrew.beatprompter.util.splitAndTrim
 
 @OncePerFile
 @Unconditional
+@NoOtherLineContent(DisallowedLineContent.Anything)
 @TagName("variations")
 @TagType(Type.Directive)
 /**

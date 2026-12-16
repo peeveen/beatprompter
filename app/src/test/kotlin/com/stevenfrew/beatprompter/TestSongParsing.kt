@@ -836,16 +836,22 @@ class TestSongParsing {
 
 	@Test
 	fun testPerVariationBpmEdgeCases() {
-		// 1. Single-line varxstart / varstart with BPM
-		val singleLineFile = java.io.File.createTempFile("test_single_line_var_bpm", ".txt").apply {
+		// 1. Multi-line varxstart / varstart with BPM
+		val singleLineFile = java.io.File.createTempFile("test_var_bpm", ".txt").apply {
 			deleteOnExit()
 			writeText(
 				"""
-				{t:Single Line Var BPM}
+				{t:Var BPM}
 				{variations:Drums,Unaccompanied,Fast}
-				{varxstart:Unaccompanied}{bpm:120}{varxend}
-				{varstart:Fast}{bpm:145}{varend}
-				{varstart:Drums}{beatstop}{varend}
+				{varxstart:Unaccompanied}
+				{bpm:120}
+				{varxend}
+				{varstart:Fast}
+				{bpm:145}
+				{varend}
+				{varstart:Drums}
+				{beatstop}
+				{varend}
 				[C]Hello
 				""".trimIndent()
 			)
@@ -992,7 +998,7 @@ class TestSongParsing {
 		kotlin.test.assertFalse(timeTrackInfo.isSmoothScrollable("Unaccompanied"))
 		assertEquals(ScrollingMode.Manual, timeTrackInfo.bestScrollingMode("Unaccompanied"))
 
-		// 3. {time:...} before {variations:...} overridden by single-line {varstart}
+		// 3. {time:...} before {variations:...} overridden by {varstart}
 		val beforeVarsFile = java.io.File.createTempFile("test_time_before_vars", ".txt").apply {
 			deleteOnExit()
 			writeText(
@@ -1000,7 +1006,9 @@ class TestSongParsing {
 				{t:Time Before Variations}
 				{time:3:00}
 				{variations:Normal,Extended}
-				{varstart:Extended}{time:4:30}{varend}
+				{varstart:Extended}
+				{time:4:30}
+				{varend}
 				[C]Hello
 				""".trimIndent()
 			)
@@ -1152,7 +1160,9 @@ class TestSongParsing {
 				{t:Capo Inferred Key}
 				{capo:2}
 				{variations:Capoed,Open}
-				{varstart:Open}{capo:0}{varend}
+				{varstart:Open}
+				{capo:0}
+				{varend}
 				[G]Hello
 				""".trimIndent()
 			)
@@ -1404,5 +1414,51 @@ class TestSongParsing {
 		assertEquals(com.stevenfrew.beatprompter.util.Utils.milliToNano(3_000L), loadedFromXml.getTotalPauseDuration("Solo"))
 		assertEquals(12, loadedFromXml.getBars("Band"))
 		assertEquals(8, loadedFromXml.getBars("Solo"))
+	}
+
+	@Test
+	fun testSongFileXmlRoundTripPreservesErrors() {
+		val tempDir = kotlin.io.path.createTempDirectory("song_error_xml_test").toFile()
+		try {
+			val fragFile = java.io.File(tempDir, "broken_frag.txt").apply {
+				writeText("{fragment:BrokenFrag}\n{bpm:notanumber}\n")
+			}
+			val cachedFrag = com.stevenfrew.beatprompter.cache.CachedFile(
+				fragFile, "frag1", fragFile.name, java.util.Date(), "hf1", emptyList()
+			)
+			val parsedFrag = com.stevenfrew.beatprompter.cache.parse.FragmentFileParser(cachedFrag).parse()
+			com.stevenfrew.beatprompter.cache.Cache.cachedCloudItems.clear()
+			com.stevenfrew.beatprompter.cache.Cache.cachedCloudItems.add(parsedFrag)
+
+			val songDiskFile = java.io.File(tempDir, "broken_song.txt").apply {
+				writeText(
+					"""
+					{title:Broken Song}
+					{artist:Tester}
+					{rating:99}
+					{include:BrokenFrag}
+					Hello world
+					""".trimIndent()
+				)
+			}
+			val cachedSong = com.stevenfrew.beatprompter.cache.CachedFile(
+				songDiskFile, "song1", songDiskFile.name, java.util.Date(), "hs1", emptyList()
+			)
+			val parsedSong = com.stevenfrew.beatprompter.cache.parse.SongInfoParser(cachedSong).parse()
+			assertEquals(2, parsedSong.errors.size, "Expected song + fragment error: ${parsedSong.errors}")
+			assertTrue(parsedSong.errors.any { it.sourceFile == null && it.lineNumber == 3 })
+			assertTrue(parsedSong.errors.any { it.sourceFile == "BrokenFrag" && it.lineNumber == 2 })
+
+			val doc = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder().newDocument()
+			val elem = doc.createElement("song")
+			parsedSong.writeToXML(doc, elem)
+			val loadedFromXml =
+				com.stevenfrew.beatprompter.cache.SongFile.readSongInfoFromAttributes(elem, cachedSong)
+			kotlin.test.assertNotNull(loadedFromXml)
+			assertEquals(parsedSong.errors, loadedFromXml.errors)
+		} finally {
+			com.stevenfrew.beatprompter.cache.Cache.cachedCloudItems.clear()
+			tempDir.deleteRecursively()
+		}
 	}
 }

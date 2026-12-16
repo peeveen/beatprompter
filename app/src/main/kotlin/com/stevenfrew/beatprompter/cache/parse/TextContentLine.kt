@@ -21,6 +21,7 @@ open class TextContentLine<TFileType>(
 	val lineWithNoTags: String
 
 	val tags: List<Tag>
+	val totalTagCount: Int
 	val isEmpty: Boolean
 		get() = line.isEmpty()
 
@@ -47,8 +48,10 @@ open class TextContentLine<TFileType>(
 		this.line = currentLine
 
 		val tagCollection = mutableListOf<Tag>()
+		var foundTagCount = 0
 		while (true) {
 			val tagString = parser.findFirstTag(currentLine) ?: break
+			foundTagCount++
 			val lineWithoutTag =
 				currentLine.substring(0, tagString.start) + currentLine.substring(tagString.end + 1)
 			try {
@@ -68,6 +71,7 @@ open class TextContentLine<TFileType>(
 				it
 		}
 		tags = tagCollection
+		totalTagCount = foundTagCount
 	}
 
 	companion object {

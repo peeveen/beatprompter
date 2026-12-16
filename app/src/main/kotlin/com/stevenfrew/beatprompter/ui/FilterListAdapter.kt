@@ -70,6 +70,7 @@ class FilterListAdapter(
 		inflater.inflate(R.layout.filter_list_item, parent, false).also {
 			val titleView = it.findViewById<TextView>(R.id.filtertitle)
 			val filterIcon = it.findViewById<ImageView>(R.id.filterIcon)
+			val filterErrorIcon = it.findViewById<ImageView>(R.id.filterErrorIcon)
 			val filterSelectedIcon = it.findViewById<ImageView>(R.id.filterSelectedIcon)
 			val filter = values[position]
 			val imageBitmap = when (filter) {
@@ -111,6 +112,7 @@ class FilterListAdapter(
 
 				else -> filterSelectedIcon.visibility = View.GONE
 			}
+			filterErrorIcon.visibility = if (filter.hasErrors) View.VISIBLE else View.GONE
 			if (imageBitmap == null)
 				filterIcon.setImageResource(iconResource)
 			else
