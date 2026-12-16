@@ -189,7 +189,8 @@ class SongParser(
 	songLoadInfo.mixedModeActive,
 	songLoadInfo.variation,
 	connectedMidiDevices,
-	true
+	true,
+	OverwritingVariableStore()
 ) {
 	override val title: String get() = songLoadInfo.songInfo.title
 	private var audioLatency: Int = songLoadInfo.audioLatency

@@ -23,6 +23,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.song.BeatsPerMinuteTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.CapoTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.ChordTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.CommentTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.ConditionalSectionType
 import com.stevenfrew.beatprompter.cache.parse.tag.song.CountTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.DeactivateMidiAliasesTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfHighlightTag
@@ -131,7 +132,20 @@ import kotlin.reflect.KClass
 class SongInfoParser private constructor(
 	private val cachedCloudFile: CachedFile,
 	private val targetVariation: String?
-) : SongContentParser<SongFile>(cachedCloudFile, ScrollingMode.Beat, false, targetVariation, null, false) {
+) : SongContentParser<SongFile>(
+	cachedCloudFile,
+	ScrollingMode.Beat,
+	false,
+	targetVariation,
+	null,
+	false,
+	ConditionalVariableStore(
+		if (targetVariation == null)
+			setOf(ConditionalSectionType.MidiDevice, ConditionalSectionType.Variation)
+		else
+			setOf(ConditionalSectionType.MidiDevice)
+	)
+) {
 	constructor(cachedCloudFile: CachedFile) : this(cachedCloudFile, null)
 
 	private var mTitle: String? = null

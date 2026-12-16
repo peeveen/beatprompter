@@ -152,9 +152,12 @@ class SongListFragment
 		if (selectedFilter is MidiAliasFilesFilter) {
 			val maf = adapter.getItem(position) as MidiAliasFile
 			if (maf.errors.isNotEmpty())
-				showMIDIAliasErrors(maf.errors)
+				showParseErrors(maf.errors, R.string.midi_alias_file_errors)
 		} else if (selectedFilter is FragmentFilesFilter) {
-			// Fragment files cannot be played directly; long-press for options.
+			val fragmentFile = adapter.getItem(position) as FragmentFile
+			val errors = Cache.cachedCloudItems.getFragmentErrors(fragmentFile)
+			if (errors.isNotEmpty())
+				showParseErrors(errors, R.string.fragment_file_errors)
 		} else if (selectedFilter is MidiCommandsFilter) {
 			val alias = adapter.getItem(position) as Alias
 			Midi.executeMidiCommand(alias)
@@ -531,9 +534,17 @@ class SongListFragment
 			options.add(R.string.force_refresh_with_dependencies to {
 				Cache.performCloudSync(selectedSongInfo, true, this@SongListFragment)
 			})
+			if (selectedSongInfo.errors.isNotEmpty())
+				options.add(R.string.show_song_errors to {
+					showParseErrors(selectedSongInfo.errors, R.string.song_file_errors)
+				})
 			if (includeRefreshSet)
 				options.add(R.string.force_refresh_set to {
 					Cache.performCloudSync(selectedSet, false, this@SongListFragment)
+				})
+			if (selectedSet != null && selectedSet.errors.isNotEmpty())
+				options.add(R.string.show_set_list_errors to {
+					showParseErrors(selectedSet.errors, R.string.set_list_file_errors)
 				})
 		} else if (selectedSongInfo is UltimateGuitarSongInfo)
 			options.add(R.string.copy_ug_to_clipboard to {
@@ -818,7 +829,9 @@ class SongListFragment
 			Cache.performCloudSync(maf, false, this@SongListFragment)
 		})
 		if (showErrors)
-			options.add(R.string.show_midi_alias_errors to { showMIDIAliasErrors(maf.errors) })
+			options.add(R.string.show_midi_alias_errors to {
+				showParseErrors(maf.errors, R.string.midi_alias_file_errors)
+			})
 		val storage = Storage.getInstance(BeatPrompter.preferences.storageSystem, this)
 		if (storage is EditableStorage)
 			options.add(R.string.edit_file to { startActivity(storage.getEditIntent(maf.id)) })
@@ -834,7 +847,7 @@ class SongListFragment
 		}
 	}
 
-	private fun showMIDIAliasErrors(errors: List<ContentParsingError>) {
+	private fun showParseErrors(errors: List<ContentParsingError>, titleResId: Int) {
 		@SuppressLint("InflateParams")
 		val view = layoutInflater.inflate(R.layout.parse_errors_dialog, null)
 		val tv = view.findViewById<TextView>(R.id.errors)
@@ -848,7 +861,7 @@ class SongListFragment
 				setButton(
 					AlertDialog.BUTTON_NEUTRAL, "OK"
 				) { dialog, _ -> dialog.dismiss() }
-				setTitle(getString(R.string.midi_alias_file_errors))
+				setTitle(getString(titleResId))
 				setCanceledOnTouchOutside(true)
 				show()
 			}
@@ -858,11 +871,16 @@ class SongListFragment
 	private fun onFragmentListLongClick(position: Int, parentAdapterView: AdapterView<*>) {
 		val adapter = parentAdapterView.adapter
 		val fragmentFile = adapter.getItem(position) as FragmentFile
+		val errors = Cache.cachedCloudItems.getFragmentErrors(fragmentFile)
 
 		val options = mutableListOf<Pair<Int, () -> Unit>>()
 		options.add(R.string.force_refresh_fragment to {
 			Cache.performCloudSync(fragmentFile, false, this@SongListFragment)
 		})
+		if (errors.isNotEmpty())
+			options.add(R.string.show_fragment_errors to {
+				showParseErrors(errors, R.string.fragment_file_errors)
+			})
 		val storage = Storage.getInstance(BeatPrompter.preferences.storageSystem, this)
 		if (storage is EditableStorage)
 			options.add(R.string.edit_file to { startActivity(storage.getEditIntent(fragmentFile.id)) })
@@ -1023,7 +1041,8 @@ class SongListFragment
 								it.normalizedFragmentName.contains(searchText) ||
 								it.normalizedName.contains(searchText)
 						}.sortedBy { it.fragmentName.lowercase() },
-						context
+						context,
+						Cache.cachedCloudItems::getFragmentErrors
 					)
 
 				is MidiAliasFilesFilter ->
@@ -1140,7 +1159,7 @@ class SongListFragment
 		// Same thing for fragment files ... if there aren't any, don't bother creating a filter.
 		val fragmentFilesFilter =
 			if (cache.fragmentFiles.isNotEmpty())
-				FragmentFilesFilter()
+				FragmentFilesFilter(cache.fragmentFiles.any { cache.getFragmentErrors(it).isNotEmpty() })
 			else
 				null
 
@@ -1148,7 +1167,9 @@ class SongListFragment
 		// if there aren't any more, don't bother creating a filter.
 		val midiAliasFilesFilter =
 			if (cache.midiAliasFiles.size > 1)
-				MidiAliasFilesFilter()
+				MidiAliasFilesFilter(
+					cache.midiAliasFiles.any { it.file != Cache.defaultMidiAliasesFile && it.errors.isNotEmpty() }
+				)
 			else
 				null
 
@@ -1251,6 +1272,10 @@ class SongListFragment
 	private fun showSetListMissingSongs() {
 		if (selectedFilter is SetListFileFilter) {
 			val slf = selectedFilter as SetListFileFilter
+			if (slf.setListFile.errors.isNotEmpty() && !slf.mErrorsWarned) {
+				slf.mErrorsWarned = true
+				showParseErrors(slf.setListFile.errors, R.string.set_list_file_errors)
+			}
 			val missing = slf.mMissingSetListEntries.take(3)
 			if (missing.isNotEmpty() && !slf.mWarned) {
 				slf.mWarned = true

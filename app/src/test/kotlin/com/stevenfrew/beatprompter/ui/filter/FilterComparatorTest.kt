@@ -89,10 +89,59 @@ class FilterComparatorTest {
 	@Test
 	fun testFragmentFilesFilterPropertiesAndEquality() {
 		val first = FragmentFilesFilter()
-		val second = FragmentFilesFilter()
+		val second = FragmentFilesFilter(hasErrors = true)
 		assertFalse(first.canSort)
+		assertFalse(first.hasErrors)
+		assertTrue(second.hasErrors)
 		assertEquals(first, second)
 		assertEquals(first.hashCode(), second.hashCode())
 		assertNotEquals<Filter>(first, MidiAliasFilesFilter())
+	}
+
+	@Test
+	fun testSetListFileFilterHasErrors() {
+		val tempDir = kotlin.io.path.createTempDirectory("setlist_error_test").toFile()
+		try {
+			val songDiskFile = java.io.File(tempDir, "song.txt").apply {
+				writeText("{title:Known Song}\n{artist:Band}\nHello")
+			}
+			val cachedSong = com.stevenfrew.beatprompter.cache.CachedFile(
+				songDiskFile, "s1", songDiskFile.name, java.util.Date(), "hs1", emptyList()
+			)
+			val songFile = com.stevenfrew.beatprompter.cache.parse.SongInfoParser(cachedSong).parse()
+
+			val cleanSetDiskFile = java.io.File(tempDir, "clean_set.txt").apply {
+				writeText("{set:Clean Set}\nKnown Song===Band")
+			}
+			val cleanSet = com.stevenfrew.beatprompter.cache.parse.SetListFileParser(
+				com.stevenfrew.beatprompter.cache.CachedFile(
+					cleanSetDiskFile, "set1", cleanSetDiskFile.name, java.util.Date(), "h1", emptyList()
+				)
+			).parse()
+			assertFalse(SetListFileFilter(cleanSet, listOf(songFile)).hasErrors)
+
+			val missingSongSetDiskFile = java.io.File(tempDir, "missing_set.txt").apply {
+				writeText("{set:Missing Set}\nUnknown Song")
+			}
+			val missingSongSet = com.stevenfrew.beatprompter.cache.parse.SetListFileParser(
+				com.stevenfrew.beatprompter.cache.CachedFile(
+					missingSongSetDiskFile, "set2", missingSongSetDiskFile.name, java.util.Date(), "h2", emptyList()
+				)
+			).parse()
+			assertTrue(SetListFileFilter(missingSongSet, listOf(songFile)).hasErrors)
+
+			val errorSetDiskFile = java.io.File(tempDir, "error_set.txt").apply {
+				writeText("{set:First}\n{set:Duplicate}\nKnown Song===Band")
+			}
+			val errorSet = com.stevenfrew.beatprompter.cache.parse.SetListFileParser(
+				com.stevenfrew.beatprompter.cache.CachedFile(
+					errorSetDiskFile, "set3", errorSetDiskFile.name, java.util.Date(), "h3", emptyList()
+				)
+			).parse()
+			assertTrue(errorSet.errors.isNotEmpty())
+			assertTrue(SetListFileFilter(errorSet, listOf(songFile)).hasErrors)
+		} finally {
+			tempDir.deleteRecursively()
+		}
 	}
 }

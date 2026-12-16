@@ -84,6 +84,9 @@
     <string name="midi_alias_files">MIDI Aliases</string>
     <string name="midi_commands">MIDI Commands</string>
     <string name="midi_alias_file_errors">MIDI Alias File Errors</string>
+    <string name="song_file_errors">Song File Errors</string>
+    <string name="set_list_file_errors">Set List Errors</string>
+    <string name="fragment_file_errors">Fragment File Errors</string>
     <string name="badly_formed_tag">Badly-formed tag.</string>
     <string name="empty_tag">Tag is empty.</string>
     <string name="channel_must_be_last_parameter">The MIDI channel must be the last parameter.</string>
@@ -104,6 +107,9 @@
     <string name="force_refresh_fragment">Force refresh fragment file</string>
     <string name="force_refresh_midi_alias">Force refresh MIDI alias file</string>
     <string name="show_midi_alias_errors">Show MIDI alias file errors</string>
+    <string name="show_song_errors">Show song errors</string>
+    <string name="show_set_list_errors">Show set list errors</string>
+    <string name="show_fragment_errors">Show fragment errors</string>
     <string name="clear_set">Clear temporary set list</string>
     <string name="force_refresh">Force refresh (song file only)</string>
     <string name="add_to_temporary_set">Add to temporary set list</string>

@@ -592,6 +592,7 @@ class FragmentIncludeTest {
 
 		val initialCollection = CachedCloudCollection().apply {
 			add(fragFileObj)
+			Cache.cachedCloudItems = this
 			add(com.stevenfrew.beatprompter.cache.parse.SongInfoParser(songCachedFile).parse())
 		}
 		initialCollection.writeToXML(doc, root)

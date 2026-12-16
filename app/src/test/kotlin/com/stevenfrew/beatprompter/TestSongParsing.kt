@@ -1415,4 +1415,56 @@ class TestSongParsing {
 		assertEquals(12, loadedFromXml.getBars("Band"))
 		assertEquals(8, loadedFromXml.getBars("Solo"))
 	}
+
+	@Test
+	fun testSongFileXmlRoundTripPreservesErrors() {
+		val tempDir = kotlin.io.path.createTempDirectory("song_error_xml_test").toFile()
+		try {
+			val fragFile = java.io.File(tempDir, "broken_frag.txt").apply {
+				writeText("{fragment:BrokenFrag}\n{bpm:notanumber}\n")
+			}
+			val cachedFrag = com.stevenfrew.beatprompter.cache.CachedFile(
+				fragFile, "frag1", fragFile.name, java.util.Date(), "hf1", emptyList()
+			)
+			val parsedFrag = com.stevenfrew.beatprompter.cache.parse.FragmentFileParser(cachedFrag).parse()
+			com.stevenfrew.beatprompter.cache.Cache.cachedCloudItems.clear()
+			com.stevenfrew.beatprompter.cache.Cache.cachedCloudItems.add(parsedFrag)
+
+			val songDiskFile = java.io.File(tempDir, "broken_song.txt").apply {
+				writeText(
+					"""
+					{title:Broken Song}
+					{artist:Tester}
+					{rating:99}
+					{include:BrokenFrag}
+					Hello world
+					""".trimIndent()
+				)
+			}
+			val cachedSong = com.stevenfrew.beatprompter.cache.CachedFile(
+				songDiskFile, "song1", songDiskFile.name, java.util.Date(), "hs1", emptyList()
+			)
+			val parsedSong = com.stevenfrew.beatprompter.cache.parse.SongInfoParser(cachedSong).parse()
+			assertEquals(2, parsedSong.errors.size, "Expected song + fragment error: ${parsedSong.errors}")
+			assertTrue(parsedSong.errors.any { it.sourceFile == null && it.lineNumber == 3 })
+			assertTrue(parsedSong.errors.any { it.sourceFile == "BrokenFrag" && it.lineNumber == 2 })
+
+			val doc = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder().newDocument()
+			val elem = doc.createElement("song")
+			parsedSong.writeToXML(doc, elem)
+			val loadedFromXml =
+				com.stevenfrew.beatprompter.cache.SongFile.readSongInfoFromAttributes(elem, cachedSong)
+			kotlin.test.assertNotNull(loadedFromXml)
+			assertEquals(parsedSong.errors, loadedFromXml.errors)
+
+			com.stevenfrew.beatprompter.cache.Cache.cachedCloudItems.add(loadedFromXml)
+			val fragErrors = com.stevenfrew.beatprompter.cache.Cache.cachedCloudItems.getFragmentErrors(parsedFrag)
+			assertEquals(1, fragErrors.size)
+			assertEquals("BrokenFrag", fragErrors.single().sourceFile)
+			assertEquals(2, fragErrors.single().lineNumber)
+		} finally {
+			com.stevenfrew.beatprompter.cache.Cache.cachedCloudItems.clear()
+			tempDir.deleteRecursively()
+		}
+	}
 }

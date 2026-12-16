@@ -49,7 +49,8 @@ abstract class SongContentParser<TResultType>(
 	private val allowModeChange: Boolean,
 	protected val variation: String?,
 	protected val connectedMidiDevices: Set<String>?,
-	reportUnexpectedTags: Boolean
+	reportUnexpectedTags: Boolean,
+	private val variableStore: IVariableStore
 ) : TextContentParser<TResultType>(
 	contentProvider,
 	reportUnexpectedTags,
@@ -74,7 +75,7 @@ abstract class SongContentParser<TResultType>(
 	private val midiDeviceExclusionExclusions: ArrayDeque<Boolean> = ArrayDeque()
 	private val userInclusionExclusions: ArrayDeque<Boolean> = ArrayDeque()
 	private val userExclusionExclusions: ArrayDeque<Boolean> = ArrayDeque()
-	protected val definedVariables = mutableMapOf<String, LinkedHashSet<String>>()
+	private val activeConditionalTags: ArrayDeque<ConditionalSectionTag> = ArrayDeque()
 	protected var sawVariationSection: Boolean = false
 		private set
 
@@ -82,12 +83,6 @@ abstract class SongContentParser<TResultType>(
 
 	override val includeGlobalFragment: Boolean
 		get() = contentProvider is CachedFile
-
-	private val isInMidiDeviceSection: Boolean
-		get() = midiDeviceInclusionExclusions.isNotEmpty() || midiDeviceExclusionExclusions.isNotEmpty()
-
-	private val isAdditiveVariableContext: Boolean
-		get() = connectedMidiDevices == null && (isInMidiDeviceSection || isInConditionalBranch)
 
 	override val isExcludingLines: Boolean
 		get() = (variation != null && variationExclusions.any { it.contains(variation) }) ||
@@ -97,11 +92,7 @@ abstract class SongContentParser<TResultType>(
 			userExclusionExclusions.any { it }
 
 	override val isInConditionalSection: Boolean
-		get() = variationExclusions.isNotEmpty() ||
-			midiDeviceInclusionExclusions.isNotEmpty() ||
-			midiDeviceExclusionExclusions.isNotEmpty() ||
-			userInclusionExclusions.isNotEmpty() ||
-			userExclusionExclusions.isNotEmpty()
+		get() = activeConditionalTags.isNotEmpty()
 
 	protected open fun resolveVariationPlaceholder(): String? =
 		variation?.takeIf { it.isNotBlank() } ?: VARIATION_PLACEHOLDER_SENTINEL
@@ -111,12 +102,11 @@ abstract class SongContentParser<TResultType>(
 		val cleanName = if (isOptional) placeholderName.dropLast(1) else placeholderName
 		val lowercaseName = cleanName.lowercase()
 
-		val resolvedValues = when {
-			definedVariables.containsKey(lowercaseName) -> definedVariables[lowercaseName]!!.toList()
-			lowercaseName == "title" -> title?.let(::listOf)
-			lowercaseName == "symtitle" -> title?.let { listOf(Utils.makeDefaultSymbolicTitle(it)) }
-			lowercaseName == "user" -> userName.takeIf { it.isNotBlank() }?.let(::listOf)
-			lowercaseName == "variation" -> resolveVariationPlaceholder()?.let(::listOf)
+		val resolvedValues = variableStore.getVariableValues(lowercaseName) ?: when (lowercaseName) {
+			"title" -> title?.let(::listOf)
+			"symtitle" -> title?.let { listOf(Utils.makeDefaultSymbolicTitle(it)) }
+			"user" -> userName.takeIf { it.isNotBlank() }?.let(::listOf)
+			"variation" -> resolveVariationPlaceholder()?.let(::listOf)
 			else -> super.resolvePlaceholderValues(cleanName, lineNumber)
 		}
 
@@ -132,6 +122,12 @@ abstract class SongContentParser<TResultType>(
 	private fun matchesCurrentUser(users: List<String>): Boolean =
 		userName.isNotBlank() && users.any { it.equals(userName, ignoreCase = true) }
 
+	private fun popActiveConditionalTag(predicate: (ConditionalSectionTag) -> Boolean) {
+		val index = activeConditionalTags.indexOfLast(predicate)
+		if (index >= 0)
+			activeConditionalTags.removeAt(index)
+	}
+
 	private fun handleConditionalSectionTag(
 		tag: ConditionalSectionTag,
 		line: TextContentLine<TResultType>
@@ -139,6 +135,7 @@ abstract class SongContentParser<TResultType>(
 		when (tag) {
 			is StartOfVariationTag -> {
 				sawVariationSection = true
+				activeConditionalTags.addLast(tag)
 				val unknownNamedVariations = tag.variationEntries.filter { entry ->
 					!entry.isOptional && !variations.contains(entry.name)
 				}.map { it.name }
@@ -175,35 +172,52 @@ abstract class SongContentParser<TResultType>(
 					variationExclusions.removeLast()
 				if (optionalVariationSectionStack.isNotEmpty())
 					optionalVariationSectionStack.removeLast()
+				popActiveConditionalTag { it is StartOfVariationTag }
 			}
 
-			is WithoutMidiDeviceTag ->
+			is WithoutMidiDeviceTag -> {
+				activeConditionalTags.addLast(tag)
 				midiDeviceExclusionExclusions.addLast(isAnyMidiDeviceConnected(tag.devices))
+			}
 
-			is WithMidiDeviceTag ->
+			is WithMidiDeviceTag -> {
+				activeConditionalTags.addLast(tag)
 				midiDeviceInclusionExclusions.addLast(!isAnyMidiDeviceConnected(tag.devices))
+			}
 
-			is EndWithoutMidiDeviceTag ->
+			is EndWithoutMidiDeviceTag -> {
 				if (midiDeviceExclusionExclusions.isNotEmpty())
 					midiDeviceExclusionExclusions.removeLast()
+				popActiveConditionalTag { it is WithoutMidiDeviceTag }
+			}
 
-			is EndWithMidiDeviceTag ->
+			is EndWithMidiDeviceTag -> {
 				if (midiDeviceInclusionExclusions.isNotEmpty())
 					midiDeviceInclusionExclusions.removeLast()
+				popActiveConditionalTag { it is WithMidiDeviceTag }
+			}
 
-			is StartOfUserExclusionTag ->
+			is StartOfUserExclusionTag -> {
+				activeConditionalTags.addLast(tag)
 				userExclusionExclusions.addLast(matchesCurrentUser(tag.users))
+			}
 
-			is StartOfUserInclusionTag ->
+			is StartOfUserInclusionTag -> {
+				activeConditionalTags.addLast(tag)
 				userInclusionExclusions.addLast(!matchesCurrentUser(tag.users))
+			}
 
-			is EndOfUserExclusionTag ->
+			is EndOfUserExclusionTag -> {
 				if (userExclusionExclusions.isNotEmpty())
 					userExclusionExclusions.removeLast()
+				popActiveConditionalTag { it is StartOfUserExclusionTag }
+			}
 
-			is EndOfUserInclusionTag ->
+			is EndOfUserInclusionTag -> {
 				if (userInclusionExclusions.isNotEmpty())
 					userInclusionExclusions.removeLast()
+				popActiveConditionalTag { it is StartOfUserInclusionTag }
+			}
 		}
 	}
 
@@ -360,13 +374,13 @@ abstract class SongContentParser<TResultType>(
 		return true
 	}
 
-	private fun recordVariable(tag: VariableTag, additive: Boolean = false) {
-		val key = tag.variableName.lowercase()
-		if (additive || isAdditiveVariableContext)
-			definedVariables.getOrPut(key) { linkedSetOf() }.add(tag.variableValue)
-		else
-			definedVariables[key] = linkedSetOf(tag.variableValue)
-	}
+	private fun recordVariable(tag: VariableTag, isAdditionalVariant: Boolean = false) =
+		variableStore.setVariableValue(
+			tag.variableName,
+			tag.variableValue,
+			activeConditionalTags.toList(),
+			isAdditionalVariant || isInConditionalBranch
+		)
 
 	private fun recordAudioTags(audioTags: List<AudioTag>, lineNumber: Int, sourceFile: String?) {
 		val noVariationsDefined = variations.isEmpty()
@@ -392,7 +406,7 @@ abstract class SongContentParser<TResultType>(
 			line.tags.filterIsInstance<AudioTag>().forEach { it.isOptional = true }
 			line.tags.filterIsInstance<ImageTag>().forEach { it.isOptional = true }
 		}
-		line.tags.filterIsInstance<VariableTag>().forEach { recordVariable(it, additive = true) }
+		line.tags.filterIsInstance<VariableTag>().forEach { recordVariable(it, isAdditionalVariant = true) }
 		recordAudioTags(line.tags.filterIsInstance<AudioTag>(), line.lineNumber, line.sourceFile)
 	}
 
