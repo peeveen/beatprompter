@@ -38,7 +38,7 @@ interface Preferences {
 	val defaultCountIn: Int
 	val audioLatency: Int
 	val sendMIDIClock: Boolean
-	val customCommentsUser: String
+	val userName: String
 	val showChords: Boolean
 	val showKey: Boolean
 	val showCapo: Boolean

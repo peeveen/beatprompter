@@ -323,6 +323,11 @@ object Cache {
 		EventRouter.sendEventToSongList(Events.CACHE_UPDATED, cache)
 	}
 
+	fun reparseSongFiles(context: Context) {
+		if (cachedCloudItems.songFiles.isNotEmpty())
+			ReparseSongsTask(context, CacheEventHandler).execute(Unit)
+	}
+
 	private val cloudPath: String
 		get() = BeatPrompter.preferences.cloudPath
 

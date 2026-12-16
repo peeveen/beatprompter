@@ -128,8 +128,9 @@
 	<string name="please_buy">Por favor, compra BeatPrompter</string>
 	<string name="pref_annotationColor_summary">Cualquier texto de acorde que no se reconozca como un acorde válido se mostrará en este color.</string>
 	<string name="pref_annotationColor_title">Color de anotaciones no acordes</string>
-	<string name="pref_customComments_summary">Para ver en la pantalla de introducción solo los comentarios dirigidos a ti, introduce tu(s) nombre(s) aquí.</string>
-	<string name="pref_customComments_title">Usuario de comentarios personalizados</string>
+	<string name="pref_customComments_summary">Tu nombre de usuario, usado para secciones de canciones y comentarios específicos de usuario.</string>
+	<string name="pref_customComments_title">Nombre de usuario</string>
+	<string name="pref_userName_no_commas">El nombre de usuario no puede contener comas.</string>
 	<string name="pref_defaultTrackVolume_message">Salvo que se especifique en el archivo, este es el volumen predeterminado al que se reproducirán las pistas de acompañamiento.</string>
 	<string name="pref_defaultTrackVolume_title">Volumen de pista predeterminado</string>
 	<string name="pref_screenAction_dialogTitle">Controles durante la actuación</string>
@@ -501,4 +502,7 @@ letras y [Em]acordes al compás del ritmo.\n
 	<string name="timing_not_allowed_on_end_of_tab">No se permiten etiquetas de tiempo (comas, {b}, {bpm}, etc.) en la línea {end_of_tab}. Coloca el tiempo en la línea {start_of_tab} en su lugar.</string>
 	<string name="whats_new">Novedades …</string>
 	<string name="tag_not_allowed_in_conditional_section">La etiqueta {%1$s} no se puede usar dentro de una sección condicional.</string>
+	<string name="reparsingSongs">Actualizando canciones</string>
+	<string name="reparsingSong">Volviendo a analizar %1$s</string>
+	<string name="savingDatabase">Guardando base de datos …</string>
 </resources>

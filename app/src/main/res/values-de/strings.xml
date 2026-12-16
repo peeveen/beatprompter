@@ -127,8 +127,9 @@
 	<string name="please_buy">Bitte kaufen Sie BeatPrompter</string>
 	<string name="pref_annotationColor_summary">Jeder Akkordtext, der nicht als gültiger Akkord erkannt wird, wird in dieser Farbe angezeigt.</string>
 	<string name="pref_annotationColor_title">Farbe für Nicht-Akkord-Anmerkungen</string>
-	<string name="pref_customComments_summary">Um auf dem Titelbildschirm nur Kommentare zu sehen, die für Sie bestimmt sind, geben Sie hier Ihren/Ihre Namen ein.</string>
-	<string name="pref_customComments_title">Benutzer für eigene Kommentare</string>
+	<string name="pref_customComments_summary">Ihr Benutzername, verwendet für benutzerspezifische Song-Abschnitte und Kommentare.</string>
+	<string name="pref_customComments_title">Benutzername</string>
+	<string name="pref_userName_no_commas">Der Benutzername darf keine Kommas enthalten.</string>
 	<string name="pref_defaultTrackVolume_message">Sofern in der Datei nicht anders angegeben, ist dies die Standardlautstärke für Playbacks.</string>
 	<string name="pref_defaultTrackVolume_title">Standard-Track-Lautstärke</string>
 	<string name="pref_screenAction_dialogTitle">Steuerung während der Wiedergabe</string>
@@ -501,4 +502,7 @@ Texte und [Em]Akkorde im Takt anzeigt.\n
 	<string name="timing_not_allowed_on_end_of_tab">Zeitangaben (Kommas, {b}, {bpm} usw.) sind in der {end_of_tab}-Zeile nicht erlaubt. Platzieren Sie Zeitangaben stattdessen in der {start_of_tab}-Zeile.</string>
 	<string name="whats_new">Was ist neu …</string>
 	<string name="tag_not_allowed_in_conditional_section">Das {%1$s}-Tag kann nicht innerhalb eines bedingten Abschnitts verwendet werden.</string>
+	<string name="reparsingSongs">Songs werden aktualisiert</string>
+	<string name="reparsingSong">Lese %1$s neu ein</string>
+	<string name="savingDatabase">Datenbank wird gespeichert …</string>
 </resources>

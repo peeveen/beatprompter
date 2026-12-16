@@ -23,7 +23,8 @@ Versions prior to 1.70 are not listed.
 		defined in the song file that is currently selected in the filter.
 	- The scrolling mode options in the "Play Song" dialog will now change depending on the selected
 		variation.
-	- Icons in the song list will now vary depending on what variations are selected in the filter.
+	- Icons in the song list will now vary depending on what variations are selected in the filter,
+		and what the default variation is.
 	- Improved variation icon.
 - Bluetooth device names that appear in UI will now use the user-defined alias name (if available).
 - Added "send initial MIDI messages event" preference.
@@ -93,6 +94,11 @@ Versions prior to 1.70 are not listed.
 		disconnecting a device afterwards does not affect the loaded song.
 - Added a `{deactivate_midi_aliases:...}` tag, as a complement to `{activate_midi_aliases:...}`.
 	These tags can now be used multiple times in the same song.
+- Added `{userstart}`/`{userend}` tags (plus `x` equivalents, and synonyms) for defining
+	conditional sections that apply based on your configured user name.
+	- "Custom Comments User" preference has been renamed to "User Name".
+	- The value you define for the "User Name" preference automatically becomes a `[[user]]`
+		variable.
 - Now targets Android SDK 37 (hopefully no ill-effects)
 
 ## 1.84

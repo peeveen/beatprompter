@@ -127,8 +127,9 @@
 	<string name="please_buy">Kup BeatPrompter</string>
 	<string name="pref_annotationColor_summary">Każdy tekst akordu nierozpoznany jako prawidłowy akord zostanie wyświetlony w tym kolorze.</string>
 	<string name="pref_annotationColor_title">Kolor adnotacji niebędących akordami</string>
-	<string name="pref_customComments_summary">Aby na ekranie tytułowym utworu widzieć tylko komentarze przeznaczone dla Ciebie, wpisz tutaj swoje imię (lub imiona).</string>
-	<string name="pref_customComments_title">Użytkownik własnych komentarzy</string>
+	<string name="pref_customComments_summary">Twoja nazwa użytkownika, używana do sekcji utworów i komentarzy przeznaczonych dla konkretnych użytkowników.</string>
+	<string name="pref_customComments_title">Nazwa użytkownika</string>
+	<string name="pref_userName_no_commas">Nazwa użytkownika nie może zawierać przecinków.</string>
 	<string name="pref_defaultTrackVolume_message">Jeśli nie określono inaczej w pliku, jest to domyślna głośność odtwarzania podkładów muzycznych.</string>
 	<string name="pref_defaultTrackVolume_title">Domyślna głośność ścieżki</string>
 	<string name="pref_screenAction_dialogTitle">Sterowanie podczas występu</string>
@@ -501,4 +502,7 @@ teksty i [Em]akordy w rytmie muzyki.\n
 	<string name="timing_not_allowed_on_end_of_tab">Znaczniki czasu (przecinki, {b}, {bpm} itp.) nie są dozwolone w wierszu {end_of_tab}. Umieść oznaczenia czasu w wierszu {start_of_tab}.</string>
 	<string name="whats_new">Co nowego …</string>
 	<string name="tag_not_allowed_in_conditional_section">Znacznik {%1$s} nie może być używany w sekcji warunkowej.</string>
+	<string name="reparsingSongs">Aktualizowanie utworów</string>
+	<string name="reparsingSong">Ponowne analizowanie %1$s</string>
+	<string name="savingDatabase">Zapisywanie bazy danych …</string>
 </resources>

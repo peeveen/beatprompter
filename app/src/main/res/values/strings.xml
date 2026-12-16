@@ -480,9 +480,10 @@
     <string name="pref_cloudDisplayPath_key" translatable="false">pref_cloudDisplayPath</string>
 
     <string name="pref_customComments_key" translatable="false">pref_customComments</string>
-    <string name="pref_customComments_title">Custom Comments User</string>
-    <string name="pref_customComments_summary">To only see the comments that are meant for you on the song introduction screen, enter your name(s) here.</string>
+    <string name="pref_customComments_title">User Name</string>
+    <string name="pref_customComments_summary">Your user name, used for user-specific song sections and comments.</string>
     <string name="pref_customComments_defaultValue" translatable="false"></string>
+    <string name="pref_userName_no_commas">User name cannot contain commas.</string>
 
     <string name="fontSizeMin" translatable="false">8</string>
     <string name="fontSizeMax" translatable="false">150</string>
@@ -961,4 +962,7 @@ lyrics and [Em]chords in time with a beat.\n
 
     <string name="sendInitialMidiMessagesAtTitleScreenValue" translatable="false">AtTitleScreen</string>
     <string name="sendInitialMidiMessagesAfterTitleScreenValue" translatable="false">AfterTitleScreen</string>
+    <string name="reparsingSongs">Updating Songs</string>
+    <string name="reparsingSong">Re-parsing %1$s</string>
+    <string name="savingDatabase">Saving database …</string>
 </resources>

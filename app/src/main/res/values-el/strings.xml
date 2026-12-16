@@ -127,8 +127,9 @@
 	<string name="please_buy">Παρακαλούμε αγοράστε το BeatPrompter</string>
 	<string name="pref_annotationColor_summary">Κάθε κείμενο συγχορδίας που δεν αναγνωρίζεται ως έγκυρη συγχορδία θα εμφανίζεται με αυτό το χρώμα.</string>
 	<string name="pref_annotationColor_title">Χρώμα σημειώσεων εκτός συγχορδιών</string>
-	<string name="pref_customComments_summary">Για να βλέπετε στην αρχική οθόνη του τραγουδιού μόνο τα σχόλια που προορίζονται για εσάς, εισαγάγετε το όνομά σας εδώ.</string>
-	<string name="pref_customComments_title">Χρήστης προσαρμοσμένων σχολίων</string>
+	<string name="pref_customComments_summary">Το όνομα χρήστη σας, που χρησιμοποιείται για ενότητες τραγουδιών και σχόλια ανά χρήστη.</string>
+	<string name="pref_customComments_title">Όνομα χρήστη</string>
+	<string name="pref_userName_no_commas">Το όνομα χρήστη δεν μπορεί να περιέχει κόμματα.</string>
 	<string name="pref_defaultTrackVolume_message">Εάν δεν ορίζεται στο αρχείο, αυτή είναι η προεπιλεγμένη ένταση αναπαραγωγής των μουσικών υποβάθρων.</string>
 	<string name="pref_defaultTrackVolume_title">Προεπιλεγμένη ένταση κομματιού</string>
 	<string name="pref_screenAction_dialogTitle">Έλεγχος κατά την εκτέλεση</string>
@@ -501,4 +502,7 @@
 	<string name="timing_not_allowed_on_end_of_tab">Οι ετικέτες χρονισμού (κόμματα, {b}, {bpm} κ.λπ.) δεν επιτρέπονται στη γραμμή {end_of_tab}. Τοποθετήστε τον χρονισμό στη γραμμή {start_of_tab}.</string>
 	<string name="whats_new">Τι νέο υπάρχει …</string>
 	<string name="tag_not_allowed_in_conditional_section">Η ετικέτα {%1$s} δεν μπορεί να χρησιμοποιηθεί εντός μιας ενότητας υπό συνθήκη.</string>
+	<string name="reparsingSongs">Ενημέρωση τραγουδιών</string>
+	<string name="reparsingSong">Επανανάλυση %1$s</string>
+	<string name="savingDatabase">Αποθήκευση βάσης δεδομένων …</string>
 </resources>

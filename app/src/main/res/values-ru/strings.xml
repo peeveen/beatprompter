@@ -127,8 +127,9 @@
 	<string name="please_buy">Пожалуйста, купите BeatPrompter</string>
 	<string name="pref_annotationColor_summary">Любой текст аккорда, не распознанный как допустимый аккорд, будет показан этим цветом.</string>
 	<string name="pref_annotationColor_title">Цвет примечаний (не аккордов)</string>
-	<string name="pref_customComments_summary">Чтобы на экране вступления песни видеть только комментарии, предназначенные вам, введите здесь своё имя (или имена).</string>
-	<string name="pref_customComments_title">Пользователь для личных комментариев</string>
+	<string name="pref_customComments_summary">Ваше имя пользователя, используемое для пользовательских разделов песен и комментариев.</string>
+	<string name="pref_customComments_title">Имя пользователя</string>
+	<string name="pref_userName_no_commas">Имя пользователя не может содержать запятые.</string>
 	<string name="pref_defaultTrackVolume_message">Если не указано в файле, это громкость по умолчанию для воспроизведения минусовок.</string>
 	<string name="pref_defaultTrackVolume_title">Громкость дорожки по умолчанию</string>
 	<string name="pref_screenAction_dialogTitle">Управление во время выступления</string>
@@ -501,4 +502,7 @@
 	<string name="timing_not_allowed_on_end_of_tab">Теги тайминга (запятые, {b}, {bpm} и т. п.) не допускаются в строке {end_of_tab}. Вместо этого указывайте тайминг в строке {start_of_tab}.</string>
 	<string name="whats_new">Что нового …</string>
 	<string name="tag_not_allowed_in_conditional_section">Тег {%1$s} нельзя использовать внутри условного раздела.</string>
+	<string name="reparsingSongs">Обновление песен</string>
+	<string name="reparsingSong">Повторный разбор %1$s</string>
+	<string name="savingDatabase">Сохранение базы данных …</string>
 </resources>
