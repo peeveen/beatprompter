@@ -721,12 +721,7 @@ class SongParser(
 	}
 
 	private fun getVariationAudioTag(index: Int): AudioTag? =
-		variationAudioTags[variation]?.let {
-			if (it.count() > index)
-				it[index]
-			else
-				null
-		}
+		(variationAudioTags[variation] ?: variationAudioTags.values.singleOrNull())?.getOrNull(index)
 
 	override fun getResult(): Song {
 		// Song has no lines? Make a dummy line so we don't have to check for null everywhere in the code.

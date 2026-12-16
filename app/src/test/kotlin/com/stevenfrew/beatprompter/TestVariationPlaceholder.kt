@@ -438,6 +438,33 @@ class TestVariationPlaceholder {
 	}
 
 	@Test
+	fun testMidiDeviceAudioVariableWithoutExplicitVariations() {
+		val file = tempSongFile(
+			"test_midi_audio_no_vars",
+			"""
+			{title: MIDI Audio No Vars}
+			{with_midi_device: ABC}
+			{var: x, DEF}
+			{end_with_midi_device}
+			{with_midi_device: XYZ}
+			{var: x, MNO}
+			{end_with_midi_device}
+			{audio: [[x]].mp3}
+			Lyrics
+			"""
+		)
+		val info = SongInfoParser(CachedFile(file, "manv1", file.name, Date(), "hmanv1", emptyList())).parse()
+		assertTrue(info.errors.isEmpty(), "Unexpected SongInfo errors: ${info.errors}")
+		assertEquals(listOf("def.mp3", "mno.mp3"), info.getAudioFiles(info.defaultVariation))
+
+		// Playback with XYZ connected (where implicit variation name in SongParser is MNO.mp3 vs SongInfo's DEF.mp3)
+		val [songXyz, errorsXyz] = TestUtils.parseSong(file, connectedMidiDevices = setOf("XYZ"))
+		assertTrue(errorsXyz.isEmpty(), "Unexpected SongParser errors: $errorsXyz")
+		assertEquals(1, songXyz.audioEvents.size)
+		assertEquals("mno.mp3", songXyz.audioEvents.first().audioFile.name)
+	}
+
+	@Test
 	fun testExplicitVariationVariableOverridesBuiltIn() {
 		val songFile = tempSongFile(
 			"test_var_override",
