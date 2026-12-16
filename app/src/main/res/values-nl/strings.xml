@@ -127,8 +127,9 @@
 	<string name="please_buy">Koop BeatPrompter</string>
 	<string name="pref_annotationColor_summary">Akkoordtekst die niet als geldig akkoord wordt herkend, wordt in deze kleur weergegeven.</string>
 	<string name="pref_annotationColor_title">Kleur van overige aantekeningen</string>
-	<string name="pref_customComments_summary">Voer hier je naam (of namen) in om op het titelscherm alleen opmerkingen te zien die voor jou bedoeld zijn.</string>
-	<string name="pref_customComments_title">Gebruiker voor persoonlijke opmerkingen</string>
+	<string name="pref_customComments_summary">Je gebruikersnaam, gebruikt voor gebruikersspecifieke songsecties en opmerkingen.</string>
+	<string name="pref_customComments_title">Gebruikersnaam</string>
+	<string name="pref_userName_no_commas">Gebruikersnaam mag geen komma\'s bevatten.</string>
 	<string name="pref_defaultTrackVolume_message">Tenzij anders opgegeven in het bestand, is dit het standaardvolume waarop begeleidingstracks worden afgespeeld.</string>
 	<string name="pref_defaultTrackVolume_title">Standaard trackvolume</string>
 	<string name="pref_screenAction_dialogTitle">Bediening tijdens optreden</string>
@@ -501,4 +502,7 @@ songteksten en [Em]akkoorden op de maat toont.\n
 	<string name="timing_not_allowed_on_end_of_tab">Timingtags (komma\'s, {b}, {bpm}, enz.) zijn niet toegestaan op de regel {end_of_tab}. Plaats timing in plaats daarvan op de regel {start_of_tab}.</string>
 	<string name="whats_new">Wat is er nieuw …</string>
 	<string name="tag_not_allowed_in_conditional_section">De tag {%1$s} mag niet worden gebruikt binnen een voorwaardelijke sectie.</string>
+	<string name="reparsingSongs">Nummers bijwerken</string>
+	<string name="reparsingSong">Opnieuw verwerken van %1$s</string>
+	<string name="savingDatabase">Database opslaan …</string>
 </resources>

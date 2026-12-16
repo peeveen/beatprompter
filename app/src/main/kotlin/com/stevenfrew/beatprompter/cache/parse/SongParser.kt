@@ -60,6 +60,10 @@ import com.stevenfrew.beatprompter.cache.parse.tag.song.TitleTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.TransposeTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.VariableTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.VariationsTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfUserExclusionTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfUserInclusionTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfUserExclusionTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfUserInclusionTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.WithMidiDeviceTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.WithoutMidiDeviceTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.YearTag
@@ -139,6 +143,10 @@ import kotlin.math.roundToInt
 	EndWithoutMidiDeviceTag::class,
 	WithMidiDeviceTag::class,
 	EndWithMidiDeviceTag::class,
+	StartOfUserInclusionTag::class,
+	EndOfUserInclusionTag::class,
+	StartOfUserExclusionTag::class,
+	EndOfUserExclusionTag::class,
 	StartOfChorusTag::class,
 	VariationsTag::class,
 	EndOfChorusTag::class,
@@ -188,7 +196,6 @@ class SongParser(
 	private val activeMidiAliasSets: MutableSet<AliasSet> =
 		Cache.cachedCloudItems.midiAliasSets.filter { it.useByDefault }.toMutableSet()
 	private val metronomeContext: MetronomeContext
-	private val customCommentsUser: String
 	private var showChords: Boolean
 	private var muted = false
 	private var mutedFromStart = false
@@ -253,7 +260,6 @@ class SongParser(
 		beatCounterTextOverlay = BeatPrompter.preferences.beatCounterTextOverlay
 		metronomeContext = BeatPrompter.preferences.metronomeContext
 		defaultHighlightColor = BeatPrompter.preferences.defaultHighlightColor
-		customCommentsUser = BeatPrompter.preferences.customCommentsUser
 		showChords = BeatPrompter.preferences.showChords
 		triggerContext = BeatPrompter.preferences.sendMIDITriggerOnStart
 		val defaultMIDIOutputChannelPrefValue = BeatPrompter.preferences.defaultMIDIOutputChannel
@@ -430,7 +436,7 @@ class SongParser(
 					paint
 				)
 			}
-			.filter { it.isIntendedFor(customCommentsUser) }
+			.filter { it.isIntendedFor(userName) }
 			.forEach {
 				if (stopAddingStartupItems)
 					events.add(CommentEvent(songTime, it))

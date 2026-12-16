@@ -16,6 +16,7 @@ import com.stevenfrew.beatprompter.cache.CachedFolder
 import com.stevenfrew.beatprompter.cache.FragmentFile
 import com.stevenfrew.beatprompter.events.Events
 import com.stevenfrew.beatprompter.util.CoroutineTask
+import com.stevenfrew.beatprompter.util.Utils
 import kotlinx.coroutines.Dispatchers
 import kotlin.coroutines.CoroutineContext
 
@@ -129,7 +130,16 @@ class DownloadTask(
 					fragmentsChanged = true
 			}
 			if (fragmentsChanged)
-				Cache.cachedCloudItems.reparseSongFiles()
+				Cache.cachedCloudItems.reparseSongFiles { songFile ->
+					Utils.reportProgress(
+						this,
+						BeatPrompter.appResources.getString(R.string.reparsingSong, songFile.name)
+					)
+				}
+			Utils.reportProgress(
+				this,
+				BeatPrompter.appResources.getString(R.string.savingDatabase)
+			)
 			writeDatabase()
 			handler.obtainMessage(Events.CACHE_UPDATED, Cache.cachedCloudItems)
 				.sendToTarget()

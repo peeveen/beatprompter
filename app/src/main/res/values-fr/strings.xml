@@ -128,8 +128,9 @@
     <string name="please_buy">Veuillez acheter BeatPrompter</string>
     <string name="pref_annotationColor_summary">Tout texte d\'accord non reconnu comme un accord valide sera affiché dans cette couleur.</string>
     <string name="pref_annotationColor_title">Couleur des annotations hors accords</string>
-    <string name="pref_customComments_summary">Pour ne voir sur l\'écran d\'introduction que les commentaires qui vous sont destinés, saisissez votre/vos nom(s) ici.</string>
-    <string name="pref_customComments_title">Utilisateur de commentaires personnalisés</string>
+    <string name="pref_customComments_summary">Votre nom d\'utilisateur, utilisé pour les sections de morceaux et commentaires spécifiques à un utilisateur.</string>
+    <string name="pref_customComments_title">Nom d\'utilisateur</string>
+    <string name="pref_userName_no_commas">Le nom d\'utilisateur ne peut pas contenir de virgules.</string>
     <string name="pref_defaultTrackVolume_message">Sauf indication contraire dans le fichier, il s\'agit du volume par défaut auquel les pistes d\'accompagnement seront lues.</string>
     <string name="pref_defaultTrackVolume_title">Volume de piste par défaut</string>
     <string name="pref_screenAction_dialogTitle">Contrôles pendant la lecture</string>
@@ -501,4 +502,7 @@ les paroles et [Em]accords en rythme.\n
     <string name="timing_not_allowed_on_end_of_tab">Les balises de tempo (virgules, {b}, {bpm}, etc.) ne sont pas autorisées sur la ligne {end_of_tab}. Placez le tempo sur la ligne {start_of_tab} à la place.</string>
     <string name="whats_new">Nouveautés …</string>
     <string name="tag_not_allowed_in_conditional_section">La balise {%1$s} ne peut pas être utilisée dans une section conditionnelle.</string>
+	<string name="reparsingSongs">Mise à jour des chansons</string>
+	<string name="reparsingSong">Réanalyse de %1$s</string>
+	<string name="savingDatabase">Enregistrement de la base de données …</string>
 </resources>

@@ -34,6 +34,7 @@ class SongFile(
 	override val chords: List<String>,
 	errors: List<ContentParsingError>,
 	override val variationSongInfo: Map<String, VariationSongInfo> = emptyMap(),
+	val parsedForUser: String = "",
 ) : CachedTextFile(cachedFile, errors), SongInfo {
 	override val normalizedArtist = artist.normalize()
 	override val normalizedTitle = title.normalize()
@@ -60,6 +61,8 @@ class SongFile(
 		element.setAttribute(RATING_ATTRIBUTE, rating.toString())
 		year?.also { element.setAttribute(YEAR_ATTRIBUTE, year.toString()) }
 		icon?.also { element.setAttribute(ICON_ATTRIBUTE, icon) }
+		if (parsedForUser.isNotBlank())
+			element.setAttribute(PARSED_FOR_USER_ATTRIBUTE, parsedForUser)
 
 		writeStringsToElement(doc, element, TAGS_TAG, tags)
 		writeStringsToElement(doc, element, IMAGE_FILES_TAG, imageFiles)
@@ -100,6 +103,7 @@ class SongFile(
 		private const val CAPO_ATTRIBUTE = "capo"
 		private const val FIRST_CHORD_ATTRIBUTE = "firstChord"
 		private const val MIXED_MODE_ATTRIBUTE = "mixedMode"
+		private const val PARSED_FOR_USER_ATTRIBUTE = "parsedForUser"
 
 		private const val IMAGE_FILES_TAG = "imageFiles"
 		private const val CHORDS_TAG = "chords"
@@ -115,6 +119,9 @@ class SongFile(
 		fun readSongInfoFromAttributes(element: Element?, cachedFile: CachedFile): SongFile? =
 			if ((element?.hasAttribute(TITLE_ATTRIBUTE) == true) && element.hasAttribute(ARTIST_ATTRIBUTE)) {
 				if (element.hasAttribute(BARS_ATTRIBUTE))
+					return null
+				val parsedForUser = element.getAttribute(PARSED_FOR_USER_ATTRIBUTE)
+				if (!parsedForUser.equals(BeatPrompter.preferences.userName.trim(), ignoreCase = true))
 					return null
 				val title = element.getAttribute(TITLE_ATTRIBUTE)
 				val artist = element.getAttribute(ARTIST_ATTRIBUTE)
@@ -161,7 +168,8 @@ class SongFile(
 						icon,
 						chords,
 						listOf(),
-						variationSongInfo
+						variationSongInfo,
+						parsedForUser
 					)
 				} catch (_: NumberFormatException) {
 					// Attribute is garbage, we'll need to actually examine the file.
