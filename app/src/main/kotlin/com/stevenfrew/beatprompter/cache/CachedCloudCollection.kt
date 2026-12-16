@@ -2,7 +2,6 @@ package com.stevenfrew.beatprompter.cache
 
 import com.stevenfrew.beatprompter.BeatPrompter
 import com.stevenfrew.beatprompter.Logger
-import com.stevenfrew.beatprompter.cache.parse.ContentParsingError
 import com.stevenfrew.beatprompter.cache.parse.InvalidBeatPrompterFileException
 import com.stevenfrew.beatprompter.cache.parse.SongInfoParser
 import com.stevenfrew.beatprompter.cache.parse.TextContentParser
@@ -43,11 +42,6 @@ class CachedCloudCollection {
 
 	fun getFragment(name: String): FragmentFile? =
 		fragmentFiles.firstOrNull { it.normalizedFragmentName == name.normalize() }
-
-	fun getFragmentErrors(fragmentFile: FragmentFile): List<ContentParsingError> =
-		(fragmentFile.errors + songFiles.flatMap { it.errors }
-			.filter { it.sourceFile.equals(fragmentFile.fragmentName, ignoreCase = true) })
-			.distinct()
 
 	val midiAliasFiles: List<MidiAliasFile>
 		get() =

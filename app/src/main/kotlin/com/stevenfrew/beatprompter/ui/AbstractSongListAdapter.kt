@@ -44,7 +44,6 @@ abstract class AbstractSongListAdapter<T : SongInfoProvider>(
 			val beatIcon = it.findViewById<ImageView>(R.id.beaticon)
 			val docIcon = it.findViewById<ImageView>(R.id.smoothicon)
 			val notesIcon = it.findViewById<ImageView>(R.id.musicicon)
-			val errorIcon = it.findViewById<ImageView>(R.id.erroricon)
 			val songIconLeft = it.findViewById<ImageView>(R.id.songIconLeft)
 			val songIconSectionLeft = it.findViewById<ImageView>(R.id.songIconSectionLeft)
 			val songIconSectionRight = it.findViewById<ImageView>(R.id.songIconSectionRight)
@@ -65,8 +64,6 @@ abstract class AbstractSongListAdapter<T : SongInfoProvider>(
 				if (!isSmoothScrollable(values[position]) || !showBeatIcons) View.GONE else View.VISIBLE
 			beatIcon.visibility =
 				if (!isBeatScrollable(values[position]) || !showBeatIcons) View.GONE else View.VISIBLE
-			errorIcon.visibility =
-				if (song.errors.isEmpty()) View.GONE else View.VISIBLE
 			songIconLeft.visibility =
 				if (songIconDisplayPosition == SongIconDisplayPosition.Left && iconShown) View.VISIBLE else View.GONE
 			songIconSectionLeft.visibility =

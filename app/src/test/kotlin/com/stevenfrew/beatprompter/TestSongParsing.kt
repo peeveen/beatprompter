@@ -1456,12 +1456,6 @@ class TestSongParsing {
 				com.stevenfrew.beatprompter.cache.SongFile.readSongInfoFromAttributes(elem, cachedSong)
 			kotlin.test.assertNotNull(loadedFromXml)
 			assertEquals(parsedSong.errors, loadedFromXml.errors)
-
-			com.stevenfrew.beatprompter.cache.Cache.cachedCloudItems.add(loadedFromXml)
-			val fragErrors = com.stevenfrew.beatprompter.cache.Cache.cachedCloudItems.getFragmentErrors(parsedFrag)
-			assertEquals(1, fragErrors.size)
-			assertEquals("BrokenFrag", fragErrors.single().sourceFile)
-			assertEquals(2, fragErrors.single().lineNumber)
 		} finally {
 			com.stevenfrew.beatprompter.cache.Cache.cachedCloudItems.clear()
 			tempDir.deleteRecursively()

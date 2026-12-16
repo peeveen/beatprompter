@@ -5,18 +5,12 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
-import android.widget.ImageView
 import android.widget.TextView
 import com.stevenfrew.beatprompter.BeatPrompter
 import com.stevenfrew.beatprompter.R
 import com.stevenfrew.beatprompter.cache.FragmentFile
-import com.stevenfrew.beatprompter.cache.parse.ContentParsingError
 
-class FragmentListAdapter(
-	private val values: List<FragmentFile>,
-	context: Context,
-	private val getErrors: (FragmentFile) -> List<ContentParsingError>
-) :
+class FragmentListAdapter(private val values: List<FragmentFile>, context: Context) :
 	ArrayAdapter<FragmentFile>(context, -1, values) {
 	private val layoutId =
 		if (BeatPrompter.preferences.largePrint)
@@ -29,9 +23,7 @@ class FragmentListAdapter(
 	override fun getView(position: Int, convertView: View?, parent: ViewGroup): View =
 		(convertView ?: inflater.inflate(layoutId, parent, false)).also {
 			val titleView = it.findViewById<TextView>(R.id.fragment_file_name)
-			val errorIcon = it.findViewById<ImageView>(R.id.erroricon)
 			val fragmentFile = values[position]
-			errorIcon.visibility = if (getErrors(fragmentFile).isEmpty()) View.GONE else View.VISIBLE
 			titleView.text = fragmentFile.fragmentName
 		}
 }

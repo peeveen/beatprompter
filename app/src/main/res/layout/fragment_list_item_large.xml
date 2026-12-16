@@ -19,15 +19,6 @@
             android:layout_height="60dip"
             android:layout_margin="2dip"
             android:contentDescription="@string/pointlessString" />
-        <ImageView
-            android:id="@+id/erroricon"
-            android:scaleType="fitCenter"
-            android:src="@drawable/error"
-            android:layout_width="60dip"
-            android:layout_height="60dip"
-            android:layout_margin="2dip"
-            android:contentDescription="@string/pointlessString"
-            android:visibility="gone" />
     </LinearLayout>
 
     <TextView

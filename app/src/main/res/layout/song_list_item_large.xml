@@ -70,16 +70,6 @@
 			android:contentDescription="@string/pointlessString"
 			android:scaleType="fitCenter"
 			android:src="@drawable/blank_icon" />
-
-		<ImageView
-			android:id="@+id/erroricon"
-			android:layout_width="60dip"
-			android:layout_height="60dip"
-			android:layout_margin="4dip"
-			android:contentDescription="@string/pointlessString"
-			android:scaleType="fitCenter"
-			android:src="@drawable/error"
-			android:visibility="gone" />
 	</LinearLayout>
 
 	<TextView

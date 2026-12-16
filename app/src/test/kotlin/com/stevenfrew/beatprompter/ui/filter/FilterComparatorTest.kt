@@ -89,10 +89,9 @@ class FilterComparatorTest {
 	@Test
 	fun testFragmentFilesFilterPropertiesAndEquality() {
 		val first = FragmentFilesFilter()
-		val second = FragmentFilesFilter(hasErrors = true)
+		val second = FragmentFilesFilter()
 		assertFalse(first.canSort)
 		assertFalse(first.hasErrors)
-		assertTrue(second.hasErrors)
 		assertEquals(first, second)
 		assertEquals(first.hashCode(), second.hashCode())
 		assertNotEquals<Filter>(first, MidiAliasFilesFilter())
