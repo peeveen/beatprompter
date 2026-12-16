@@ -2,10 +2,8 @@ package com.stevenfrew.beatprompter.song
 
 import com.stevenfrew.beatprompter.cache.parse.ContentParsingError
 import com.stevenfrew.beatprompter.cache.parse.TextContentProvider
-import com.stevenfrew.beatprompter.cache.parse.tag.song.AudioTag
 import com.stevenfrew.beatprompter.midi.MidiTrigger
 import com.stevenfrew.beatprompter.midi.SongTrigger
-import com.stevenfrew.beatprompter.util.Utils
 import java.util.Date
 
 interface SongInfo {
@@ -17,43 +15,48 @@ interface SongInfo {
 	val sortableTitle: String
 	val sortableArtist: String
 	val icon: String?
-	val isBeatScrollable: Boolean
-	val isSmoothScrollable: Boolean
 	val rating: Int
 	val year: Int?
 	val votes: Int
-	val keySignature: String?
-	val audioFiles: Map<String, List<String>>
 	val defaultVariation: String
 	val lastModified: Date
+	val variationSongInfo: Map<String, VariationSongInfo>
 	val variations: List<String>
-	val mixedModeVariations: List<String>
-	val firstChord: String?
+		get() = variationSongInfo.keys.toList()
 	val lines: Int
-	val capo: Int
-	val bars: Int
-	val bpm: Double
-	val variationBpms: Map<String, Double>
 	val programChangeTrigger: MidiTrigger
 	val songSelectTrigger: MidiTrigger
 	val chords: List<String>
 	val errors: List<ContentParsingError>
-	val duration: Long
-	val variationDurations: Map<String, Long>
-	val totalPauseDuration: Long
 	val songContentProvider: TextContentProvider
 	val tags: Set<String>
+	val bpm: Double
+		get() = getBpm(defaultVariation)
+	val capo: Int
+		get() = getCapo(defaultVariation)
+	val keySignature: String?
+		get() = getKeySignature(defaultVariation)
+	val isBeatScrollable: Boolean
+		get() = variationSongInfo.values.any { it.isBeatScrollable }
+	val isSmoothScrollable: Boolean
+		get() = variationSongInfo.values.any { it.isSmoothScrollable }
+	val hasAudio: Boolean
+		get() = variationSongInfo.values.any { it.hasAudio }
 	fun matchesTrigger(trigger: SongTrigger): Boolean
-	fun getBpm(variation: String): Double = variationBpms[variation] ?: 0.0
-	fun isBeatScrollable(variation: String): Boolean = getBpm(variation) > 0.0
-	fun getDuration(variation: String): Long = variationDurations[variation] ?: 0L
-	fun isSmoothScrollable(variation: String): Boolean {
-		val variationDuration = getDuration(variation)
-		return if (variationDuration == Utils.milliToNano(Utils.TRACK_AUDIO_LENGTH_VALUE))
-			hasAudio(variation)
-		else
-			variationDuration != 0L
-	}
-	fun hasAudio(variation: String): Boolean =
-		audioFiles[variation]?.any { !AudioTag.isNoneFilename(it) } == true
+	fun getVariationInfo(variation: String): VariationSongInfo? = variationSongInfo[variation]
+	fun getBpm(variation: String): Double = getVariationInfo(variation)?.bpm ?: 0.0
+	fun isBeatScrollable(variation: String): Boolean = getVariationInfo(variation)?.isBeatScrollable == true
+	fun getDuration(variation: String): Long = getVariationInfo(variation)?.duration ?: 0L
+	fun getKey(variation: String): String? = getVariationInfo(variation)?.key
+	fun getCapo(variation: String): Int = getVariationInfo(variation)?.capo ?: 0
+	fun getTransposes(variation: String): List<String> = getVariationInfo(variation)?.transposes ?: emptyList()
+	fun getAudioFiles(variation: String): List<String> = getVariationInfo(variation)?.audioFiles ?: emptyList()
+	fun isMixedMode(variation: String): Boolean = getVariationInfo(variation)?.isMixedMode == true
+	fun getFirstChord(variation: String): String? = getVariationInfo(variation)?.firstChord
+	fun getTotalPauseDuration(variation: String): Long = getVariationInfo(variation)?.totalPauseDuration ?: 0L
+	fun getBars(variation: String): Int = getVariationInfo(variation)?.bars ?: 0
+	fun getBaseKeySignature(variation: String): String? = null
+	fun getKeySignature(variation: String): String? = null
+	fun isSmoothScrollable(variation: String): Boolean = getVariationInfo(variation)?.isSmoothScrollable == true
+	fun hasAudio(variation: String): Boolean = getVariationInfo(variation)?.hasAudio == true
 }

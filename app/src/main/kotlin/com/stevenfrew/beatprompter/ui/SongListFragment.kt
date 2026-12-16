@@ -581,24 +581,39 @@ class SongListFragment
 			requireContext(),
 			android.R.layout.simple_spinner_item, selectedSong.variations
 		)
-		val transposeOptions =
-			TransposeOption.getTransposeOptions(selectedSong.keySignature, selectedSong.firstChord)
-
+		val transposeLabel = view.findViewById<TextView>(R.id.transposeLabel)
 		val transposeSpinner = view
 			.findViewById<Spinner>(R.id.transposeSpinner)
-		val noTranspose = transposeOptions.isEmpty() || !BeatPrompter.preferences.showChords
-		if (noTranspose) {
-			view.findViewById<TextView>(R.id.transposeLabel).visibility = View.GONE
-			transposeSpinner.visibility = View.GONE
-		} else {
-			val transposeSpinnerAdapter = ArrayAdapter(
-				requireContext(),
-				android.R.layout.simple_spinner_item,
-				transposeOptions
+		var noTranspose = true
+
+		fun updateTransposeSpinnerForVariation(variation: String) {
+			val previousSelection =
+				if (transposeSpinner.adapter != null && transposeSpinner.selectedItemPosition >= 0)
+					transposeSpinner.selectedItemPosition
+				else
+					ChordMap.NUMBER_OF_KEYS - 1
+			val transposeOptions = TransposeOption.getTransposeOptions(
+				selectedSong.getKeySignature(variation),
+				selectedSong.getFirstChord(variation)
 			)
-			transposeSpinnerAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
-			transposeSpinner.adapter = transposeSpinnerAdapter
+			noTranspose = transposeOptions.isEmpty() || !BeatPrompter.preferences.showChords
+			if (noTranspose) {
+				transposeLabel.visibility = View.GONE
+				transposeSpinner.visibility = View.GONE
+			} else {
+				transposeLabel.visibility = View.VISIBLE
+				transposeSpinner.visibility = View.VISIBLE
+				val transposeSpinnerAdapter = ArrayAdapter(
+					requireContext(),
+					android.R.layout.simple_spinner_item,
+					transposeOptions
+				)
+				transposeSpinnerAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+				transposeSpinner.adapter = transposeSpinnerAdapter
+				transposeSpinner.setSelection(previousSelection.coerceIn(0, transposeOptions.lastIndex))
+			}
 		}
+
 		val noAudioCheckbox = view.findViewById<CheckBox>(R.id.noAudioCheckbox)
 		variationSpinnerAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
 		variationSpinner.adapter = variationSpinnerAdapter
@@ -606,6 +621,7 @@ class SongListFragment
 		val initialVariationIndex = selectedSong.variations.indexOf(initialVariation)
 		if (initialVariationIndex >= 0)
 			variationSpinner.setSelection(initialVariationIndex)
+		updateTransposeSpinnerForVariation(initialVariation)
 
 		val smoothTimeHeaderLabel = view.findViewById<TextView>(R.id.smoothTimeHeaderLabel)
 		val smoothTimeValueLabel = view.findViewById<TextView>(R.id.smoothTimeValueLabel)
@@ -617,7 +633,7 @@ class SongListFragment
 		var currentMaxSec = 480
 
 		fun getAudioTrackDuration(song: SongInfo, variation: String): Long {
-			val audioFilenames = song.audioFiles[variation] ?: listOf()
+			val audioFilenames = song.getAudioFiles(variation)
 			val flatAudioFiles = audioFilenames.filter { !AudioTag.isNoneFilename(it) }.flatMap {
 				Cache.cachedCloudItems.getMappedAudioFiles(it)
 			}
@@ -727,6 +743,7 @@ class SongListFragment
 			override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
 				val selectedVar = variationSpinner.selectedItem as String
 				updateScrollModeForVariation(selectedVar)
+				updateTransposeSpinnerForVariation(selectedVar)
 				val newTime = calculateDefaultTimeInSeconds(selectedSong, selectedVar)
 				updateTimeSliderState(newTime)
 			}
@@ -754,7 +771,6 @@ class SongListFragment
 		AlertDialog.Builder(context).apply {
 			setView(view)
 			setTitle(R.string.play_options)
-			transposeSpinner.setSelection(ChordMap.NUMBER_OF_KEYS - 1)
 			// Add action buttons
 			setPositiveButton(R.string.play) { _, _ ->
 				val selectedVariation = variationSpinner.selectedItem as String
@@ -984,7 +1000,7 @@ class SongListFragment
 					SortingPreference.Title -> playlist.sortByTitle()
 					SortingPreference.Mode -> playlist.sortByMode(::resolveVariation)
 					SortingPreference.Rating -> playlist.sortByRating()
-					SortingPreference.Key -> playlist.sortByKey()
+					SortingPreference.Key -> playlist.sortByKey(::resolveVariation)
 					SortingPreference.Year -> playlist.sortByYear()
 					SortingPreference.Icon -> playlist.sortByIcon()
 				}
@@ -1067,7 +1083,7 @@ class SongListFragment
 		if (BeatPrompter.preferences.includeVariationsInFilterList)
 			cache.songFiles.forEach {
 				val audioFilenamesLowerCase =
-					it.audioFiles.values.flatten().map { filename -> filename.normalize() }.toSet()
+					it.variationSongInfo.values.flatMap { info -> info.audioFiles }.map { filename -> filename.normalize() }.toSet()
 				it.variations
 					// Don't include variations that are just audio filenames
 					// or the Default variation

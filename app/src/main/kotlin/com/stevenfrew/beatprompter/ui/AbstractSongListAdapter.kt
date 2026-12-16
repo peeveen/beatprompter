@@ -10,7 +10,6 @@ import android.widget.ImageView
 import android.widget.TextView
 import com.stevenfrew.beatprompter.BeatPrompter
 import com.stevenfrew.beatprompter.R
-import com.stevenfrew.beatprompter.cache.parse.tag.song.AudioTag
 import com.stevenfrew.beatprompter.song.SongInfoProvider
 
 abstract class AbstractSongListAdapter<T : SongInfoProvider>(
@@ -32,8 +31,8 @@ abstract class AbstractSongListAdapter<T : SongInfoProvider>(
 	abstract fun getIconBitmap(icon: String?, tags: Set<String>): Bitmap?
 	open fun isBeatScrollable(item: T): Boolean = item.songInfo.isBeatScrollable
 	open fun isSmoothScrollable(item: T): Boolean = item.songInfo.isSmoothScrollable
-	open fun hasAudio(item: T): Boolean =
-		item.songInfo.audioFiles.values.flatten().any { !AudioTag.isNoneFilename(it) }
+	open fun hasAudio(item: T): Boolean = item.songInfo.hasAudio
+	open fun getKeySignature(item: T): String? = item.songInfo.keySignature
 
 	private val inflater = context
 		.getSystemService(Context.LAYOUT_INFLATER_SERVICE) as LayoutInflater
@@ -72,7 +71,7 @@ abstract class AbstractSongListAdapter<T : SongInfoProvider>(
 			songIconSectionRight.visibility =
 				if (songIconDisplayPosition == SongIconDisplayPosition.IconSectionRight && iconShown) View.VISIBLE else View.GONE
 			titleView.text = song.title
-			val key = song.keySignature
+			val key = getKeySignature(values[position])
 			val rating = song.rating
 			val votes = song.votes
 			val year = song.year

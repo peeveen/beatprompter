@@ -23,5 +23,5 @@ data class SongLoadInfo(
 	val initialScrollMode
 		get() = if (mixedModeActive) ScrollingMode.Manual else songLoadMode
 	val mixedModeActive
-		get() = songInfo.mixedModeVariations.contains(variation) && songLoadMode == ScrollingMode.Beat
+		get() = songInfo.isMixedMode(variation) && songLoadMode == ScrollingMode.Beat
 }

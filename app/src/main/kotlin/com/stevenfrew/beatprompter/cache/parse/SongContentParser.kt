@@ -82,6 +82,14 @@ abstract class SongContentParser<TResultType>(
 			midiDeviceInclusionExclusions.isNotEmpty() ||
 			midiDeviceExclusionExclusions.isNotEmpty()
 
+	override fun isInConditionalSection(line: TextContentLine<TResultType>): Boolean =
+		isInConditionalSection || line.tags.any {
+			it is StartOfVariationExclusionTag ||
+				it is StartOfVariationInclusionTag ||
+				it is WithMidiDeviceTag ||
+				it is WithoutMidiDeviceTag
+		}
+
 	override fun resolvePlaceholder(placeholderName: String, lineNumber: Int): String? {
 		val isOptional = placeholderName.endsWith("?")
 		val cleanName = if (isOptional) placeholderName.dropLast(1) else placeholderName

@@ -29,7 +29,7 @@ class TextLine internal constructor(
 	pixelPosition: Int,
 	inChorusSection: Boolean,
 	scrollTimes: Pair<Long, Long>,
-	private val chordMap: ChordMap?,
+	internal val chordMap: ChordMap?,
 	songLoadCancelEvent: SongLoadCancelEvent? = null
 ) : Line(
 	lineTime,

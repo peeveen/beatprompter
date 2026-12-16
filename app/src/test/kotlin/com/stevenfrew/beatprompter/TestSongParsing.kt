@@ -576,9 +576,9 @@ class TestSongParsing {
 		val songVar2 = parseResult.first
 		val errors = parseResult.second
 		assertTrue(errors.isEmpty())
-		assertEquals(listOf("mock_audio.mp3"), songVar2.songInfo.audioFiles["Var1"])
-		assertEquals(listOf("none"), songVar2.songInfo.audioFiles["Var2"])
-		assertEquals(listOf("mock_audio.mp3"), songVar2.songInfo.audioFiles["Var3"])
+		assertEquals(listOf("mock_audio.mp3"), songVar2.songInfo.getAudioFiles("Var1"))
+		assertEquals(listOf("none"), songVar2.songInfo.getAudioFiles("Var2"))
+		assertEquals(listOf("mock_audio.mp3"), songVar2.songInfo.getAudioFiles("Var3"))
 		assertTrue(songVar2.audioEvents.isEmpty())
 	}
 
@@ -782,8 +782,8 @@ class TestSongParsing {
 			assertEquals(ScrollingMode.Manual, songInfo.bestScrollingMode("Unaccompanied"))
 
 			// Also verify variation-scoped audio files didn't leak across variations
-			assertEquals(listOf("isyouisorisyouain'tmybaby_drums.wav"), songInfo.audioFiles["Drums"])
-			assertEquals(listOf("none"), songInfo.audioFiles["Unaccompanied"])
+			assertEquals(listOf("isyouisorisyouain'tmybaby_drums.wav"), songInfo.getAudioFiles("Drums"))
+			assertEquals(listOf("none"), songInfo.getAudioFiles("Unaccompanied"))
 			assertTrue(songInfo.hasAudio("Drums"))
 			kotlin.test.assertFalse(songInfo.hasAudio("Unaccompanied"))
 
@@ -822,10 +822,10 @@ class TestSongParsing {
 			assertEquals(0.0, loadedFromXml.getBpm("Unaccompanied"))
 			kotlin.test.assertFalse(loadedFromXml.isBeatScrollable("Unaccompanied"))
 
-			// Verify legacy multi-variation XML without bpmForVariation returns null to trigger re-parse
-			val bpmElements = elem.getElementsByTagName("bpmForVariation")
-			while (bpmElements.length > 0)
-				elem.removeChild(bpmElements.item(0))
+			// Verify legacy XML without variationInfo returns null to trigger re-parse
+			val variationElements = elem.getElementsByTagName("variationInfo")
+			while (variationElements.length > 0)
+				elem.removeChild(variationElements.item(0))
 			kotlin.test.assertNull(
 				com.stevenfrew.beatprompter.cache.SongFile.readSongInfoFromAttributes(elem, cachedFile)
 			)
@@ -858,7 +858,9 @@ class TestSongParsing {
 		assertEquals(120.0, singleLineInfo.getBpm("Drums"))
 		assertEquals(0.0, singleLineInfo.getBpm("Unaccompanied"))
 		assertEquals(145.0, singleLineInfo.getBpm("Fast"))
-		assertEquals(listOf("Drums"), singleLineInfo.mixedModeVariations)
+		assertTrue(singleLineInfo.isMixedMode("Drums"))
+		kotlin.test.assertFalse(singleLineInfo.isMixedMode("Unaccompanied"))
+		kotlin.test.assertFalse(singleLineInfo.isMixedMode("Fast"))
 
 		// 2. BPM defined before {variations:...}, with one variation overriding it
 		val beforeVariationsFile = java.io.File.createTempFile("test_bpm_before_vars", ".txt").apply {
@@ -954,10 +956,10 @@ class TestSongParsing {
 		kotlin.test.assertFalse(loadedFromXml.isSmoothScrollable("Unaccompanied"))
 		assertEquals(0L, loadedFromXml.getDuration("Unaccompanied"))
 
-		// Legacy multi-variation XML without durationForVariation returns null to trigger re-parse
-		val durationElements = elem.getElementsByTagName("durationForVariation")
-		while (durationElements.length > 0)
-			elem.removeChild(durationElements.item(0))
+		// Legacy XML without variationInfo returns null to trigger re-parse
+		val variationElements = elem.getElementsByTagName("variationInfo")
+		while (variationElements.length > 0)
+			elem.removeChild(variationElements.item(0))
 		kotlin.test.assertNull(
 			com.stevenfrew.beatprompter.cache.SongFile.readSongInfoFromAttributes(elem, cachedFile)
 		)
@@ -1063,5 +1065,344 @@ class TestSongParsing {
 		} finally {
 			com.stevenfrew.beatprompter.cache.Cache.cachedCloudItems = previousCollection
 		}
+	}
+
+	@Test
+	fun testPerVariationKeyAndCapo() {
+		// 1. Mutually exclusive {key} and {capo} per variation + XML round-trip
+		val songFile = java.io.File.createTempFile("test_var_key_capo", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{t:Per Variation Key And Capo}
+				{variations:Band,Solo}
+				{varstart:Band}
+				{key:G}
+				{capo:2}
+				{varend}
+				{varstart:Solo}
+				{key:D}
+				{capo:0}
+				{varend}
+				[G]Hello
+				""".trimIndent()
+			)
+		}
+		val cachedFile = com.stevenfrew.beatprompter.cache.CachedFile(
+			songFile, "vkc1", songFile.name, java.util.Date(), "h1", emptyList()
+		)
+		val songInfo = com.stevenfrew.beatprompter.cache.parse.SongInfoParser(cachedFile).parse()
+		assertTrue(songInfo.errors.isEmpty(), "Unexpected SongInfo errors: ${songInfo.errors}")
+		assertEquals("G", songInfo.getKey("Band"))
+		assertEquals("D", songInfo.getKey("Solo"))
+		assertEquals("G", songInfo.getKeySignature("Band"))
+		assertEquals("D", songInfo.getKeySignature("Solo"))
+		assertEquals(2, songInfo.getCapo("Band"))
+		assertEquals(0, songInfo.getCapo("Solo"))
+
+		// Start screen reflects each variation's key & capo
+		val previousPreferences = com.stevenfrew.beatprompter.BeatPrompter.preferences
+		try {
+			com.stevenfrew.beatprompter.BeatPrompter.preferences =
+				com.stevenfrew.beatprompter.mock.MockPreferences(showKey = true, showCapo = true)
+			val keyPrefix =
+				com.stevenfrew.beatprompter.BeatPrompter.appResources.getString(R.string.keyPrefix)
+			val capoPrefix =
+				com.stevenfrew.beatprompter.BeatPrompter.appResources.getString(R.string.capoPrefix)
+
+			val [bandSong, bandErrors] = TestUtils.parseSong(songFile, variation = "Band")
+			assertTrue(bandErrors.isEmpty(), "Unexpected Band errors: $bandErrors")
+			assertTrue(bandSong.startScreenStrings.any { it.text == "$keyPrefix: G" })
+			assertTrue(bandSong.startScreenStrings.any { it.text == "$capoPrefix 2" })
+
+			val [soloSong, soloErrors] = TestUtils.parseSong(songFile, variation = "Solo")
+			assertTrue(soloErrors.isEmpty(), "Unexpected Solo errors: $soloErrors")
+			assertTrue(soloSong.startScreenStrings.any { it.text == "$keyPrefix: D" })
+			assertTrue(soloSong.startScreenStrings.none { it.text.startsWith(capoPrefix) })
+		} finally {
+			com.stevenfrew.beatprompter.BeatPrompter.preferences = previousPreferences
+		}
+
+		// XML round-trip preserves variationKeys and variationCapos
+		val docBuilder = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder()
+		val doc = docBuilder.newDocument()
+		val elem = doc.createElement("song")
+		songInfo.writeToXML(doc, elem)
+		val loadedFromXml =
+			com.stevenfrew.beatprompter.cache.SongFile.readSongInfoFromAttributes(elem, cachedFile)
+		kotlin.test.assertNotNull(loadedFromXml)
+		assertEquals("G", loadedFromXml.getKey("Band"))
+		assertEquals("D", loadedFromXml.getKey("Solo"))
+		assertEquals(2, loadedFromXml.getCapo("Band"))
+		assertEquals(0, loadedFromXml.getCapo("Solo"))
+
+		// Legacy XML without variationInfo returns null to trigger re-parse
+		val variationElements = elem.getElementsByTagName("variationInfo")
+		while (variationElements.length > 0)
+			elem.removeChild(variationElements.item(0))
+		kotlin.test.assertNull(
+			com.stevenfrew.beatprompter.cache.SongFile.readSongInfoFromAttributes(elem, cachedFile)
+		)
+
+		// 2. Default {key}/{capo} before {variations}, overridden by one variation (and inferred key from capo)
+		val inferredFile = java.io.File.createTempFile("test_var_capo_inferred", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{t:Capo Inferred Key}
+				{capo:2}
+				{variations:Capoed,Open}
+				{varstart:Open}{capo:0}{varend}
+				[G]Hello
+				""".trimIndent()
+			)
+		}
+		val inferredInfo = com.stevenfrew.beatprompter.cache.parse.SongInfoParser(
+			com.stevenfrew.beatprompter.cache.CachedFile(
+				inferredFile, "vkc2", inferredFile.name, java.util.Date(), "h2", emptyList()
+			)
+		).parse()
+		assertTrue(inferredInfo.errors.isEmpty(), "Unexpected errors: ${inferredInfo.errors}")
+		assertEquals(2, inferredInfo.getCapo("Capoed"))
+		assertEquals(0, inferredInfo.getCapo("Open"))
+		assertEquals("A", inferredInfo.getKeySignature("Capoed"))
+		assertEquals("G", inferredInfo.getKeySignature("Open"))
+
+		// 3. Duplicate unconditional {key} outside conditional sections still reports OncePerFile error
+		val dupKeyFile = java.io.File.createTempFile("test_dup_uncond_key", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{t:Duplicate Key}
+				{key:G}
+				{key:D}
+				[G]Hello
+				""".trimIndent()
+			)
+		}
+		val dupKeyInfo = com.stevenfrew.beatprompter.cache.parse.SongInfoParser(
+			com.stevenfrew.beatprompter.cache.CachedFile(
+				dupKeyFile, "vkc3", dupKeyFile.name, java.util.Date(), "h3", emptyList()
+			)
+		).parse()
+		assertTrue(
+			dupKeyInfo.errors.any { it.message.contains("${R.string.tag_used_multiple_times_in_file}") },
+			"Expected OncePerFile error for duplicate unconditional {key}, got: ${dupKeyInfo.errors}"
+		)
+	}
+
+	@Test
+	fun testTransposeAffectsKeySignature() {
+		// 1. Per-variation semitone and target-key {transpose}, no double-transpose in SongParser, XML round-trip
+		val songFile = java.io.File.createTempFile("test_var_transpose", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{t:Per Variation Transpose}
+				{variations:Band,Solo,Original}
+				{key:G}
+				{varstart:Band}
+				{transpose:+2}
+				{varend}
+				{varstart:Solo}
+				{transpose:D}
+				{varend}
+				[G]Hello
+				""".trimIndent()
+			)
+		}
+		val cachedFile = com.stevenfrew.beatprompter.cache.CachedFile(
+			songFile, "vt1", songFile.name, java.util.Date(), "h1", emptyList()
+		)
+		val songInfo = com.stevenfrew.beatprompter.cache.parse.SongInfoParser(cachedFile).parse()
+		assertTrue(songInfo.errors.isEmpty(), "Unexpected SongInfo errors: ${songInfo.errors}")
+		assertEquals("A", songInfo.getKeySignature("Band"))
+		assertEquals("D", songInfo.getKeySignature("Solo"))
+		assertEquals("G", songInfo.getKeySignature("Original"))
+		assertEquals("G", songInfo.getBaseKeySignature("Band"))
+		assertEquals("G", songInfo.getBaseKeySignature("Solo"))
+
+		val previousPreferences = com.stevenfrew.beatprompter.BeatPrompter.preferences
+		try {
+			com.stevenfrew.beatprompter.BeatPrompter.preferences =
+				com.stevenfrew.beatprompter.mock.MockPreferences(showKey = true, showCapo = true)
+			val keyPrefix =
+				com.stevenfrew.beatprompter.BeatPrompter.appResources.getString(R.string.keyPrefix)
+
+			val [bandSong, bandErrors] = TestUtils.parseSong(songFile, variation = "Band")
+			assertTrue(bandErrors.isEmpty(), "Unexpected Band errors: $bandErrors")
+			assertTrue(bandSong.startScreenStrings.any { it.text == "$keyPrefix: A" })
+			val bandLine = bandSong.lines.filterIsInstance<com.stevenfrew.beatprompter.song.line.TextLine>().first()
+			assertEquals("A", bandLine.chordMap?.getChordDisplayString("G"))
+
+			val [soloSong, soloErrors] = TestUtils.parseSong(songFile, variation = "Solo")
+			assertTrue(soloErrors.isEmpty(), "Unexpected Solo errors: $soloErrors")
+			assertTrue(soloSong.startScreenStrings.any { it.text == "$keyPrefix: D" })
+			val soloLine = soloSong.lines.filterIsInstance<com.stevenfrew.beatprompter.song.line.TextLine>().first()
+			assertEquals("D", soloLine.chordMap?.getChordDisplayString("G"))
+
+			val [origSong, origErrors] = TestUtils.parseSong(songFile, variation = "Original")
+			assertTrue(origErrors.isEmpty(), "Unexpected Original errors: $origErrors")
+			assertTrue(origSong.startScreenStrings.any { it.text == "$keyPrefix: G" })
+			val origLine = origSong.lines.filterIsInstance<com.stevenfrew.beatprompter.song.line.TextLine>().first()
+			assertEquals("G", origLine.chordMap?.getChordDisplayString("G"))
+		} finally {
+			com.stevenfrew.beatprompter.BeatPrompter.preferences = previousPreferences
+		}
+
+		val docBuilder = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder()
+		val doc = docBuilder.newDocument()
+		val elem = doc.createElement("song")
+		songInfo.writeToXML(doc, elem)
+		val loadedFromXml =
+			com.stevenfrew.beatprompter.cache.SongFile.readSongInfoFromAttributes(elem, cachedFile)
+		kotlin.test.assertNotNull(loadedFromXml)
+		assertEquals("A", loadedFromXml.getKeySignature("Band"))
+		assertEquals("D", loadedFromXml.getKeySignature("Solo"))
+		assertEquals("G", loadedFromXml.getKeySignature("Original"))
+
+		// 2. {capo:2} + {transpose:-2} with no {key}: chords played in G, sounding key A
+		val capoTransposeFile = java.io.File.createTempFile("test_capo_transpose", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{t:Capo Plus Transpose}
+				{capo:2}
+				{transpose:-2}
+				[A]Hello
+				""".trimIndent()
+			)
+		}
+		val capoTransposeInfo = com.stevenfrew.beatprompter.cache.parse.SongInfoParser(
+			com.stevenfrew.beatprompter.cache.CachedFile(
+				capoTransposeFile, "vt2", capoTransposeFile.name, java.util.Date(), "h2", emptyList()
+			)
+		).parse()
+		assertTrue(capoTransposeInfo.errors.isEmpty(), "Unexpected errors: ${capoTransposeInfo.errors}")
+		assertEquals("A", capoTransposeInfo.keySignature)
+		val [capoSong, capoErrors] = TestUtils.parseSong(capoTransposeFile)
+		assertTrue(capoErrors.isEmpty(), "Unexpected errors: $capoErrors")
+		val capoLine = capoSong.lines.filterIsInstance<com.stevenfrew.beatprompter.song.line.TextLine>().first()
+		assertEquals("G", capoLine.chordMap?.getChordDisplayString("A"))
+
+		// 3. Mid-song {transpose} after content does not change opening key
+		val midSongFile = java.io.File.createTempFile("test_midsong_transpose", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{t:Mid Song Modulation}
+				{key:G}
+				[G]Verse 1
+				{transpose:+1}
+				[G]Verse 2
+				""".trimIndent()
+			)
+		}
+		val midSongInfo = com.stevenfrew.beatprompter.cache.parse.SongInfoParser(
+			com.stevenfrew.beatprompter.cache.CachedFile(
+				midSongFile, "vt3", midSongFile.name, java.util.Date(), "h3", emptyList()
+			)
+		).parse()
+		assertTrue(midSongInfo.errors.isEmpty(), "Unexpected errors: ${midSongInfo.errors}")
+		assertEquals("G", midSongInfo.keySignature)
+
+		// 4. {transpose} on the very first content line DOES affect opening key
+		val firstLineFile = java.io.File.createTempFile("test_firstline_transpose", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{t:First Line Transpose}
+				{key:G}
+				{transpose:+2}[G]Verse 1
+				""".trimIndent()
+			)
+		}
+		val firstLineInfo = com.stevenfrew.beatprompter.cache.parse.SongInfoParser(
+			com.stevenfrew.beatprompter.cache.CachedFile(
+				firstLineFile, "vt4", firstLineFile.name, java.util.Date(), "h4", emptyList()
+			)
+		).parse()
+		assertTrue(firstLineInfo.errors.isEmpty(), "Unexpected errors: ${firstLineInfo.errors}")
+		assertEquals("A", firstLineInfo.keySignature)
+
+		// 5. Variation-specific intro in one variation does not block header {transpose} in another
+		val introFile = java.io.File.createTempFile("test_var_intro_transpose", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{t:Var Intro Transpose}
+				{variations:Band,Solo}
+				{key:G}
+				{varstart:Band}
+				[G]Band intro
+				{varend}
+				{varstart:Solo}
+				{transpose:+2}
+				[G]Solo start
+				{varend}
+				""".trimIndent()
+			)
+		}
+		val introInfo = com.stevenfrew.beatprompter.cache.parse.SongInfoParser(
+			com.stevenfrew.beatprompter.cache.CachedFile(
+				introFile, "vt5", introFile.name, java.util.Date(), "h5", emptyList()
+			)
+		).parse()
+		assertTrue(introInfo.errors.isEmpty(), "Unexpected errors: ${introInfo.errors}")
+		assertEquals("G", introInfo.getKeySignature("Band"))
+		assertEquals("A", introInfo.getKeySignature("Solo"))
+	}
+
+	@Test
+	fun testPerVariationFirstChordPauseAndBars() {
+		val songFile = java.io.File.createTempFile("test_var_struct", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{t:Per Variation Structure}
+				{variations:Band,Solo}
+				{bpl:4}
+				{varstart:Band}
+				{pause:10}
+				[Em]Band intro line 1
+				[G]Band intro line 2
+				{varend}
+				{varstart:Solo}
+				{pause:3}
+				[C]Solo intro line
+				{varend}
+				[Am]Shared verse line
+				""".trimIndent()
+			)
+		}
+		val cachedFile = com.stevenfrew.beatprompter.cache.CachedFile(
+			songFile, "vs1", songFile.name, java.util.Date(), "h1", emptyList()
+		)
+		val songInfo = com.stevenfrew.beatprompter.cache.parse.SongInfoParser(cachedFile).parse()
+		assertTrue(songInfo.errors.isEmpty(), "Unexpected errors: ${songInfo.errors}")
+
+		assertEquals("Em", songInfo.getFirstChord("Band"))
+		assertEquals("C", songInfo.getFirstChord("Solo"))
+		assertEquals("Em", songInfo.getKeySignature("Band"))
+		assertEquals("C", songInfo.getKeySignature("Solo"))
+		assertEquals(com.stevenfrew.beatprompter.util.Utils.milliToNano(10_000L), songInfo.getTotalPauseDuration("Band"))
+		assertEquals(com.stevenfrew.beatprompter.util.Utils.milliToNano(3_000L), songInfo.getTotalPauseDuration("Solo"))
+		assertEquals(12, songInfo.getBars("Band"))
+		assertEquals(8, songInfo.getBars("Solo"))
+
+		// XML round-trip preserves firstChord, totalPauseDuration, and bars per variation
+		val docBuilder = javax.xml.parsers.DocumentBuilderFactory.newInstance().newDocumentBuilder()
+		val doc = docBuilder.newDocument()
+		val elem = doc.createElement("song")
+		songInfo.writeToXML(doc, elem)
+		val loadedFromXml =
+			com.stevenfrew.beatprompter.cache.SongFile.readSongInfoFromAttributes(elem, cachedFile)
+		kotlin.test.assertNotNull(loadedFromXml)
+		assertEquals("Em", loadedFromXml.getFirstChord("Band"))
+		assertEquals("C", loadedFromXml.getFirstChord("Solo"))
+		assertEquals(com.stevenfrew.beatprompter.util.Utils.milliToNano(10_000L), loadedFromXml.getTotalPauseDuration("Band"))
+		assertEquals(com.stevenfrew.beatprompter.util.Utils.milliToNano(3_000L), loadedFromXml.getTotalPauseDuration("Solo"))
+		assertEquals(12, loadedFromXml.getBars("Band"))
+		assertEquals(8, loadedFromXml.getBars("Solo"))
 	}
 }

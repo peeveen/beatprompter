@@ -1003,7 +1003,7 @@ class FragmentIncludeTest {
 			assertTrue(updatedSong.errors.isEmpty(), "Expected errors to clear after reparse: ${updatedSong.errors}")
 			assertEquals(
 				listOf("reparsetest_guitaraokeminimal.wav"),
-				updatedSong.audioFiles["GuitaraokeMinimal"]
+				updatedSong.getAudioFiles("GuitaraokeMinimal")
 			)
 		} finally {
 			Cache.cachedCloudItems = previousCollection

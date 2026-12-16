@@ -7,6 +7,7 @@ import com.stevenfrew.beatprompter.cache.parse.TextContentProvider
 import com.stevenfrew.beatprompter.midi.SongTrigger
 import com.stevenfrew.beatprompter.song.SongInfo
 import com.stevenfrew.beatprompter.song.SongInfoProvider
+import com.stevenfrew.beatprompter.song.VariationSongInfo
 import com.stevenfrew.beatprompter.util.Utils.sortableString
 import com.stevenfrew.beatprompter.util.normalize
 import java.util.Date
@@ -30,33 +31,20 @@ class UltimateGuitarSearchStatusNode(private val searchStatus: UltimateGuitarSea
 	override val votes = 0
 	override val id = searchStatus.toString()
 	override val icon = null
-	override val isBeatScrollable = false
-	override val isSmoothScrollable = false
 	override val rating = 0
 	override val year: Int? = null
 	override val lastModified: Date = Date()
-	override val variations = listOf<String>()
-	override val mixedModeVariations = listOf<String>()
-	override val firstChord: String? = null
+	override val variationSongInfo = mapOf<String, VariationSongInfo>()
 	override val lines: Int = 1
-	override val capo: Int = 0
-	override val bars: Int = 4
-	override val bpm: Double = 120.0
-	override val variationBpms = mapOf<String, Double>()
 	override val programChangeTrigger: SongTrigger = SongTrigger.DEAD_TRIGGER
 	override val songSelectTrigger: SongTrigger = SongTrigger.DEAD_TRIGGER
 	override val chords = listOf<String>()
 	override val tags = setOf<String>()
 	override val errors = listOf<ContentParsingError>()
-	override val duration: Long = 0L
-	override val variationDurations = mapOf<String, Long>()
-	override val totalPauseDuration: Long = 0L
 	override val songContentProvider: TextContentProvider
 		get() = object : TextContentProvider {
 			override fun getContent(): String = ""
 		}
-	override val keySignature = null
-	override val audioFiles = mapOf<String, List<String>>()
 	override val defaultVariation: String = ""
 
 	override fun matchesTrigger(trigger: SongTrigger): Boolean = false
