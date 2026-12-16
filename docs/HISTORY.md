@@ -107,8 +107,9 @@ Versions prior to 1.70 are not listed.
 	synonyms), as well as `{variations}`, `{include}`, and `{end_of_tab}`/`{eot}`, must now appear on
 	their own lines with no other text, chords, or tags. Single-line conditional sections and inline
 	`{include}` tags will now report a parsing error.
-- `{image}` tags now report a parsing error if any other visible content (lyrics, chords, or
-- another visual tag) appears on the same line (timing and metadata tags are still allowed).
+- **BREAKING CHANGE**: `{image}` tags will now report a parsing error if any other visible content
+	(lyrics, chords, or another visual tag) appears on the same line (timing and metadata tags are
+	still allowed).
 - Now targets Android SDK 37 (hopefully no ill-effects)
 
 ## 1.84
