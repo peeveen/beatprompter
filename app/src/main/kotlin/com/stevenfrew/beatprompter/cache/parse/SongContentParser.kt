@@ -34,6 +34,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfVariationExclusio
 import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfVariationInclusionTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfVariationTag
 import com.stevenfrew.beatprompter.cache.parse.tag.Unconditional
+import com.stevenfrew.beatprompter.cache.parse.tag.song.TitleTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.VariationsTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.WithMidiDeviceTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.WithoutMidiDeviceTag
@@ -79,7 +80,13 @@ abstract class SongContentParser<TResultType>(
 	protected var sawVariationSection: Boolean = false
 		private set
 
-	abstract val title: String?
+	protected var title: String? = null
+		private set
+
+	init {
+		if (userName.isNotBlank())
+			variableStore.setVariableValue("user", userName)
+	}
 
 	override val includeGlobalFragment: Boolean
 		get() = contentProvider is CachedFile
@@ -102,13 +109,10 @@ abstract class SongContentParser<TResultType>(
 		val cleanName = if (isOptional) placeholderName.dropLast(1) else placeholderName
 		val lowercaseName = cleanName.lowercase()
 
-		val resolvedValues = variableStore.getVariableValues(lowercaseName) ?: when (lowercaseName) {
-			"title" -> title?.let(::listOf)
-			"symtitle" -> title?.let { listOf(Utils.makeDefaultSymbolicTitle(it)) }
-			"user" -> userName.takeIf { it.isNotBlank() }?.let(::listOf)
-			"variation" -> resolveVariationPlaceholder()?.let(::listOf)
-			else -> super.resolvePlaceholderValues(cleanName, lineNumber)
-		}
+		val resolvedValues = variableStore.getVariableValues(lowercaseName) ?: if (lowercaseName == "variation")
+			resolveVariationPlaceholder()?.let(::listOf)
+		else
+			super.resolvePlaceholderValues(cleanName, lineNumber)
 
 		return resolvedValues ?: if (isOptional) listOf("") else null
 	}
@@ -262,6 +266,7 @@ abstract class SongContentParser<TResultType>(
 		if (isExcludingLines)
 			return false
 
+		tagSequence.filterIsInstance<TitleTag>().firstOrNull()?.also { recordTitle(it) }
 		line.tags.filterIsInstance<VariableTag>().forEach { recordVariable(it) }
 
 		val barsTag = tagSequence.filterIsInstance<BarsTag>().firstOrNull()
@@ -374,6 +379,16 @@ abstract class SongContentParser<TResultType>(
 		return true
 	}
 
+	private fun recordTitle(tag: TitleTag, isAdditionalVariant: Boolean = false) {
+		if (!isAdditionalVariant)
+			title = tag.title
+		val conditionals = activeConditionalTags.toList()
+		val inBranch = isAdditionalVariant || isInConditionalBranch
+		variableStore.setVariableValue("title", tag.title, conditionals, inBranch)
+		if (variableStore.getVariableValues("symtitle") == null)
+			variableStore.setVariableValue("symtitle", Utils.makeDefaultSymbolicTitle(tag.title), conditionals, inBranch)
+	}
+
 	private fun recordVariable(tag: VariableTag, isAdditionalVariant: Boolean = false) =
 		variableStore.setVariableValue(
 			tag.variableName,
@@ -406,6 +421,7 @@ abstract class SongContentParser<TResultType>(
 			line.tags.filterIsInstance<AudioTag>().forEach { it.isOptional = true }
 			line.tags.filterIsInstance<ImageTag>().forEach { it.isOptional = true }
 		}
+		line.tags.filterIsInstance<TitleTag>().firstOrNull()?.also { recordTitle(it, isAdditionalVariant = true) }
 		line.tags.filterIsInstance<VariableTag>().forEach { recordVariable(it, isAdditionalVariant = true) }
 		recordAudioTags(line.tags.filterIsInstance<AudioTag>(), line.lineNumber, line.sourceFile)
 	}

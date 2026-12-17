@@ -157,14 +157,14 @@ import kotlin.math.roundToInt
 	ActivateMidiAliasesTag::class,
 	DeactivateMidiAliasesTag::class,
 	AudioLatencyTag::class,
-	FragmentTag::class
+	FragmentTag::class,
+	TitleTag::class
 )
 @IgnoreTags(
 	LegacyTag::class,
 	TimeTag::class,
 	MidiSongSelectTriggerTag::class,
 	MidiProgramChangeTriggerTag::class,
-	TitleTag::class,
 	ArtistTag::class,
 	KeyTag::class,
 	RatingTag::class,
@@ -192,7 +192,6 @@ class SongParser(
 	true,
 	OverwritingVariableStore()
 ) {
-	override val title: String get() = songLoadInfo.songInfo.title
 	private var audioLatency: Int = songLoadInfo.audioLatency
 	private val activeMidiAliasSets: MutableSet<AliasSet> =
 		Cache.cachedCloudItems.midiAliasSets.filter { it.useByDefault }.toMutableSet()
@@ -330,6 +329,11 @@ class SongParser(
 			variationBaseKeySignature
 		)
 	}
+
+	override fun resolvePlaceholderValues(placeholderName: String, lineNumber: Int): List<String>? =
+		super.resolvePlaceholderValues(placeholderName, lineNumber)?.also {
+			check(it.size <= 1) { "SongParser expected at most one value for placeholder '$placeholderName', got ${it.size}" }
+		}
 
 	override fun parseLine(line: TextContentLine<Song>): Boolean {
 		if (songLoadCancelEvent?.isCancelled == true)

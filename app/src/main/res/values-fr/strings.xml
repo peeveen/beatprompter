@@ -507,4 +507,10 @@ les paroles et [Em]accords en rythme.\n
 	<string name="savingDatabase">Enregistrement de la base de données …</string>
 	<string name="tag_must_be_on_own_line">La balise {%1$s} doit apparaître seule sur sa propre ligne, sans autre contenu ni balise.</string>
 	<string name="no_other_visible_content_on_line">Aucun autre contenu visible (paroles, accords, etc.) n\'est autorisé sur une ligne contenant une balise {%1$s}.</string>
+	<string name="set_list_file_errors">Erreurs de la setlist</string>
+	<string name="show_set_list_errors">Afficher les erreurs de la setlist</string>
+	<string name="tag_value_cannot_contain_braces">La valeur d\'une balise {%1$s} ne peut pas contenir les caractères \'{\' ou \'}\'.</string>
+	<string name="variation_placeholder_not_allowed_in_tag">L\'espace réservé [[variation]] ne peut pas être utilisé dans une balise {%1$s}.</string>
+	<string name="midi_alias_name_cannot_end_with_question_mark">Les noms d\'alias MIDI définis dans la balise {midi_alias} ne peuvent pas se terminer par \'?\'.</string>
+	<string name="reserved_variable_name">La variable intégrée \'%1$s\' ne peut pas être redéfinie dans la balise {var} ou {variable}.</string>
 </resources>

@@ -507,4 +507,10 @@ text och [Em]ackord i takt med musiken.\n
 	<string name="savingDatabase">Sparar databas …</string>
 	<string name="tag_must_be_on_own_line">Taggen {%1$s} måste stå på en egen rad utan annat innehåll eller andra taggar.</string>
 	<string name="no_other_visible_content_on_line">Inget annat synligt innehåll (text, ackord m.m.) är tillåtet på en rad som innehåller taggen {%1$s}.</string>
+	<string name="set_list_file_errors">Fel i setlista</string>
+	<string name="show_set_list_errors">Visa fel i setlista</string>
+	<string name="tag_value_cannot_contain_braces">Värdet i en {%1$s}-tagg får inte innehålla tecknen \'{\' eller \'}\'.</string>
+	<string name="variation_placeholder_not_allowed_in_tag">Platshållaren [[variation]] kan inte användas i en {%1$s}-tagg.</string>
+	<string name="midi_alias_name_cannot_end_with_question_mark">MIDI-aliasnamn som definieras i taggen {midi_alias} får inte sluta med \'?\'.</string>
+	<string name="reserved_variable_name">Den inbyggda variabeln \'%1$s\' kan inte omdefinieras i taggen {var} eller {variable}.</string>
 </resources>

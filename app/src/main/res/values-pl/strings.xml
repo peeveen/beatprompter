@@ -507,4 +507,10 @@ teksty i [Em]akordy w rytmie muzyki.\n
 	<string name="savingDatabase">Zapisywanie bazy danych …</string>
 	<string name="tag_must_be_on_own_line">Znacznik {%1$s} musi znajdować się w osobnym wierszu bez innej zawartości ani znaczników.</string>
 	<string name="no_other_visible_content_on_line">W wierszu zawierającym znacznik {%1$s} nie jest dozwolona żadna inna widoczna zawartość (tekst, akordy itp.).</string>
+	<string name="set_list_file_errors">Błędy setlisty</string>
+	<string name="show_set_list_errors">Pokaż błędy setlisty</string>
+	<string name="tag_value_cannot_contain_braces">Wartość znacznika {%1$s} nie może zawierać znaków \'{\' ani \'}\'.</string>
+	<string name="variation_placeholder_not_allowed_in_tag">Symbol zastępczy [[variation]] nie może być używany w znaczniku {%1$s}.</string>
+	<string name="midi_alias_name_cannot_end_with_question_mark">Nazwy aliasów MIDI zdefiniowane w znaczniku {midi_alias} nie mogą kończyć się znakiem \'?\'.</string>
+	<string name="reserved_variable_name">Wbudowanej zmiennej \'%1$s\' nie można ponownie zdefiniować w znaczniku {var} lub {variable}.</string>
 </resources>

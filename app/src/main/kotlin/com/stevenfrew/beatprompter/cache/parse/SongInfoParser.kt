@@ -148,8 +148,6 @@ class SongInfoParser private constructor(
 ) {
 	constructor(cachedCloudFile: CachedFile) : this(cachedCloudFile, null)
 
-	private var mTitle: String? = null
-	override val title: String? get() = mTitle
 	private var artist: String? = null
 	private var key: String? = null
 	private var capo: Int = 0
@@ -245,7 +243,6 @@ class SongInfoParser private constructor(
 			return false
 
 		val tagSequence = line.tags.asSequence()
-		val titleTag = tagSequence.filterIsInstance<TitleTag>().firstOrNull()
 		val artistTag = tagSequence.filterIsInstance<ArtistTag>().firstOrNull()
 		val keyTag = tagSequence.filterIsInstance<KeyTag>().firstOrNull()
 		val chordTags = tagSequence.filterIsInstance<ChordTag>().toList()
@@ -266,9 +263,6 @@ class SongInfoParser private constructor(
 		val iconTag = tagSequence.filterIsInstance<IconTag>().firstOrNull()
 		val capoTag = tagSequence.filterIsInstance<CapoTag>().firstOrNull()
 		val transposeTags = tagSequence.filterIsInstance<TransposeTag>().toList()
-
-		if (titleTag != null)
-			mTitle = titleTag.title
 
 		if (artistTag != null)
 			artist = artistTag.artist
@@ -370,7 +364,7 @@ class SongInfoParser private constructor(
 				userName
 			)
 
-		if (mTitle.isNullOrBlank())
+		if (title.isNullOrBlank())
 			throw InvalidBeatPrompterFileException(R.string.noTitleFound, cachedCloudFile.name)
 
 		val defaultVariationName = BeatPrompter.appResources.getString(R.string.defaultVariationName)
@@ -392,7 +386,7 @@ class SongInfoParser private constructor(
 		return SongFile(
 			cachedCloudFile,
 			lines,
-			mTitle!!,
+			title!!,
 			artist ?: "",
 			imageFiles.distinct(),
 			tags.toSet(),

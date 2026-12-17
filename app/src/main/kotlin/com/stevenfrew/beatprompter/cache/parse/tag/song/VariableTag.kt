@@ -30,7 +30,13 @@ class VariableTag internal constructor(
 		val rawVarName = bits[0]
 		if (!rawVarName[0].isLetter() || rawVarName.endsWith("?"))
 			throw MalformedTagException(R.string.invalid_variable_tag_name)
+		if (rawVarName.lowercase() in RESERVED_NAMES)
+			throw MalformedTagException(R.string.reserved_variable_name, rawVarName)
 		variableName = rawVarName
 		variableValue = if (bits.size > 1) bits.subList(1, bits.size).joinToString(",") else ""
+	}
+
+	companion object {
+		val RESERVED_NAMES = setOf("title", "user", "variation")
 	}
 }

@@ -507,4 +507,10 @@
 	<string name="savingDatabase">Сохранение базы данных …</string>
 	<string name="tag_must_be_on_own_line">Тег {%1$s} должен находиться на отдельной строке без другого содержимого или тегов.</string>
 	<string name="no_other_visible_content_on_line">В строке с тегом {%1$s} не допускается другое видимое содержимое (текст, аккорды и т. д.).</string>
+	<string name="set_list_file_errors">Ошибки сет-листа</string>
+	<string name="show_set_list_errors">Показать ошибки сет-листа</string>
+	<string name="tag_value_cannot_contain_braces">Значение тега {%1$s} не может содержать символы \'{\' или \'}\'.</string>
+	<string name="variation_placeholder_not_allowed_in_tag">Заполнитель [[variation]] нельзя использовать в теге {%1$s}.</string>
+	<string name="midi_alias_name_cannot_end_with_question_mark">Имена MIDI-псевдонимов, заданные в теге {midi_alias}, не могут заканчиваться символом \'?\'.</string>
+	<string name="reserved_variable_name">Встроенную переменную \'%1$s\' нельзя переопределить в теге {var} или {variable}.</string>
 </resources>
