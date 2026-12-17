@@ -21,6 +21,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.song.ActivateMidiAliasesTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.ArtistTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.AudioLatencyTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.AudioTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.AutoSyncTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.BarMarkerTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.BarsPerLineTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.BarsTag
@@ -178,7 +179,8 @@ import kotlin.math.roundToInt
 	CapoTag::class,
 	YearTag::class,
 	IconTag::class,
-	FilterOnlyTag::class
+	FilterOnlyTag::class,
+	AutoSyncTag::class
 )
 /**
  * Song file parser. This returns the full information for playing the song.

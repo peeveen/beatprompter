@@ -544,7 +544,7 @@ class SongListFragment
 		val sds = getSongDisplaySettings(mode)
 		val noAudioWhatsoever = manualMode || mute
 		val autoSyncBpm =
-			BeatPrompter.preferences.alwaysUseAutoSync &&
+			(BeatPrompter.preferences.alwaysUseAutoSync || selectedSong.isAutoSync(variation)) &&
 				isAutoSyncCompatible(selectedSong, variation, mode, noAudioWhatsoever)
 		playSong(
 			node,
@@ -902,6 +902,8 @@ class SongListFragment
 		}
 
 		updateScrollModeForVariation(initialVariation)
+		if (!alwaysUseAutoSync)
+			autoSyncBpmCheckbox.isChecked = selectedSong.isAutoSync(initialVariation)
 		updateTimeSliderState()
 
 		smoothTimeMinMinus.setOnClickListener {
@@ -936,6 +938,8 @@ class SongListFragment
 			override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
 				val selectedVar = variationSpinner.selectedItem as String
 				updateScrollModeForVariation(selectedVar)
+				if (!alwaysUseAutoSync)
+					autoSyncBpmCheckbox.isChecked = selectedSong.isAutoSync(selectedVar)
 				updateTransposeSpinnerForVariation(selectedVar)
 				val newTime = calculateDefaultTimeInSeconds(selectedSong, selectedVar)
 				updateTimeSliderState(newTime)
@@ -1516,7 +1520,7 @@ class SongListFragment
 		for (sf in Cache.cachedCloudItems.songFiles)
 			if (sf.normalizedTitle == choiceInfo.normalizedTitle && sf.normalizedArtist == choiceInfo.normalizedArtist) {
 				val autoSyncBpm =
-					BeatPrompter.preferences.alwaysUseAutoSync &&
+					(BeatPrompter.preferences.alwaysUseAutoSync || sf.isAutoSync(choiceInfo.variation)) &&
 						isAutoSyncCompatible(sf, choiceInfo.variation, scrollingMode, choiceInfo.noAudio)
 				val songLoadInfo = SongLoadInfo(
 					sf,

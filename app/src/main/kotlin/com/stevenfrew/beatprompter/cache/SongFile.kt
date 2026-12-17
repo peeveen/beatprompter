@@ -104,6 +104,7 @@ class SongFile(
 		private const val CAPO_ATTRIBUTE = "capo"
 		private const val FIRST_CHORD_ATTRIBUTE = "firstChord"
 		private const val MIXED_MODE_ATTRIBUTE = "mixedMode"
+		private const val AUTO_SYNC_ATTRIBUTE = "autoSync"
 		private const val PARSED_FOR_USER_ATTRIBUTE = "parsedForUser"
 
 		private const val IMAGE_FILES_TAG = "imageFiles"
@@ -116,6 +117,7 @@ class SongFile(
 		private const val ERROR_TAG = "error"
 		private const val ERROR_LINE_NUMBER_ATTRIBUTE = "lineNumber"
 		private const val ERROR_SOURCE_FILE_ATTRIBUTE = "sourceFile"
+		private const val ERROR_BLOCKS_AUTO_SYNC_ATTRIBUTE = "blocksAutoSync"
 
 		private const val PROGRAM_CHANGE_TRIGGER_TAG = "programChangeTrigger"
 		private const val SONG_SELECT_TRIGGER_TAG = "songSelectTrigger"
@@ -193,6 +195,7 @@ class SongFile(
 						val key = tagElement.getAttribute(KEY_ATTRIBUTE).takeIf { s -> s.isNotBlank() }
 						val capo = tagElement.getAttribute(CAPO_ATTRIBUTE).takeIf { s -> s.isNotBlank() }?.toInt() ?: 0
 						val isMixedMode = tagElement.getAttribute(MIXED_MODE_ATTRIBUTE).toBoolean()
+						val autoSync = tagElement.getAttribute(AUTO_SYNC_ATTRIBUTE).toBoolean()
 						val firstChord = tagElement.getAttribute(FIRST_CHORD_ATTRIBUTE).takeIf { s -> s.isNotBlank() }
 						val totalPauseDuration = tagElement.getAttribute(TOTAL_PAUSES_ATTRIBUTE).takeIf { s -> s.isNotBlank() }?.toLong() ?: 0L
 						val bars = tagElement.getAttribute(BARS_ATTRIBUTE).takeIf { s -> s.isNotBlank() }?.toInt() ?: 0
@@ -208,7 +211,8 @@ class SongFile(
 							isMixedMode,
 							firstChord,
 							totalPauseDuration,
-							bars
+							bars,
+							autoSync
 						)
 					}
 				}
@@ -243,7 +247,9 @@ class SongFile(
 							tagElement.getAttribute(ERROR_LINE_NUMBER_ATTRIBUTE).takeIf(String::isNotBlank)?.toIntOrNull() ?: -1
 						val sourceFile =
 							tagElement.getAttribute(ERROR_SOURCE_FILE_ATTRIBUTE).takeIf(String::isNotBlank)
-						add(ContentParsingError(lineNumber, sourceFile, tagElement.textContent))
+						val blocksAutoSync =
+							tagElement.getAttribute(ERROR_BLOCKS_AUTO_SYNC_ATTRIBUTE).takeIf(String::isNotBlank)?.toBoolean() ?: true
+						add(ContentParsingError(lineNumber, sourceFile, tagElement.textContent, blocksAutoSync))
 					}
 				}
 			}
@@ -257,6 +263,8 @@ class SongFile(
 				if (error.lineNumber != -1)
 					setAttribute(ERROR_LINE_NUMBER_ATTRIBUTE, error.lineNumber.toString())
 				error.sourceFile?.also { setAttribute(ERROR_SOURCE_FILE_ATTRIBUTE, it) }
+				if (!error.blocksAutoSync)
+					setAttribute(ERROR_BLOCKS_AUTO_SYNC_ATTRIBUTE, "false")
 				textContent = error.message
 				element.appendChild(this)
 			}
@@ -290,6 +298,8 @@ class SongFile(
 					setAttribute(CAPO_ATTRIBUTE, info.capo.toString())
 				if (info.isMixedMode)
 					setAttribute(MIXED_MODE_ATTRIBUTE, "true")
+				if (info.autoSync)
+					setAttribute(AUTO_SYNC_ATTRIBUTE, "true")
 				info.firstChord?.takeIf { it.isNotBlank() }?.also { setAttribute(FIRST_CHORD_ATTRIBUTE, it) }
 				if (info.totalPauseDuration != 0L)
 					setAttribute(TOTAL_PAUSES_ATTRIBUTE, info.totalPauseDuration.toString())

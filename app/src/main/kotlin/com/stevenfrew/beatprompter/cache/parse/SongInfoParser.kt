@@ -13,6 +13,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.song.ActivateMidiAliasesTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.ArtistTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.AudioLatencyTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.AudioTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.AutoSyncTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.BarMarkerTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.BarsPerLineTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.BarsTag
@@ -107,6 +108,7 @@ import kotlin.reflect.KClass
 	EndOfUserExclusionTag::class,
 	BeatStopTag::class,
 	AudioTag::class,
+	AutoSyncTag::class,
 	VariationsTag::class,
 	ChordTag::class,
 	YearTag::class,
@@ -170,6 +172,7 @@ class SongInfoParser private constructor(
 	private var midiProgramChangeTrigger: MidiTrigger? = null
 	private var midiSongSelectTrigger: MidiTrigger? = null
 	private var isMixedMode = false
+	private var autoSync = false
 	private var lines = 0
 	private var rating = 0
 	private var year: Int? = null
@@ -252,6 +255,7 @@ class SongInfoParser private constructor(
 			tagSequence.filterIsInstance<MidiProgramChangeTriggerTag>().firstOrNull()
 		val bpmTag = tagSequence.filterIsInstance<BeatsPerMinuteTag>().firstOrNull()
 		val filterOnlyTag = tagSequence.filterIsInstance<FilterOnlyTag>().firstOrNull()
+		val autoSyncTag = tagSequence.filterIsInstance<AutoSyncTag>().firstOrNull()
 		val beatStartTag = tagSequence.filterIsInstance<BeatStartTag>().firstOrNull()
 		val beatStopTag = tagSequence.filterIsInstance<BeatStopTag>().firstOrNull()
 		val timeTag = tagSequence.filterIsInstance<TimeTag>().firstOrNull()
@@ -272,6 +276,9 @@ class SongInfoParser private constructor(
 
 		if (filterOnlyTag != null)
 			isFilterOnly = true
+
+		if (autoSyncTag != null)
+			autoSync = true
 
 		chords.addAll(chordTags.map { it.name })
 		if (firstChord == null)
@@ -381,7 +388,8 @@ class SongInfoParser private constructor(
 			isMixedMode = isMixedMode,
 			firstChord = firstChord,
 			totalPauseDuration = totalPauseDuration,
-			bars = bars
+			bars = bars,
+			autoSync = autoSync
 		)
 		return SongFile(
 			cachedCloudFile,

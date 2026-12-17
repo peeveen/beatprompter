@@ -12,6 +12,7 @@ import com.stevenfrew.beatprompter.audio.tempo.WavPcmDecoder
 import com.stevenfrew.beatprompter.cache.AudioFile
 import com.stevenfrew.beatprompter.cache.CachedFile
 import com.stevenfrew.beatprompter.cache.ImageFile
+import com.stevenfrew.beatprompter.cache.SongFile
 import com.stevenfrew.beatprompter.cache.parse.SongInfoParser
 import com.stevenfrew.beatprompter.cache.parse.SongParser
 import com.stevenfrew.beatprompter.cache.parse.SupportFileResolver
@@ -27,13 +28,16 @@ import java.io.FileOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.Date
+import javax.xml.parsers.DocumentBuilderFactory
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.exp
 import kotlin.math.sin
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 class TestAudioTempoTracking {
@@ -902,6 +906,78 @@ class TestAudioTempoTracking {
 			assertIs<AutoSyncResult.Success>(shortBandResult)
 			assertEquals("ShortBand", shortBandResult.variation)
 			assertTrue(shortBandResult.warnings.isNotEmpty(), "Expected coverage warnings for short audio track")
+		} finally {
+			tempDir.deleteRecursively()
+		}
+	}
+
+	@Test
+	fun testAutoSyncTagPerVariationOncePerFileAndXmlCache() {
+		val tempDir = kotlin.io.path.createTempDirectory("auto_sync_tag_test").toFile()
+		try {
+			val multiVarFile = File(tempDir, "multi_var_autosync.txt").apply {
+				writeText(
+					"""
+					{t:Auto Sync Variations}
+					{variations:DrumTrack,Guitaraoke,Acoustic}
+					{bpm:120}{bpb:4}{bpl:1}{count:0}
+					{audio:drums.wav}{audio:guitar.wav}{audio:none}
+					{varstart:DrumTrack}
+					{auto_sync}
+					{varend}
+					{varstart:Guitaraoke}
+					{autosync}
+					{varend}
+					Line 1,,,,
+					""".trimIndent()
+				)
+			}
+			val cachedMulti = CachedFile(multiVarFile, multiVarFile.path, multiVarFile.name, Date(), "h1", listOf(tempDir.path))
+			val multiInfo = SongInfoParser(cachedMulti).parse()
+			assertTrue(multiInfo.errors.isEmpty(), "Expected no parse errors, got: ${multiInfo.errors}")
+			assertTrue(multiInfo.isAutoSync("DrumTrack"))
+			assertTrue(multiInfo.isAutoSync("Guitaraoke"))
+			assertFalse(multiInfo.isAutoSync("Acoustic"))
+
+			// Verify XML cache round-trip preserves per-variation autoSync flag and non-blocking errors.
+			val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().newDocument()
+			val songElement = doc.createElement("song")
+			multiInfo.writeToXML(doc, songElement)
+			val reloaded = SongFile.readSongInfoFromAttributes(songElement, cachedMulti)
+			assertNotNull(reloaded)
+			assertTrue(reloaded.isAutoSync("DrumTrack"))
+			assertTrue(reloaded.isAutoSync("Guitaraoke"))
+			assertFalse(reloaded.isAutoSync("Acoustic"))
+
+			// SongParser must ignore {auto_sync}/{autosync} cleanly (not report unknown MIDI directive).
+			val displaySettings = DisplaySettings(0, 20f, 40f, Rect(0, 0, 1080, 1920))
+			val emptyResolver = object : SupportFileResolver {
+				override fun getMappedAudioFiles(filename: String): List<AudioFile> = emptyList()
+				override fun getMappedImageFiles(filename: String): List<ImageFile> = emptyList()
+			}
+			val parser = SongParser(
+				SongLoadInfo(multiInfo, "DrumTrack", ScrollingMode.Beat, displaySettings, displaySettings, noAudio = true, autoSyncBpm = false),
+				emptyResolver
+			)
+			parser.parse().recycleGraphics()
+			assertTrue(parser.errors.isEmpty(), "Expected SongParser to ignore {auto_sync}, got: ${parser.errors}")
+
+			// Duplicate {auto_sync} outside conditional sections must fail @OncePerFile and block auto-sync.
+			val dupFile = File(tempDir, "dup_autosync.txt").apply {
+				writeText(
+					"""
+					{t:Duplicate Auto Sync}
+					{bpm:120}{bpb:4}{bpl:1}{count:0}
+					{auto_sync}
+					{autosync}
+					Line 1,,,,
+					""".trimIndent()
+				)
+			}
+			val dupInfo = SongInfoParser(
+				CachedFile(dupFile, dupFile.path, dupFile.name, Date(), "h2", listOf(tempDir.path))
+			).parse()
+			assertTrue(dupInfo.errors.any { it.blocksAutoSync }, "Duplicate {auto_sync} should produce a blocking error")
 		} finally {
 			tempDir.deleteRecursively()
 		}
