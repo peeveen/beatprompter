@@ -155,7 +155,12 @@ class SongInfoParser private constructor(
 	private var capo: Int = 0
 	private val transposes = mutableListOf<String>()
 	private var hasSeenContent = false
-	private var bpm: Double = 0.0
+	private var currentBpm: Double = 0.0
+	private var firstSeenBpm: Double = 0.0
+	private var firstContentBpm: Double? = null
+	private var firstBeatStartedContentBpm: Double? = null
+	private var sawBeatStart = false
+	private var inBeatStartSection = false
 	private var bars: Int = 0
 	private var firstChord: String? = null
 	private val chords: MutableList<String> = mutableListOf()
@@ -284,8 +289,11 @@ class SongInfoParser private constructor(
 		if (midiProgramChangeTriggerTag != null)
 			midiProgramChangeTrigger = midiProgramChangeTriggerTag.trigger
 
-		if (bpmTag != null)
-			bpm = bpmTag.bpm
+		if (bpmTag != null) {
+			currentBpm = bpmTag.bpm
+			if (firstSeenBpm == 0.0)
+				firstSeenBpm = bpmTag.bpm
+		}
 
 		if (linePauseDuration > 0L)
 			totalPauseDuration += linePauseDuration
@@ -295,6 +303,11 @@ class SongInfoParser private constructor(
 
 		if (beatStartTag != null || beatStopTag != null)
 			isMixedMode = true
+		if (beatStartTag != null && beatStopTag == null) {
+			sawBeatStart = true
+			inBeatStartSection = true
+		} else if (beatStopTag != null && beatStartTag == null)
+			inBeatStartSection = false
 
 		if (ratingTag != null)
 			rating = ratingTag.rating
@@ -314,6 +327,12 @@ class SongInfoParser private constructor(
 		if (line.lineWithNoTags.isNotBlank() || imageTags.isNotEmpty() || chordTags.isNotEmpty()) {
 			bars += currentLineBeatInfo.bpl
 			hasSeenContent = true
+			if (linePauseDuration == 0L && currentBpm > 0.0) {
+				if (firstContentBpm == null)
+					firstContentBpm = currentBpm
+				if (inBeatStartSection && firstBeatStartedContentBpm == null)
+					firstBeatStartedContentBpm = currentBpm
+			}
 		}
 
 		imageFiles.addAll(imageTags.map { it.filename })
@@ -356,8 +375,10 @@ class SongInfoParser private constructor(
 
 		val defaultVariationName = BeatPrompter.appResources.getString(R.string.defaultVariationName)
 		val activeVariation = targetVariation ?: variations.firstOrNull() ?: defaultVariationName
+		val startingBpm =
+			(if (sawBeatStart) firstBeatStartedContentBpm else null) ?: firstContentBpm ?: firstSeenBpm
 		val singleVariationInfo = VariationSongInfo(
-			bpm = bpm,
+			bpm = startingBpm,
 			duration = duration,
 			key = key?.takeIf { it.isNotBlank() },
 			capo = capo,

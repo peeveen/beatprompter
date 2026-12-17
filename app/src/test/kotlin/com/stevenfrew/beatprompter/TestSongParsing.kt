@@ -1461,4 +1461,59 @@ class TestSongParsing {
 			tempDir.deleteRecursively()
 		}
 	}
+
+	@Test
+	fun testVariationSongInfoBpmUsesFirstBeatDrivenLine() {
+		val tempDir = kotlin.io.path.createTempDirectory("starting_bpm_test").toFile()
+		try {
+			// 1. Mid-song tempo change: uses first beat-driven line's BPM, not the last {bpm}
+			val tempoChangeFile = java.io.File(tempDir, "tempo_change.txt").apply {
+				writeText(
+					"""
+					{title:Tempo Change}
+					{bpm:110}
+					{bpm:120}
+					{pause:5}Intro pause
+					[C]First beat line
+					{bpm:150}
+					[G]Faster chorus
+					{bpm:90}
+					[Am]Slow outro
+					""".trimIndent()
+				)
+			}
+			val tempoChangeInfo = com.stevenfrew.beatprompter.cache.parse.SongInfoParser(
+				com.stevenfrew.beatprompter.cache.CachedFile(
+					tempoChangeFile, "tc1", tempoChangeFile.name, java.util.Date(), "h1", emptyList()
+				)
+			).parse()
+			assertEquals(120.0, tempoChangeInfo.bpm)
+
+			// 2. Mixed-mode song: ignores BPM during manual intro before {beatstart} and ignores later changes
+			val mixedModeFile = java.io.File(tempDir, "mixed_mode_bpm.txt").apply {
+				writeText(
+					"""
+					{title:Mixed Mode BPM}
+					{bpm:100}
+					[C]Manual intro line
+					{bpm:128}
+					{beatstart}
+					[G]First beat-driven line
+					{bpm:160}
+					[D]Faster beat line
+					{beatstop}
+					""".trimIndent()
+				)
+			}
+			val mixedModeInfo = com.stevenfrew.beatprompter.cache.parse.SongInfoParser(
+				com.stevenfrew.beatprompter.cache.CachedFile(
+					mixedModeFile, "mm1", mixedModeFile.name, java.util.Date(), "h2", emptyList()
+				)
+			).parse()
+			assertTrue(mixedModeInfo.isMixedMode(mixedModeInfo.defaultVariation))
+			assertEquals(128.0, mixedModeInfo.bpm)
+		} finally {
+			tempDir.deleteRecursively()
+		}
+	}
 }
