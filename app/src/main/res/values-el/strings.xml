@@ -513,4 +513,19 @@
 	<string name="variation_placeholder_not_allowed_in_tag">Το σύμβολο κράτησης θέσης [[variation]] δεν μπορεί να χρησιμοποιηθεί στην ετικέτα {%1$s}.</string>
 	<string name="midi_alias_name_cannot_end_with_question_mark">Τα ονόματα ψευδωνύμων MIDI που ορίζονται στην ετικέτα {midi_alias} δεν μπορούν να τελειώνουν με \'?\'.</string>
 	<string name="reserved_variable_name">Η ενσωματωμένη μεταβλητή \'%1$s\' δεν μπορεί να επαναπροσδιοριστεί στην ετικέτα {var} ή {variable}.</string>
+	<string name="auto_sync_bpm">Συγχρονισμός BPM με ήχο</string>
+	<string name="auto_sync_copied_to_clipboard">Το συγχρονισμένο τραγούδι αντιγράφηκε στο πρόχειρο</string>
+	<string name="auto_sync_unsynced_lines">Αυτόματος συγχρονισμός: %1$d γραμμή(-ές) τραγουδιού εκτείνονται πέρα από το τέλος του \'%2$s\' και δεν συγχρονίστηκαν.</string>
+	<string name="auto_sync_song_longer_than_audio">Αυτόματος συγχρονισμός: το τραγούδι εκτείνεται περίπου %1$d χτύπο(-ους) πέρα από το τέλος του \'%2$s\'.</string>
+	<string name="auto_sync_leftover_audio_beats">Αυτόματος συγχρονισμός: το \'%2$s\' έχει περίπου %1$d χτύπο(-ους) που απομένουν μετά την τελευταία γραμμή του τραγουδιού.</string>
+	<string name="attempt_auto_sync">Δοκιμή αυτόματου συγχρονισμού…</string>
+	<string name="auto_sync_select_variation">Επιλογή παραλλαγής για αυτόματο συγχρονισμό</string>
+	<string name="auto_sync_title">Αυτόματος συγχρονισμός</string>
+	<string name="auto_sync_song_has_errors">Το αρχείο τραγουδιού περιέχει σφάλματα ανάλυσης. Διορθώστε τα σφάλματα πριν δοκιμάσετε τον αυτόματο συγχρονισμό.</string>
+	<string name="auto_sync_no_audio_synced">Δεν ήταν δυνατός ο συγχρονισμός κάποιου αρχείου ήχου για αυτή την παραλλαγή.</string>
+	<string name="auto_sync_results_title">Αποτελέσματα αυτόματου συγχρονισμού</string>
+	<string name="auto_sync_results_title_variation">Αποτελέσματα αυτόματου συγχρονισμού (%1$s)</string>
+	<string name="auto_sync_completed_no_warnings">Ο αυτόματος συγχρονισμός ολοκληρώθηκε χωρίς προειδοποιήσεις. Μπορείτε να αντιγράψετε το ενημερωμένο αρχείο τραγουδιού στο πρόχειρο παρακάτω.</string>
+	<string name="auto_sync_completed_with_warnings">Ο αυτόματος συγχρονισμός ολοκληρώθηκε με τις εξής προειδοποιήσεις:</string>
+	<string name="copy_to_clipboard">Αντιγραφή στο πρόχειρο</string>
 </resources>

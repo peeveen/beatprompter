@@ -61,6 +61,37 @@ android {
 	buildFeatures {
 		viewBinding true
 	}
+	testOptions {
+		unitTests.all {
+			def corpusProps = [
+				'autoSyncCorpusDir',
+				'autoSyncCorpusAudioDir',
+				'autoSyncCorpusFragmentsDir',
+				'autoSyncCorpusMidiAliasesDir',
+				'autoSyncCorpusFilter',
+				'autoSyncCorpusUser',
+				'autoSyncCorpusWriteOutput',
+				'autoSyncCorpusIgnoreParseErrors'
+			]
+			def localProps = new Properties()
+			def localPropsFile = rootProject.file('local.properties')
+			if (localPropsFile.exists()) {
+				localPropsFile.withInputStream { localProps.load(it) }
+			}
+			def targetedCorpusTest = gradle.startParameter.taskRequests.any { req ->
+				req.args.any { arg -> arg.contains('TestAutoSyncCorpus') }
+			}
+			def explicitCorpusDir = project.hasProperty('autoSyncCorpusDir')
+			if (explicitCorpusDir || targetedCorpusTest) {
+				corpusProps.each { key ->
+					def value = project.findProperty(key)?.toString() ?: localProps.getProperty(key)
+					if (value != null && !value.isEmpty()) {
+						systemProperty key, value
+					}
+				}
+			}
+		}
+	}
 }
 
 dependencies {

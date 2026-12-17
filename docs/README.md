@@ -82,7 +82,8 @@ the app also has a dark mode) ...
 To play a song, simply tap on the song in the list. If your song can be played in multiple scroll
 modes, or has multiple backing tracks that you can choose from, a long press on the song will
 display the advanced song options menu, and choosing “Play ...” will allow you to choose the
-variation, transpose amount, scrolling mode and no-audio options.
+variation, transpose amount, scrolling mode, no-audio, and “Sync BPM to audio” options
+(see [Auto-Sync](#auto-sync)).
 
 ![Song Options](../media/songOptions.png) ![Play Options](../media/playOptions.png)
 
@@ -615,6 +616,49 @@ You can specify the display mode in the `{start_of_tab}` tag:
 	- The first note of the sequence is highlighted in a distinct color, slide notes move smoothly
 		along string lines, bend notes rise, and repeated notes briefly re-attack.
 	- The animation loops continuously, pausing for `delay * 2` milliseconds between loop restarts.
+
+## Auto-Sync
+
+Backing tracks recorded by real musicians often drift slightly in tempo over the course of a song,
+requiring manual `{bpm}` adjustments throughout the song file to stay locked to the beat. The
+**Auto-Sync** feature analyzes the backing track's beat onsets and automatically
+calculates local `{bpm}` adjustments to track that drift.
+
+There are two ways to use Auto-Sync from the song long-press menu (for songs that have a backing
+track):
+
+- **Play ... → Sync BPM to audio**: Applies audio-guided BPM adjustments on the fly for that
+	playback session so you can test the timing live without changing your song file.
+- **Attempt auto-sync…**: Analyzes the backing track offline and generates an updated version of
+	the song file with the calculated `{bpm}` tags inserted, updated, or removed.
+	- If the song has multiple variations with audio tracks, you will first be asked which variation
+		to analyze.
+	- The output preserves your original song file structure — conditional section tags
+		(`{varstart}`/`{varend}`, `{userstart}`/`{userend}`, `{with_midi_device}`/`{end_midi_device}`),
+		`{include}` directives, and `[[placeholders]]` are **not** resolved or stripped out. Only lines
+		in the main song file that are active for the selected variation (and current user / connected
+		MIDI devices) have their `{bpm}` tags updated; excluded conditional sections and included
+		fragment files are left untouched. If your song has multiple variations with different tempos
+		or backing tracks, review the output and wrap any variation-specific `{bpm}` changes as needed.
+	- The song (and any included fragments) must have no parsing errors before auto-sync will run.
+	- Once complete, any coverage warnings (for example, song lines extending past the end of the
+		audio track, or significant leftover beats in the audio after the final line) are shown in a
+		scrollable dialog alongside a **Copy to clipboard** button so you can easily update your
+		original song file.
+
+### Requirements and Limitations
+
+- **Requires an existing `{bpm}` tag (within ±15%)**: Auto-Sync only runs on beat-scrollable songs
+	and uses the song's authored `{bpm}` value(s) as a guide, searching within **±15%** of the
+	authored BPM. Constraining the search window avoids half-time / double-time octave errors, but
+	means:
+	- If the song has **no `{bpm}` tag**, it is not beat-scrollable and Auto-Sync will not run.
+	- If the authored `{bpm}` is **off by more than ±15%**, the tracker will not be able to reach
+		the true tempo (and will typically report unsynced-line or leftover-beat warnings).
+- **Audio formats**: Uncompressed WAV files are decoded directly; other common audio formats
+	supported by Android (such as MP3, AAC/M4A, OGG, FLAC) are decoded internally on the device.
+- **Song structure**: Respects `{beatstart}` / `{beatstop}`, `{pause}`, intentional `{bpm}`
+	changes, and multiple `{audio}` tracks within a song.
 
 ## Setlists
 

@@ -513,4 +513,19 @@ songteksten en [Em]akkoorden op de maat toont.\n
 	<string name="variation_placeholder_not_allowed_in_tag">De plaatshouder [[variation]] mag niet worden gebruikt in een {%1$s}-tag.</string>
 	<string name="midi_alias_name_cannot_end_with_question_mark">MIDI-aliasnamen gedefinieerd in de tag {midi_alias} mogen niet eindigen op \'?\'.</string>
 	<string name="reserved_variable_name">De ingebouwde variabele \'%1$s\' kan niet opnieuw worden gedefinieerd in de tag {var} of {variable}.</string>
+	<string name="auto_sync_bpm">BPM synchroniseren met audio</string>
+	<string name="auto_sync_copied_to_clipboard">Gesynchroniseerd nummer gekopieerd naar klembord</string>
+	<string name="auto_sync_unsynced_lines">Auto-sync: %1$d nummerregel(s) lopen door na het einde van \'%2$s\' en konden niet worden gesynchroniseerd.</string>
+	<string name="auto_sync_song_longer_than_audio">Auto-sync: het nummer loopt ongeveer %1$d tel(len) door na het einde van \'%2$s\'.</string>
+	<string name="auto_sync_leftover_audio_beats">Auto-sync: \'%2$s\' heeft na de laatste nummerregel nog ongeveer %1$d tel(len) over.</string>
+	<string name="attempt_auto_sync">Auto-sync proberen…</string>
+	<string name="auto_sync_select_variation">Variatie selecteren voor auto-sync</string>
+	<string name="auto_sync_title">Auto-sync</string>
+	<string name="auto_sync_song_has_errors">Het nummerbestand bevat parsefouten. Los eerst de fouten op voordat je auto-sync probeert.</string>
+	<string name="auto_sync_no_audio_synced">Er kon geen audiotrack voor deze variatie worden gesynchroniseerd.</string>
+	<string name="auto_sync_results_title">Resultaten van auto-sync</string>
+	<string name="auto_sync_results_title_variation">Resultaten van auto-sync (%1$s)</string>
+	<string name="auto_sync_completed_no_warnings">Auto-sync is zonder waarschuwingen voltooid. Je kunt het bijgewerkte nummerbestand hieronder naar het klembord kopiëren.</string>
+	<string name="auto_sync_completed_with_warnings">Auto-sync is voltooid met de volgende waarschuwingen:</string>
+	<string name="copy_to_clipboard">Kopiëren naar klembord</string>
 </resources>

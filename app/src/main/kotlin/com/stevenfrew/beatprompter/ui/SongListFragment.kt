@@ -12,6 +12,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Point
 import android.os.Bundle
 import android.os.Handler
+import android.os.Looper
 import android.os.Message
 import android.os.ParcelUuid
 import android.view.LayoutInflater
@@ -46,6 +47,8 @@ import com.stevenfrew.beatprompter.BuildConfig
 import com.stevenfrew.beatprompter.Logger
 import com.stevenfrew.beatprompter.R
 import com.stevenfrew.beatprompter.Task
+import com.stevenfrew.beatprompter.audio.tempo.AutoSyncAnalyzer
+import com.stevenfrew.beatprompter.audio.tempo.AutoSyncResult
 import com.stevenfrew.beatprompter.cache.Cache
 import com.stevenfrew.beatprompter.cache.CachedCloudCollection
 import com.stevenfrew.beatprompter.cache.FragmentFile
@@ -78,6 +81,8 @@ import com.stevenfrew.beatprompter.song.SongInfo
 import com.stevenfrew.beatprompter.song.UltimateGuitarSongInfo
 import com.stevenfrew.beatprompter.song.load.SongChoiceInfo
 import com.stevenfrew.beatprompter.song.load.SongInterruptResult
+import com.stevenfrew.beatprompter.song.load.SongLoadCancelEvent
+import com.stevenfrew.beatprompter.song.load.SongLoadCancelledException
 import com.stevenfrew.beatprompter.song.load.SongLoadInfo
 import com.stevenfrew.beatprompter.song.load.SongLoadJob
 import com.stevenfrew.beatprompter.song.load.SongLoadQueueWatcherTask
@@ -110,6 +115,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.util.UUID
 import kotlin.coroutines.CoroutineContext
@@ -186,6 +192,147 @@ class SongListFragment
 		intent.putExtra("loadID", ParcelUuid(loadID))
 		Logger.logLoader({ "Starting SongDisplayActivity for $loadID!" })
 		songLauncher.launch(intent)
+	}
+
+	private fun copySyncedSongToClipboard(content: String) {
+		try {
+			val clipboardManager = getSystemService(requireContext(), ClipboardManager::class.java)
+			if (clipboardManager != null) {
+				clipboardManager.setPrimaryClip(ClipData.newPlainText("BeatPrompter-Synced", content))
+				Toast.makeText(
+					context,
+					BeatPrompter.appResources.getString(R.string.auto_sync_copied_to_clipboard),
+					Toast.LENGTH_LONG
+				).show()
+			}
+		} catch (e: Exception) {
+			Logger.logLoader({ "Failed to copy synced song to clipboard: ${e.message}" })
+		}
+	}
+
+	private fun promptAutoSyncVariation(songFile: SongFile, audioVariations: List<String>) {
+		if (songFile.variations.size == 1 && audioVariations.size == 1) {
+			runAutoSync(songFile, audioVariations.first())
+			return
+		}
+		AlertDialog.Builder(context).apply {
+			setTitle(R.string.auto_sync_select_variation)
+			setItems(audioVariations.toTypedArray()) { _, which ->
+				runAutoSync(songFile, audioVariations[which])
+			}
+			setNegativeButton(R.string.cancel) { dialog, _ -> dialog.dismiss() }
+			create().apply {
+				setCanceledOnTouchOutside(true)
+				show()
+			}
+		}
+	}
+
+	private fun runAutoSync(songFile: SongFile, variation: String) {
+		showLoadingProgressUI(true)
+		val displaySettings = getSongDisplaySettings(ScrollingMode.Beat)
+		val cancelEvent = SongLoadCancelEvent(songFile.title)
+		val progressHandler = object : Handler(Looper.getMainLooper()) {
+			override fun handleMessage(msg: Message) {
+				if (msg.what == Events.SONG_LOAD_LINE_PROCESSED && view != null)
+					updateLoadingProgress(msg.arg1, msg.arg2)
+			}
+		}
+		launch {
+			try {
+				val result = withContext(Dispatchers.Default) {
+					AutoSyncAnalyzer.analyze(
+						songInfo = songFile,
+						variation = variation,
+						displaySettings = displaySettings,
+						supportFileResolver = Cache.supportFileResolver,
+						connectedMidiDevices = Midi.connectedDeviceNames,
+						cancelEvent = cancelEvent,
+						progressHandler = progressHandler
+					)
+				}
+				if (view == null || !isAdded)
+					return@launch
+				showLoadingProgressUI(false)
+				when (result) {
+					is AutoSyncResult.ParseErrors -> showAutoSyncParseErrorsDialog(result.errors)
+					is AutoSyncResult.NoAudioSynced -> showAutoSyncNoAudioDialog()
+					is AutoSyncResult.Success -> showAutoSyncResultsDialog(songFile, result)
+				}
+			} catch (_: SongLoadCancelledException) {
+				if (view != null)
+					showLoadingProgressUI(false)
+			} catch (e: Exception) {
+				if (view != null)
+					showLoadingProgressUI(false)
+				Toast.makeText(context, e.message ?: e.toString(), Toast.LENGTH_LONG).show()
+			}
+		}
+	}
+
+	private fun showAutoSyncParseErrorsDialog(errors: List<ContentParsingError>) {
+		@SuppressLint("InflateParams")
+		val view = layoutInflater.inflate(R.layout.parse_errors_dialog, null)
+		val tv = view.findViewById<TextView>(R.id.errors)
+		tv.text = buildString {
+			appendLine(getString(R.string.auto_sync_song_has_errors))
+			appendLine()
+			for (error in errors)
+				appendLine(error.toString())
+		}.trim()
+		AlertDialog.Builder(context).apply {
+			setTitle(R.string.auto_sync_title)
+			setView(view)
+			setNeutralButton("OK") { dialog, _ -> dialog.dismiss() }
+			create().apply {
+				setCanceledOnTouchOutside(true)
+				show()
+			}
+		}
+	}
+
+	private fun showAutoSyncNoAudioDialog() {
+		AlertDialog.Builder(context).apply {
+			setTitle(R.string.auto_sync_title)
+			setMessage(R.string.auto_sync_no_audio_synced)
+			setNeutralButton("OK") { dialog, _ -> dialog.dismiss() }
+			create().apply {
+				setCanceledOnTouchOutside(true)
+				show()
+			}
+		}
+	}
+
+	private fun showAutoSyncResultsDialog(songFile: SongFile, result: AutoSyncResult.Success) {
+		val title = if (songFile.variations.size > 1)
+			getString(R.string.auto_sync_results_title_variation, result.variation)
+		else
+			getString(R.string.auto_sync_results_title)
+		AlertDialog.Builder(context).apply {
+			setTitle(title)
+			if (result.warnings.isNotEmpty()) {
+				@SuppressLint("InflateParams")
+				val view = layoutInflater.inflate(R.layout.parse_errors_dialog, null)
+				val tv = view.findViewById<TextView>(R.id.errors)
+				tv.text = buildString {
+					appendLine(getString(R.string.auto_sync_completed_with_warnings))
+					appendLine()
+					for (warning in result.warnings)
+						appendLine(warning.toString())
+				}.trim()
+				setView(view)
+			} else
+				setMessage(R.string.auto_sync_completed_no_warnings)
+			setPositiveButton(R.string.copy_to_clipboard) { dialog, _ ->
+				copySyncedSongToClipboard(result.syncedSongContent)
+				dialog.dismiss()
+			}
+			setNegativeButton(R.string.cancel) { dialog, _ -> dialog.dismiss() }
+			create().apply {
+				setCanceledOnTouchOutside(true)
+				show()
+			}
+		}
 	}
 
 	internal fun startSongViaMidiProgramChange(
@@ -457,7 +604,8 @@ class SongListFragment
 		sourceSettings: DisplaySettings,
 		noAudio: Boolean,
 		transposeShift: Int,
-		customTime: Long = 0L
+		customTime: Long = 0L,
+		autoSyncBpm: Boolean = false
 	) {
 		showLoadingProgressUI(true)
 		nowPlayingNode = selectedNode
@@ -476,7 +624,8 @@ class SongListFragment
 			noAudio,
 			BeatPrompter.preferences.audioLatency,
 			transposeShift,
-			customTime
+			customTime,
+			autoSyncBpm
 		)
 		val songLoadJob = SongLoadJob(songLoadInfo)
 		SongLoadQueueWatcherTask.loadSong(songLoadJob)
@@ -554,6 +703,14 @@ class SongListFragment
 				if (selectedSet != null)
 					options.add(R.string.edit_set_file to { startActivity(storage.getEditIntent(selectedSet.id)) })
 			}
+			val audioVariations = selectedSongInfo.variations.filter { v ->
+				selectedSongInfo.getAudioFiles(v).any { !AudioTag.isNoneFilename(it) }
+			}
+			if (audioVariations.isNotEmpty())
+				options.add(
+					(options.size - 1).coerceAtLeast(0),
+					R.string.attempt_auto_sync to { promptAutoSyncVariation(selectedSongInfo, audioVariations) }
+				)
 		}
 
 		if (options.any()) {
@@ -619,6 +776,7 @@ class SongListFragment
 		}
 
 		val noAudioCheckbox = view.findViewById<CheckBox>(R.id.noAudioCheckbox)
+		val autoSyncBpmCheckbox = view.findViewById<CheckBox>(R.id.autoSyncBpmCheckbox)
 		variationSpinnerAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
 		variationSpinner.adapter = variationSpinnerAdapter
 		val initialVariation = resolveVariation(selectedNode)
@@ -673,6 +831,12 @@ class SongListFragment
 			.findViewById<ToggleButton>(R.id.toggleButton_manual)
 
 		var isUpdatingModeProgrammatically = false
+		fun updateAutoSyncBpmState() {
+			val selectedVar = variationSpinner.selectedItem as? String ?: initialVariation
+			val hasAudio = selectedSong.getAudioFiles(selectedVar).any { !AudioTag.isNoneFilename(it) }
+			autoSyncBpmCheckbox.isEnabled = beatButton.isChecked && !noAudioCheckbox.isChecked && hasAudio
+		}
+
 		fun selectScrollMode(mode: ScrollingMode) {
 			isUpdatingModeProgrammatically = true
 			beatButton.isChecked = mode == ScrollingMode.Beat
@@ -682,6 +846,7 @@ class SongListFragment
 			smoothButton.isEnabled = mode != ScrollingMode.Smooth
 			manualButton.isEnabled = mode != ScrollingMode.Manual
 			updateSmoothControlsEnabledState(mode == ScrollingMode.Smooth)
+			updateAutoSyncBpmState()
 			isUpdatingModeProgrammatically = false
 		}
 
@@ -755,6 +920,8 @@ class SongListFragment
 			override fun onNothingSelected(parent: AdapterView<*>?) {}
 		}
 
+		noAudioCheckbox.setOnCheckedChangeListener { _, _ -> updateAutoSyncBpmState() }
+
 		beatButton.setOnCheckedChangeListener { _, isChecked ->
 			if (isChecked && !isUpdatingModeProgrammatically)
 				selectScrollMode(ScrollingMode.Beat)
@@ -781,6 +948,7 @@ class SongListFragment
 				val selectedTranspose =
 					if (noTranspose) null else transposeSpinner.selectedItem as TransposeOption
 				val noAudio = noAudioCheckbox.isChecked
+				val autoSyncBpm = autoSyncBpmCheckbox.isEnabled && autoSyncBpmCheckbox.isChecked
 				val mode =
 					when {
 						beatButton.isChecked -> ScrollingMode.Beat
@@ -801,7 +969,8 @@ class SongListFragment
 					sds,
 					noAudio,
 					selectedTranspose?.offset ?: 0,
-					customTime
+					customTime,
+					autoSyncBpm
 				)
 			}
 			setNegativeButton(R.string.cancel) { _, _ -> }

@@ -44,7 +44,8 @@ class Song(
 	internal val audioLatency: Int,
 	val activeMidiAliasSets: Set<AliasSet>,
 	val mutedFromStart: Boolean = false,
-	val bpm: Double = songInfo.bpm
+	val bpm: Double = songInfo.bpm,
+	val syncedSongContent: String? = null
 ) {
 	internal var currentLine: Line = lines.first()
 	internal var currentEvent = firstEvent // Last event that executed.

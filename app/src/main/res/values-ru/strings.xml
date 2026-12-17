@@ -513,4 +513,19 @@
 	<string name="variation_placeholder_not_allowed_in_tag">Заполнитель [[variation]] нельзя использовать в теге {%1$s}.</string>
 	<string name="midi_alias_name_cannot_end_with_question_mark">Имена MIDI-псевдонимов, заданные в теге {midi_alias}, не могут заканчиваться символом \'?\'.</string>
 	<string name="reserved_variable_name">Встроенную переменную \'%1$s\' нельзя переопределить в теге {var} или {variable}.</string>
+	<string name="auto_sync_bpm">Синхронизировать BPM с аудио</string>
+	<string name="auto_sync_copied_to_clipboard">Синхронизированная песня скопирована в буфер обмена</string>
+	<string name="auto_sync_unsynced_lines">Автосинхронизация: %1$d строк(и) песни выходят за конец \'%2$s\' и не были синхронизированы.</string>
+	<string name="auto_sync_song_longer_than_audio">Автосинхронизация: песня длиннее \'%2$s\' примерно на %1$d долей.</string>
+	<string name="auto_sync_leftover_audio_beats">Автосинхронизация: в \'%2$s\' осталось примерно %1$d долей после последней строки песни.</string>
+	<string name="attempt_auto_sync">Попробовать автосинхронизацию…</string>
+	<string name="auto_sync_select_variation">Выберите вариант для автосинхронизации</string>
+	<string name="auto_sync_title">Автосинхронизация</string>
+	<string name="auto_sync_song_has_errors">Файл песни содержит ошибки разбора. Исправьте их перед попыткой автосинхронизации.</string>
+	<string name="auto_sync_no_audio_synced">Не удалось синхронизировать ни одну аудиодорожку для этого варианта.</string>
+	<string name="auto_sync_results_title">Результаты автосинхронизации</string>
+	<string name="auto_sync_results_title_variation">Результаты автосинхронизации (%1$s)</string>
+	<string name="auto_sync_completed_no_warnings">Автосинхронизация завершена без предупреждений. Вы можете скопировать обновлённый файл песни в буфер обмена ниже.</string>
+	<string name="auto_sync_completed_with_warnings">Автосинхронизация завершена со следующими предупреждениями:</string>
+	<string name="copy_to_clipboard">Копировать в буфер обмена</string>
 </resources>

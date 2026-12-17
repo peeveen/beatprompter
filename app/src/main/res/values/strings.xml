@@ -847,6 +847,21 @@ lyrics and [Em]chords in time with a beat.\n
     <string name="byRating">By rating</string>
     <string name="variation">Variation</string>
     <string name="noAudio">No Audio</string>
+    <string name="auto_sync_bpm">Sync BPM to audio</string>
+    <string name="auto_sync_copied_to_clipboard">Synced song copied to clipboard</string>
+    <string name="auto_sync_unsynced_lines">Auto-sync: %1$d song line(s) extend past the end of \'%2$s\' and could not be synced.</string>
+    <string name="auto_sync_song_longer_than_audio">Auto-sync: song extends about %1$d beat(s) past the end of \'%2$s\'.</string>
+    <string name="auto_sync_leftover_audio_beats">Auto-sync: \'%2$s\' has about %1$d beat(s) remaining after the last song line.</string>
+    <string name="attempt_auto_sync">Attempt auto-sync…</string>
+    <string name="auto_sync_select_variation">Select variation to auto-sync</string>
+    <string name="auto_sync_title">Auto-sync</string>
+    <string name="auto_sync_song_has_errors">Song file contains parsing errors. Please fix the errors before attempting auto-sync.</string>
+    <string name="auto_sync_no_audio_synced">No audio track could be synced for this variation.</string>
+    <string name="auto_sync_results_title">Auto-sync results</string>
+    <string name="auto_sync_results_title_variation">Auto-sync results (%1$s)</string>
+    <string name="auto_sync_completed_no_warnings">Auto-sync completed with no warnings. You can copy the updated song file to the clipboard below.</string>
+    <string name="auto_sync_completed_with_warnings">Auto-sync completed with the following warnings:</string>
+    <string name="copy_to_clipboard">Copy to clipboard</string>
     <string name="variationsAlreadyDefined">Variation names have already been defined.</string>
     <string name="tooManyAudioTags">Audio tags outnumber variations.</string>
 

@@ -513,4 +513,19 @@ letras e [Em]acordes no ritmo da batida.\n
 	<string name="variation_placeholder_not_allowed_in_tag">O marcador de posição [[variation]] não pode ser usado em uma tag {%1$s}.</string>
 	<string name="midi_alias_name_cannot_end_with_question_mark">Os nomes de alias MIDI definidos na tag {midi_alias} não podem terminar com \'?\'.</string>
 	<string name="reserved_variable_name">A variável integrada \'%1$s\' não pode ser redefinida na tag {var} ou {variable}.</string>
+	<string name="auto_sync_bpm">Sincronizar BPM com o áudio</string>
+	<string name="auto_sync_copied_to_clipboard">Música sincronizada copiada para a área de transferência</string>
+	<string name="auto_sync_unsynced_lines">Sincronização automática: %1$d linha(s) da música ultrapassam o fim de \'%2$s\' e não puderam ser sincronizadas.</string>
+	<string name="auto_sync_song_longer_than_audio">Sincronização automática: a música estende-se cerca de %1$d batida(s) além do fim de \'%2$s\'.</string>
+	<string name="auto_sync_leftover_audio_beats">Sincronização automática: \'%2$s\' ainda tem cerca de %1$d batida(s) após a última linha da música.</string>
+	<string name="attempt_auto_sync">Tentar sincronização automática…</string>
+	<string name="auto_sync_select_variation">Selecionar variação para sincronização automática</string>
+	<string name="auto_sync_title">Sincronização automática</string>
+	<string name="auto_sync_song_has_errors">O arquivo da música contém erros de análise. Corrija os erros antes de tentar a sincronização automática.</string>
+	<string name="auto_sync_no_audio_synced">Nenhuma faixa de áudio pôde ser sincronizada para esta variação.</string>
+	<string name="auto_sync_results_title">Resultados da sincronização automática</string>
+	<string name="auto_sync_results_title_variation">Resultados da sincronização automática (%1$s)</string>
+	<string name="auto_sync_completed_no_warnings">Sincronização automática concluída sem avisos. Você pode copiar o arquivo de música atualizado para a área de transferência abaixo.</string>
+	<string name="auto_sync_completed_with_warnings">Sincronização automática concluída com os seguintes avisos:</string>
+	<string name="copy_to_clipboard">Copiar para a área de transferência</string>
 </resources>

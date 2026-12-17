@@ -513,4 +513,19 @@ les paroles et [Em]accords en rythme.\n
 	<string name="variation_placeholder_not_allowed_in_tag">L\'espace réservé [[variation]] ne peut pas être utilisé dans une balise {%1$s}.</string>
 	<string name="midi_alias_name_cannot_end_with_question_mark">Les noms d\'alias MIDI définis dans la balise {midi_alias} ne peuvent pas se terminer par \'?\'.</string>
 	<string name="reserved_variable_name">La variable intégrée \'%1$s\' ne peut pas être redéfinie dans la balise {var} ou {variable}.</string>
+	<string name="auto_sync_bpm">Synchroniser le BPM avec l\'audio</string>
+	<string name="auto_sync_copied_to_clipboard">Chanson synchronisée copiée dans le presse-papiers</string>
+	<string name="auto_sync_unsynced_lines">Synchronisation auto : %1$d ligne(s) de la chanson dépassent la fin de \'%2$s\' et n\'ont pas pu être synchronisées.</string>
+	<string name="auto_sync_song_longer_than_audio">Synchronisation auto : la chanson dépasse la fin de \'%2$s\' d\'environ %1$d temps.</string>
+	<string name="auto_sync_leftover_audio_beats">Synchronisation auto : il reste environ %1$d temps dans \'%2$s\' après la dernière ligne de la chanson.</string>
+	<string name="attempt_auto_sync">Tenter la synchronisation auto…</string>
+	<string name="auto_sync_select_variation">Sélectionner la variation à synchroniser</string>
+	<string name="auto_sync_title">Synchronisation auto</string>
+	<string name="auto_sync_song_has_errors">Le fichier de chanson contient des erreurs d\'analyse. Veuillez les corriger avant de tenter la synchronisation auto.</string>
+	<string name="auto_sync_no_audio_synced">Aucune piste audio n\'a pu être synchronisée pour cette variation.</string>
+	<string name="auto_sync_results_title">Résultats de la synchronisation auto</string>
+	<string name="auto_sync_results_title_variation">Résultats de la synchronisation auto (%1$s)</string>
+	<string name="auto_sync_completed_no_warnings">La synchronisation auto s\'est terminée sans avertissement. Vous pouvez copier le fichier mis à jour dans le presse-papiers ci-dessous.</string>
+	<string name="auto_sync_completed_with_warnings">La synchronisation auto s\'est terminée avec les avertissements suivants :</string>
+	<string name="copy_to_clipboard">Copier dans le presse-papiers</string>
 </resources>

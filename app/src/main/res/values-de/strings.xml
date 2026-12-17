@@ -513,4 +513,19 @@ Texte und [Em]Akkorde im Takt anzeigt.\n
 	<string name="variation_placeholder_not_allowed_in_tag">Der Platzhalter [[variation]] kann nicht in einem {%1$s}-Tag verwendet werden.</string>
 	<string name="midi_alias_name_cannot_end_with_question_mark">Im {midi_alias}-Tag definierte MIDI-Alias-Namen dürfen nicht mit \'?\' enden.</string>
 	<string name="reserved_variable_name">Die integrierte Variable \'%1$s\' kann im {var}- oder {variable}-Tag nicht neu definiert werden.</string>
+	<string name="auto_sync_bpm">BPM mit Audio synchronisieren</string>
+	<string name="auto_sync_copied_to_clipboard">Synchronisierter Song in die Zwischenablage kopiert</string>
+	<string name="auto_sync_unsynced_lines">Auto-Sync: %1$d Songzeile(n) liegen hinter dem Ende von \'%2$s\' und konnten nicht synchronisiert werden.</string>
+	<string name="auto_sync_song_longer_than_audio">Auto-Sync: Der Song geht etwa %1$d Schlag/Schläge über das Ende von \'%2$s\' hinaus.</string>
+	<string name="auto_sync_leftover_audio_beats">Auto-Sync: \'%2$s\' hat nach der letzten Songzeile noch etwa %1$d Schlag/Schläge übrig.</string>
+	<string name="attempt_auto_sync">Auto-Sync versuchen…</string>
+	<string name="auto_sync_select_variation">Variation für Auto-Sync auswählen</string>
+	<string name="auto_sync_title">Auto-Sync</string>
+	<string name="auto_sync_song_has_errors">Die Songdatei enthält Syntaxfehler. Bitte behebe die Fehler, bevor du Auto-Sync versuchst.</string>
+	<string name="auto_sync_no_audio_synced">Für diese Variation konnte keine Audiospur synchronisiert werden.</string>
+	<string name="auto_sync_results_title">Auto-Sync-Ergebnisse</string>
+	<string name="auto_sync_results_title_variation">Auto-Sync-Ergebnisse (%1$s)</string>
+	<string name="auto_sync_completed_no_warnings">Auto-Sync ohne Warnungen abgeschlossen. Du kannst die aktualisierte Songdatei unten in die Zwischenablage kopieren.</string>
+	<string name="auto_sync_completed_with_warnings">Auto-Sync wurde mit folgenden Warnungen abgeschlossen:</string>
+	<string name="copy_to_clipboard">In Zwischenablage kopieren</string>
 </resources>

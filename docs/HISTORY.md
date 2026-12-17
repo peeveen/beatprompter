@@ -116,6 +116,7 @@ Versions prior to 1.70 are not listed.
 - **BREAKING CHANGE**: `{image}` tags will now report a parsing error if any other visible content
 	(lyrics, chords, or another visual tag) appears on the same line (timing and metadata tags are
 	still allowed).
+- Added "auto-sync" functionality.
 - Now targets Android SDK 37 (hopefully no ill-effects)
 
 ## 1.84
