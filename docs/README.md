@@ -414,7 +414,7 @@ within.
 | Metronome click      | You can tell BeatPrompter to generate a metronome-style click (actually more like a closed hi-hat tap) in time to the beat. Your options are:<br/><br/>**On** = the click will play on every beat<br/><br/>**On when no backing track** = if there is no backing track to play, this behaves like the “On” option. Otherwise, it is “Off”.<br/><br/>**Off** = the click will never play<br/><br/>**During count-in** = the click will only play during the {count} beats.<br/><br/>In manual mode, a constantly-on metronome can be “reset” by tapping the screen. |
 | Mute                 | If selected, no audio tracks or metronome clicks (apart from count-in) will play, regardless of other settings.                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Audio Latency        | If you are playing your audio through a device that adds latency, you can compensate for it with this setting. If set to a value greater than zero, the app audio will start playing slightly earlier than the other song events (beats, etc).                                                                                                                                                                                                                                                                                                                     |
-| Always use auto-sync | If selected, Auto-Sync is automatically enabled whenever you play a beat-scrollable song variation with a backing track (and the ad-hoc “Sync BPM to audio” checkbox is hidden from the Play Options dialog).                                                                                                                                                                                                                                                                                                                                                      |
+| Always use auto-sync | If selected, Auto-Sync is automatically enabled whenever you play a beat-scrollable song variation with a backing track (and the ad-hoc “Sync BPM to audio” checkbox is hidden from the Play Options dialog).<br/><br/>**Use at your own risk:** analyzing the backing track adds extra loading time before each song starts, and automatic beat tracking may occasionally drift on sparse, quiet, or rhythmically ambiguous tracks. For live performances, it is safer to run **Attempt auto-sync…** in advance, verify the timing, and save the generated `{bpm}` changes into your song file. |
 
 ## Settings - MIDI
 
@@ -632,6 +632,9 @@ track):
 	playback session so you can test the timing live without changing your song file. You can also
 	enable **Settings → Audio → Always use auto-sync** to activate this automatically whenever you
 	play a compatible song variation (hiding the ad-hoc checkbox from the Play Options dialog).
+	**Use at your own risk:** running auto-sync on the fly adds loading delay before every song and
+	automatic beat tracking is not guaranteed to be accurate on every track; for live gigs, prefer
+	running **Attempt auto-sync…** beforehand and saving verified `{bpm}` tags into your song file.
 - **Attempt auto-sync…**: Analyzes the backing track offline and generates an updated version of
 	the song file with the calculated `{bpm}` tags inserted, updated, or removed.
 	- If the song has multiple variations with audio tracks, you will first be asked which variation
@@ -655,7 +658,7 @@ track):
 ### Requirements and Limitations
 
 - **Requires an existing `{bpm}` tag (within ±15%)**: Auto-Sync only runs on beat-scrollable songs
-	and uses the song's authored `{bpm}` value (s) as a guide, searching within **±15%** of the
+	and uses the song's authored `{bpm}` values as a guide, searching within **±15%** of the
 	authored BPM. Constraining the search window avoids half-time / double-time octave errors, but
 	means:
 	- If the song has **no `{bpm}` tag**, it is not beat-scrollable and Auto-Sync will not run.
