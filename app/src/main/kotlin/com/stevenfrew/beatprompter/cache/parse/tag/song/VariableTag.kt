@@ -37,6 +37,10 @@ class VariableTag internal constructor(
 	}
 
 	companion object {
-		val RESERVED_NAMES = setOf("title", "user", "variation")
+		const val TITLE_VARIABLE = "title"
+		const val SYMTITLE_VARIABLE = "symtitle"
+		const val USER_VARIABLE = "user"
+		const val VARIATION_VARIABLE = "variation"
+		val RESERVED_NAMES = setOf(TITLE_VARIABLE, USER_VARIABLE, VARIATION_VARIABLE)
 	}
 }

@@ -85,7 +85,7 @@ abstract class SongContentParser<TResultType>(
 
 	init {
 		if (userName.isNotBlank())
-			variableStore.setVariableValue("user", userName)
+			variableStore.setVariableValue(VariableTag.USER_VARIABLE, userName)
 	}
 
 	override val includeGlobalFragment: Boolean
@@ -109,7 +109,7 @@ abstract class SongContentParser<TResultType>(
 		val cleanName = if (isOptional) placeholderName.dropLast(1) else placeholderName
 		val lowercaseName = cleanName.lowercase()
 
-		val resolvedValues = variableStore.getVariableValues(lowercaseName) ?: if (lowercaseName == "variation")
+		val resolvedValues = variableStore.getVariableValues(lowercaseName) ?: if (lowercaseName == VariableTag.VARIATION_VARIABLE)
 			resolveVariationPlaceholder()?.let(::listOf)
 		else
 			super.resolvePlaceholderValues(cleanName, lineNumber)
@@ -384,9 +384,14 @@ abstract class SongContentParser<TResultType>(
 			title = tag.title
 		val conditionals = activeConditionalTags.toList()
 		val inBranch = isAdditionalVariant || isInConditionalBranch
-		variableStore.setVariableValue("title", tag.title, conditionals, inBranch)
-		if (variableStore.getVariableValues("symtitle") == null)
-			variableStore.setVariableValue("symtitle", Utils.makeDefaultSymbolicTitle(tag.title), conditionals, inBranch)
+		variableStore.setVariableValue(VariableTag.TITLE_VARIABLE, tag.title, conditionals, inBranch)
+		if (variableStore.getVariableValues(VariableTag.SYMTITLE_VARIABLE) == null)
+			variableStore.setVariableValue(
+				VariableTag.SYMTITLE_VARIABLE,
+				Utils.makeDefaultSymbolicTitle(tag.title),
+				conditionals,
+				inBranch
+			)
 	}
 
 	private fun recordVariable(tag: VariableTag, isAdditionalVariant: Boolean = false) =

@@ -5,6 +5,7 @@ import com.stevenfrew.beatprompter.Logger
 import com.stevenfrew.beatprompter.cache.parse.InvalidBeatPrompterFileException
 import com.stevenfrew.beatprompter.cache.parse.SongInfoParser
 import com.stevenfrew.beatprompter.cache.parse.TextContentParser
+import com.stevenfrew.beatprompter.cache.parse.tag.song.VariableTag
 import com.stevenfrew.beatprompter.comm.midi.message.MidiMessage
 import com.stevenfrew.beatprompter.midi.alias.Alias
 import com.stevenfrew.beatprompter.midi.alias.AliasSet
@@ -163,8 +164,8 @@ class CachedCloudCollection {
 	): List<FragmentFile> {
 		val variableValues = mutableMapOf<String, MutableSet<String>>()
 		if (cachedFile is SongFile) {
-			variableValues.getOrPut("title") { mutableSetOf() }.add(cachedFile.title)
-			variableValues.getOrPut("symtitle") { mutableSetOf() }
+			variableValues.getOrPut(VariableTag.TITLE_VARIABLE) { mutableSetOf() }.add(cachedFile.title)
+			variableValues.getOrPut(VariableTag.SYMTITLE_VARIABLE) { mutableSetOf() }
 				.add(Utils.makeDefaultSymbolicTitle(cachedFile.title))
 		}
 		return collectReferencedFragmentFiles(
