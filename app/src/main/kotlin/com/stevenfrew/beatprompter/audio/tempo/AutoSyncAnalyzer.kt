@@ -40,7 +40,7 @@ object AutoSyncAnalyzer {
 		progressHandler: Handler? = null,
 		audioPcmDecoder: AudioPcmDecoder = AndroidAudioPcmDecoder
 	): AutoSyncResult {
-		if (songInfo.errors.isNotEmpty())
+		if (songInfo.errors.any { it.blocksAutoSync })
 			return AutoSyncResult.ParseErrors(songInfo.errors.distinct())
 
 		val scrollMode = if (songInfo.isBeatScrollable(variation))
@@ -71,8 +71,8 @@ object AutoSyncAnalyzer {
 				listOf(ContentParsingError(-1, null, e.message ?: e.toString()))
 			)
 		}
-		if (preCheckParser.errors.isNotEmpty())
-			return AutoSyncResult.ParseErrors(preCheckParser.errors.distinct())
+		if (preCheckParser.errors.any { it.blocksAutoSync })
+			return AutoSyncResult.ParseErrors((songInfo.errors + preCheckParser.errors).distinct())
 
 		if (!songInfo.isBeatScrollable(variation))
 			return AutoSyncResult.NoAudioSynced(variation)
@@ -93,7 +93,7 @@ object AutoSyncAnalyzer {
 			syncedSong.recycleGraphics()
 		}
 		return if (syncedContent != null)
-			AutoSyncResult.Success(variation, syncedContent, syncParser.errors.distinct())
+			AutoSyncResult.Success(variation, syncedContent, (songInfo.errors + syncParser.errors).distinct())
 		else
 			AutoSyncResult.NoAudioSynced(variation)
 	}

@@ -78,7 +78,7 @@ class BeatGuidedTempoTracker(private val profile: OnsetProfile) {
 		val roundedBpm = round(clampedBpm * 100.0) / 100.0
 
 		if (abs(roundedBpm - lastEmittedBpm) < MIN_BPM_CHANGE &&
-			abs(phaseError) <= PHASE_HOLD_SECONDS
+			(!shouldCorrectPhase || abs(phaseError) <= PHASE_HOLD_SECONDS)
 		)
 			return lastEmittedBpm
 

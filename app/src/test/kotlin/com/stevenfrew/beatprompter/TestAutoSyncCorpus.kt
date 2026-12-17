@@ -12,6 +12,7 @@ import com.stevenfrew.beatprompter.cache.CachedCloudCollection
 import com.stevenfrew.beatprompter.cache.CachedFile
 import com.stevenfrew.beatprompter.cache.ImageFile
 import com.stevenfrew.beatprompter.cache.SongFile
+import com.stevenfrew.beatprompter.cache.parse.ContentParsingError
 import com.stevenfrew.beatprompter.cache.parse.FragmentFileParser
 import com.stevenfrew.beatprompter.cache.parse.InvalidBeatPrompterFileException
 import com.stevenfrew.beatprompter.cache.parse.MidiAliasFileParser
@@ -511,10 +512,11 @@ class TestAutoSyncCorpus {
 	private fun findRoundTripMismatch(
 		syncedBeats: List<BeatEvent>,
 		roundTripBeats: List<BeatEvent>,
-		roundTripErrors: List<*>
+		roundTripErrors: List<ContentParsingError>
 	): String? {
-		if (roundTripErrors.isNotEmpty())
-			return "round-trip parse errors: $roundTripErrors"
+		val blockingErrors = roundTripErrors.filter { it.blocksAutoSync }
+		if (blockingErrors.isNotEmpty())
+			return "round-trip parse errors: $blockingErrors"
 		if (syncedBeats.size != roundTripBeats.size)
 			return "beat count ${syncedBeats.size} != ${roundTripBeats.size}"
 		for (i in syncedBeats.indices) {

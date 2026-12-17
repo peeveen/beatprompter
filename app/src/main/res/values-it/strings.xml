@@ -513,6 +513,8 @@ testi e [Em]accordi a tempo con il ritmo.\n
 	<string name="variation_placeholder_not_allowed_in_tag">Il segnaposto [[variation]] non può essere utilizzato in un tag {%1$s}.</string>
 	<string name="midi_alias_name_cannot_end_with_question_mark">I nomi degli alias MIDI definiti nel tag {midi_alias} non possono terminare con \'?\'.</string>
 	<string name="reserved_variable_name">La variabile predefinita \'%1$s\' non può essere ridefinita nel tag {var} o {variable}.</string>
+	<string name="pref_alwaysUseAutoSync_title">Usa sempre la sincronizzazione auto</string>
+	<string name="pref_alwaysUseAutoSync_summary">Sincronizza automaticamente il BPM con la traccia audio durante la riproduzione di un brano compatibile.</string>
 	<string name="auto_sync_bpm">Sincronizza BPM con l\'audio</string>
 	<string name="auto_sync_copied_to_clipboard">Brano sincronizzato copiato negli appunti</string>
 	<string name="auto_sync_unsynced_lines">Sincronizzazione auto: %1$d riga/righe del brano superano la fine di \'%2$s\' e non sono state sincronizzate.</string>

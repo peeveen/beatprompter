@@ -5,12 +5,14 @@ import com.stevenfrew.beatprompter.R
 import com.stevenfrew.beatprompter.cache.parse.tag.MalformedTagException
 import com.stevenfrew.beatprompter.cache.parse.tag.TagName
 import com.stevenfrew.beatprompter.cache.parse.tag.TagType
+import com.stevenfrew.beatprompter.cache.parse.tag.Timing
 import com.stevenfrew.beatprompter.cache.parse.tag.ValueTag
 import com.stevenfrew.beatprompter.cache.parse.tag.find.Type
 import com.stevenfrew.beatprompter.util.normalize
 import com.stevenfrew.beatprompter.util.splitAndTrim
 import java.io.File
 
+@Timing
 @TagName("audio", "track", "musicpath", "music_path")
 @TagType(Type.Directive)
 /**

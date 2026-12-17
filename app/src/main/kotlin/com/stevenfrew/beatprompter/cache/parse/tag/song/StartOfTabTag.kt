@@ -7,6 +7,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.Tag
 import com.stevenfrew.beatprompter.cache.parse.tag.TagName
 import com.stevenfrew.beatprompter.cache.parse.tag.TagType
 import com.stevenfrew.beatprompter.cache.parse.tag.TagParsingUtility
+import com.stevenfrew.beatprompter.cache.parse.tag.Timing
 import com.stevenfrew.beatprompter.cache.parse.tag.Visible
 import com.stevenfrew.beatprompter.cache.parse.tag.find.Type
 import com.stevenfrew.beatprompter.util.splitAndTrim
@@ -16,6 +17,7 @@ enum class TabMode {
 	Animated
 }
 
+@Timing
 @OncePerLine
 @Visible
 @NoOtherLineContent(DisallowedLineContent.VisibleContent)

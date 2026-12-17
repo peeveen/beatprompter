@@ -40,7 +40,8 @@ open class TextContentLine<TFileType>(
 					sourceFile,
 					R.string.lineTooLong,
 					lineNumber,
-					MAX_LINE_LENGTH
+					MAX_LINE_LENGTH,
+					blocksAutoSync = false
 				)
 			)
 		}

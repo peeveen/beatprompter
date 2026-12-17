@@ -139,6 +139,9 @@ abstract class AbstractPreferences(
 	override val mute: Boolean
 		get() = getBooleanPreference(R.string.pref_mute_key, false)
 
+	override val alwaysUseAutoSync: Boolean
+		get() = getBooleanPreference(R.string.pref_alwaysUseAutoSync_key, false)
+
 	override var sorting: Array<out SortingPreference>
 		get() = try {
 			val stringPref = getStringPreference(

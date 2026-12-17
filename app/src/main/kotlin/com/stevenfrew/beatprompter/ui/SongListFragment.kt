@@ -518,6 +518,16 @@ class SongListFragment
 	private fun resolveVariation(node: PlaylistNode): String =
 		resolveVariation(node.songInfo, node.variation)
 
+	private fun isAutoSyncCompatible(
+		song: SongInfo,
+		variation: String,
+		mode: ScrollingMode,
+		noAudio: Boolean
+	): Boolean =
+		mode == ScrollingMode.Beat &&
+			!noAudio &&
+			song.getAudioFiles(variation).any { !AudioTag.isNoneFilename(it) }
+
 	private fun playSong(
 		selectedSong: SongInfo,
 		node: PlaylistNode,
@@ -533,6 +543,9 @@ class SongListFragment
 				selectedSong.bestScrollingMode(variation)
 		val sds = getSongDisplaySettings(mode)
 		val noAudioWhatsoever = manualMode || mute
+		val autoSyncBpm =
+			BeatPrompter.preferences.alwaysUseAutoSync &&
+				isAutoSyncCompatible(selectedSong, variation, mode, noAudioWhatsoever)
 		playSong(
 			node,
 			mode,
@@ -540,7 +553,8 @@ class SongListFragment
 			sds,
 			sds,
 			noAudioWhatsoever,
-			0
+			0,
+			autoSyncBpm = autoSyncBpm
 		)
 	}
 
@@ -776,7 +790,9 @@ class SongListFragment
 		}
 
 		val noAudioCheckbox = view.findViewById<CheckBox>(R.id.noAudioCheckbox)
+		val alwaysUseAutoSync = BeatPrompter.preferences.alwaysUseAutoSync
 		val autoSyncBpmCheckbox = view.findViewById<CheckBox>(R.id.autoSyncBpmCheckbox)
+		autoSyncBpmCheckbox.visibility = if (alwaysUseAutoSync) View.GONE else View.VISIBLE
 		variationSpinnerAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
 		variationSpinner.adapter = variationSpinnerAdapter
 		val initialVariation = resolveVariation(selectedNode)
@@ -832,9 +848,17 @@ class SongListFragment
 
 		var isUpdatingModeProgrammatically = false
 		fun updateAutoSyncBpmState() {
+			if (alwaysUseAutoSync)
+				return
 			val selectedVar = variationSpinner.selectedItem as? String ?: initialVariation
-			val hasAudio = selectedSong.getAudioFiles(selectedVar).any { !AudioTag.isNoneFilename(it) }
-			autoSyncBpmCheckbox.isEnabled = beatButton.isChecked && !noAudioCheckbox.isChecked && hasAudio
+			val mode =
+				when {
+					beatButton.isChecked -> ScrollingMode.Beat
+					smoothButton.isChecked -> ScrollingMode.Smooth
+					else -> ScrollingMode.Manual
+				}
+			autoSyncBpmCheckbox.isEnabled =
+				isAutoSyncCompatible(selectedSong, selectedVar, mode, noAudioCheckbox.isChecked)
 		}
 
 		fun selectScrollMode(mode: ScrollingMode) {
@@ -948,13 +972,17 @@ class SongListFragment
 				val selectedTranspose =
 					if (noTranspose) null else transposeSpinner.selectedItem as TransposeOption
 				val noAudio = noAudioCheckbox.isChecked
-				val autoSyncBpm = autoSyncBpmCheckbox.isEnabled && autoSyncBpmCheckbox.isChecked
 				val mode =
 					when {
 						beatButton.isChecked -> ScrollingMode.Beat
 						smoothButton.isChecked -> ScrollingMode.Smooth
 						else -> ScrollingMode.Manual
 					}
+				val autoSyncBpm =
+					if (alwaysUseAutoSync)
+						isAutoSyncCompatible(selectedSong, selectedVariation, mode, noAudio)
+					else
+						autoSyncBpmCheckbox.isEnabled && autoSyncBpmCheckbox.isChecked
 				val sds = getSongDisplaySettings(mode)
 				val customTime =
 					if (mode == ScrollingMode.Smooth)
@@ -1487,6 +1515,9 @@ class SongListFragment
 
 		for (sf in Cache.cachedCloudItems.songFiles)
 			if (sf.normalizedTitle == choiceInfo.normalizedTitle && sf.normalizedArtist == choiceInfo.normalizedArtist) {
+				val autoSyncBpm =
+					BeatPrompter.preferences.alwaysUseAutoSync &&
+						isAutoSyncCompatible(sf, choiceInfo.variation, scrollingMode, choiceInfo.noAudio)
 				val songLoadInfo = SongLoadInfo(
 					sf,
 					choiceInfo.variation,
@@ -1499,7 +1530,8 @@ class SongListFragment
 					choiceInfo.noAudio,
 					choiceInfo.audioLatency,
 					choiceInfo.transposeShift,
-					choiceInfo.customTime
+					choiceInfo.customTime,
+					autoSyncBpm
 				)
 				val songLoadJob = SongLoadJob(songLoadInfo)
 				if (SongDisplayActivity.interruptCurrentSong(songLoadJob) == SongInterruptResult.NoSongToInterrupt)
@@ -1510,7 +1542,8 @@ class SongListFragment
 						nativeSettings,
 						sourceSettings,
 						choiceInfo.noAudio,
-						choiceInfo.transposeShift
+						choiceInfo.transposeShift,
+						autoSyncBpm = autoSyncBpm
 					)
 				break
 			}

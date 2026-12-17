@@ -34,6 +34,7 @@ interface Preferences {
 	var firstRun: Boolean
 	val manualMode: Boolean
 	val mute: Boolean
+	val alwaysUseAutoSync: Boolean
 	var sorting: Array<out SortingPreference>
 	val defaultCountIn: Int
 	val audioLatency: Int

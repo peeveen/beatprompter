@@ -414,6 +414,7 @@ within.
 | Metronome click      | You can tell BeatPrompter to generate a metronome-style click (actually more like a closed hi-hat tap) in time to the beat. Your options are:<br/><br/>**On** = the click will play on every beat<br/><br/>**On when no backing track** = if there is no backing track to play, this behaves like the “On” option. Otherwise, it is “Off”.<br/><br/>**Off** = the click will never play<br/><br/>**During count-in** = the click will only play during the {count} beats.<br/><br/>In manual mode, a constantly-on metronome can be “reset” by tapping the screen. |
 | Mute                 | If selected, no audio tracks or metronome clicks (apart from count-in) will play, regardless of other settings.                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Audio Latency        | If you are playing your audio through a device that adds latency, you can compensate for it with this setting. If set to a value greater than zero, the app audio will start playing slightly earlier than the other song events (beats, etc).                                                                                                                                                                                                                                                                                                                     |
+| Always use auto-sync | If selected, Auto-Sync is automatically enabled whenever you play a beat-scrollable song variation with a backing track (and the ad-hoc “Sync BPM to audio” checkbox is hidden from the Play Options dialog).                                                                                                                                                                                                                                                                                                                                                      |
 
 ## Settings - MIDI
 
@@ -628,28 +629,33 @@ There are two ways to use Auto-Sync from the song long-press menu (for songs tha
 track):
 
 - **Play ... → Sync BPM to audio**: Applies audio-guided BPM adjustments on the fly for that
-	playback session so you can test the timing live without changing your song file.
+	playback session so you can test the timing live without changing your song file. You can also
+	enable **Settings → Audio → Always use auto-sync** to activate this automatically whenever you
+	play a compatible song variation (hiding the ad-hoc checkbox from the Play Options dialog).
 - **Attempt auto-sync…**: Analyzes the backing track offline and generates an updated version of
 	the song file with the calculated `{bpm}` tags inserted, updated, or removed.
 	- If the song has multiple variations with audio tracks, you will first be asked which variation
 		to analyze.
-	- The output preserves your original song file structure — conditional section tags
-		(`{varstart}`/`{varend}`, `{userstart}`/`{userend}`, `{with_midi_device}`/`{end_midi_device}`),
+	- The output preserves your original song file structure — conditional section tags (`{varstart}`/
+		`{varend}`, `{userstart}`/`{userend}`, `{with_midi_device}`/`{end_midi_device}`),
 		`{include}` directives, and `[[placeholders]]` are **not** resolved or stripped out. Only lines
 		in the main song file that are active for the selected variation (and current user / connected
 		MIDI devices) have their `{bpm}` tags updated; excluded conditional sections and included
 		fragment files are left untouched. If your song has multiple variations with different tempos
 		or backing tracks, review the output and wrap any variation-specific `{bpm}` changes as needed.
-	- The song (and any included fragments) must have no parsing errors before auto-sync will run.
-	- Once complete, any coverage warnings (for example, song lines extending past the end of the
-		audio track, or significant leftover beats in the audio after the final line) are shown in a
-		scrollable dialog alongside a **Copy to clipboard** button so you can easily update your
-		original song file.
+	- Timing, audio, structural, and paired-tag imbalance errors (in the song or any included
+		fragments) must be fixed before auto-sync will run. Non-timing errors that cannot affect beat
+		timing (such as unknown MIDI tags, missing image files, or invalid metadata values) do not
+		block auto-sync and are reported as warnings alongside the result.
+	- Once complete, any warnings (including excused non-timing errors and audio coverage warnings,
+		such as song lines extending past the end of the audio track or significant leftover beats in
+		the audio after the final line) are shown in a scrollable dialog alongside a **Copy to
+		clipboard** button so you can easily update your original song file.
 
 ### Requirements and Limitations
 
 - **Requires an existing `{bpm}` tag (within ±15%)**: Auto-Sync only runs on beat-scrollable songs
-	and uses the song's authored `{bpm}` value(s) as a guide, searching within **±15%** of the
+	and uses the song's authored `{bpm}` value (s) as a guide, searching within **±15%** of the
 	authored BPM. Constraining the search window avoids half-time / double-time octave errors, but
 	means:
 	- If the song has **no `{bpm}` tag**, it is not beat-scrollable and Auto-Sync will not run.

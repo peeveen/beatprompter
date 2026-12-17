@@ -382,7 +382,7 @@ class SongParser(
 				if (chordMap != null)
 					chordMap = lineChordMap
 			} catch (e: Exception) {
-				addError(ContentParsingError(it, e))
+				addError(ContentParsingError(it, e, blocksAutoSync = false))
 			}
 		}
 
@@ -502,7 +502,7 @@ class SongParser(
 					else {
 						initialMidiMessages.addAll(it.messages)
 						if (it.offset.amount != 0)
-							addError(ContentParsingError(it, R.string.midi_offset_before_first_line))
+							addError(ContentParsingError(it, R.string.midi_offset_before_first_line, blocksAutoSync = false))
 					}
 				}
 			}
@@ -693,7 +693,7 @@ class SongParser(
 					else {
 						if (!imageTag.isOptional) {
 							workLine = BeatPrompter.appResources.getString(R.string.missing_image_file_warning)
-							addError(ContentParsingError(imageTag, R.string.missing_image_file_warning))
+							addError(ContentParsingError(imageTag, R.string.missing_image_file_warning, blocksAutoSync = false))
 						}
 						imageTag = null
 					}
@@ -1255,7 +1255,7 @@ class SongParser(
 		minimumFontSize *= ratioMultiplier.toFloat()
 		maximumFontSize *= ratioMultiplier.toFloat()
 		if (minimumFontSize > maximumFontSize) {
-			addError(ContentParsingError(0, R.string.fontSizesAllMessedUp))
+			addError(ContentParsingError(0, R.string.fontSizesAllMessedUp, blocksAutoSync = false))
 			maximumFontSize = minimumFontSize
 		}
 		return DisplaySettings(
@@ -1630,7 +1630,8 @@ class SongParser(
 					ContentParsingError(
 						midiEvent.offset.sourceFileLineNumber,
 						midiEvent.offset.sourceFile,
-						R.string.midi_offset_is_before_start_of_song
+						R.string.midi_offset_is_before_start_of_song,
+						blocksAutoSync = false
 					)
 				)
 				newTime = 0

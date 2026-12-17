@@ -254,7 +254,14 @@ abstract class SongContentParser<TResultType>(
 			line.tags
 				.filter { it::class.findAnnotation<Unconditional>() != null }
 				.forEach {
-					addError(ContentParsingError(it, R.string.tag_not_allowed_in_conditional_section, it.name))
+					addError(
+						ContentParsingError(
+							it,
+							R.string.tag_not_allowed_in_conditional_section,
+							it.name,
+							blocksAutoSync = tagBlocksAutoSync(it::class)
+						)
+					)
 				}
 
 		if (optionalVariationSectionStack.any { it }) {

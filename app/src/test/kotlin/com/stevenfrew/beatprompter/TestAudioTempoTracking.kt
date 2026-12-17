@@ -237,6 +237,27 @@ class TestAudioTempoTracking {
 	}
 
 	@Test
+	fun testBeatGuidedTrackerDoesNotSpamTinyEditsWhenPhaseOffsetExceedsCorrectionLimit() {
+		// Steady ~118 BPM beats shifted by 0.45 of a beat (exceeds MAX_PHASE_CORRECTION_FRACTION)
+		// with +/- 2ms human jitter so fitted BPM varies slightly (~0.05 BPM) between windows.
+		val period = 60.0 / 118.0
+		val onsets = (0 until 80).map { i ->
+			val jitter = if (i % 2 == 0) 0.002 else -0.002
+			Onset(0.45 * period + i * period + jitter, 1.0)
+		}
+		val tracker = BeatGuidedTempoTracker(OnsetProfile(onsets, 80 * period + 1.0))
+		val emitted = mutableListOf<Double>()
+		var t = 0.0
+		repeat(15) {
+			val bpm = tracker.effectiveBpmForSpan(t, 4, 118.0)
+			emitted.add(bpm)
+			t += 4.0 * 60.0 / bpm
+		}
+		val distinctCount = emitted.distinct().size
+		assertEquals(1, distinctCount, "Expected steady BPM with no spurious micro-edits, got: $emitted")
+	}
+
+	@Test
 	fun testSongParserAutoSyncBpmFollowsDriftingWav() {
 		val tempDir = kotlin.io.path.createTempDirectory("songparser_autosync_test").toFile()
 		try {
@@ -694,6 +715,109 @@ class TestAudioTempoTracking {
 			assertIs<AutoSyncResult.ParseErrors>(fragResult)
 			assertTrue(fragResult.errors.isNotEmpty())
 			assertTrue(!decoderCalled, "Decoder should not run when included fragment has parse errors")
+		} finally {
+			tempDir.deleteRecursively()
+		}
+	}
+
+	@Test
+	fun testAutoSyncAnalyzerExcusesNonTimingErrorsAndBlocksPairedTagImbalance() {
+		val tempDir = kotlin.io.path.createTempDirectory("auto_sync_analyzer_nontiming_test").toFile()
+		try {
+			val displaySettings = DisplaySettings(1, 8.0f, 80.0f, Rect(0, 0, 2000, 1000))
+			val sampleRate = 22050
+			val beatTimes = generateDriftingBeats(120.0, 126.0, 48)
+			val durationSec = beatTimes.last() + 0.5
+			val wav = File(tempDir, "track.wav")
+			writeWav16Stereo(wav, sampleRate, synthesizeBeatTrack(sampleRate, durationSec, beatTimes, 0.25))
+			val resolver = singleAudioResolver(wav, durationSec)
+
+			// 1. Unknown MIDI directive + missing image + bad metadata/MIDI trigger/duplicate non-timing tags:
+			//    must NOT block auto-sync, must still report warnings, and missing image must occupy a line.
+			val nonTimingSong = File(tempDir, "non_timing_warnings.txt").apply {
+				writeText(
+					"""
+					{t:Non Timing Warnings}
+					{a:Artist One}
+					{a:Artist Two}
+					{icon:}
+					{midi_song_select_trigger:1,2}
+					{year:notayear}
+					{bpm:120}{bpb:4}{bpl:1}{count:0}
+					{audio:track.wav}
+					{MyMissingMidiPreset}
+					Line 1,,,,
+					{image:does_not_exist.png}
+					Line 3,,,,
+					Line 4,,,,
+					Line 5,,,,
+					Line 6,,,,
+					Line 7,,,,
+					Line 8,,,,
+					Line 9,,,,
+					Line 10,,,,
+					Line 11,,,,
+					Line 12,,,,
+					""".trimIndent()
+				)
+			}
+			val nonTimingInfo = SongInfoParser(
+				CachedFile(nonTimingSong, nonTimingSong.path, nonTimingSong.name, Date(), "h1", listOf(tempDir.path))
+			).parse()
+			val okResult = AutoSyncAnalyzer.analyze(
+				songInfo = nonTimingInfo,
+				variation = nonTimingInfo.variations.first(),
+				displaySettings = displaySettings,
+				supportFileResolver = resolver,
+				audioPcmDecoder = WavPcmDecoder
+			)
+			assertIs<AutoSyncResult.Success>(okResult)
+			assertTrue(
+				okResult.warnings.size >= 6,
+				"Expected excused duplicate artist, blank icon, bad trigger, bad year, unknown MIDI, and missing image warnings, got: ${okResult.warnings}"
+			)
+			val rewritten = File(tempDir, "non_timing_rewritten.txt").apply { writeText(okResult.syncedSongContent) }
+			val [reparsedSong, _] = parseWithAudio(rewritten, resolver, autoSyncBpm = false)
+			// 12 lines (including the missing-image line) * 4 beats = 48 beats
+			assertEquals(48, extractBeatEvents(reparsedSong).size)
+
+			// 2. Unmatched paired tag ({eoc} without {soc}): must STILL block auto-sync.
+			var decoderCalled = false
+			val trackingDecoder = object : AudioPcmDecoder {
+				override fun decode(
+					file: File,
+					isCancelled: () -> Boolean,
+					onFormat: (sampleRate: Int) -> Unit,
+					consumer: PcmChunkConsumer
+				) {
+					decoderCalled = true
+					WavPcmDecoder.decode(file, isCancelled, onFormat, consumer)
+				}
+			}
+			val unpairedSong = File(tempDir, "unpaired.txt").apply {
+				writeText(
+					"""
+					{t:Unpaired Chorus}
+					{bpm:120}{bpb:4}{bpl:1}{count:0}
+					{audio:track.wav}
+					Line 1,,,,
+					{eoc}
+					Line 2,,,,
+					""".trimIndent()
+				)
+			}
+			val unpairedInfo = SongInfoParser(
+				CachedFile(unpairedSong, unpairedSong.path, unpairedSong.name, Date(), "h2", listOf(tempDir.path))
+			).parse()
+			val blockedResult = AutoSyncAnalyzer.analyze(
+				songInfo = unpairedInfo,
+				variation = unpairedInfo.variations.first(),
+				displaySettings = displaySettings,
+				supportFileResolver = resolver,
+				audioPcmDecoder = trackingDecoder
+			)
+			assertIs<AutoSyncResult.ParseErrors>(blockedResult)
+			assertTrue(!decoderCalled, "Decoder should not run when paired tags are imbalanced")
 		} finally {
 			tempDir.deleteRecursively()
 		}

@@ -16,6 +16,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.Tag
 import com.stevenfrew.beatprompter.cache.parse.tag.TagName
 import com.stevenfrew.beatprompter.cache.parse.tag.TagParsingHelper
 import com.stevenfrew.beatprompter.cache.parse.tag.TagParsingUtility
+import com.stevenfrew.beatprompter.cache.parse.tag.Timing
 import com.stevenfrew.beatprompter.cache.parse.tag.Visible
 import com.stevenfrew.beatprompter.cache.parse.tag.find.FoundTag
 import com.stevenfrew.beatprompter.cache.parse.tag.find.TagFinder
@@ -27,6 +28,7 @@ import org.w3c.dom.Element
 import java.lang.reflect.InvocationTargetException
 import kotlin.reflect.KClass
 import kotlin.reflect.full.findAnnotation
+import kotlin.reflect.full.hasAnnotation
 import kotlin.reflect.full.primaryConstructor
 
 /**
@@ -136,10 +138,25 @@ abstract class TextContentParser<TFileResult>(
 				if (!inConditionalSection)
 					fileTags.add(tagClass)
 				lineTags.add(tagClass)
+				val blocksAutoSync = tagBlocksAutoSync(tagClass)
 				if (isOncePerFile && !inConditionalSection && alreadyUsedInFile)
-					addError(ContentParsingError(tag, R.string.tag_used_multiple_times_in_file, tag.name))
+					addError(
+						ContentParsingError(
+							tag,
+							R.string.tag_used_multiple_times_in_file,
+							tag.name,
+							blocksAutoSync = blocksAutoSync
+						)
+					)
 				if (isOncePerLine && alreadyUsedInLine)
-					addError(ContentParsingError(tag, R.string.tag_used_multiple_times_in_line, tag.name))
+					addError(
+						ContentParsingError(
+							tag,
+							R.string.tag_used_multiple_times_in_line,
+							tag.name,
+							blocksAutoSync = blocksAutoSync
+						)
+					)
 				if (noOtherLineContent != null && !alreadyUsedInLine)
 					when (noOtherLineContent.disallowedContent) {
 						DisallowedLineContent.Anything ->
@@ -459,7 +476,10 @@ abstract class TextContentParser<TFileResult>(
 						return call(*args.toTypedArray<Any?>()).also { it.sourceFile = sourceFile }
 					}
 				} catch (ite: InvocationTargetException) {
-					throw ite.targetException
+					val target = ite.targetException
+					if (target is MalformedTagException && !tagBlocksAutoSync(tagClass))
+						throw MalformedTagException(target.message, blocksAutoSync = false)
+					throw target
 				}
 			} else if (reportUnexpectedTags)
 				throw MalformedTagException(R.string.unexpected_tag_in_file, foundTag.name)
@@ -471,6 +491,11 @@ abstract class TextContentParser<TFileResult>(
 		tagFinders
 			.mapNotNull { it.findTag(text) }
 			.minByOrNull { it.start }
+
+	protected fun tagBlocksAutoSync(tagClass: KClass<out Tag>): Boolean =
+		tagClass.hasAnnotation<Timing>() ||
+			tagClass.hasAnnotation<StartedBy>() ||
+			tagClass.hasAnnotation<EndedBy>()
 
 	private val errorList = mutableListOf<ContentParsingError>()
 	val errors: List<ContentParsingError> get() = errorList

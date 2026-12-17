@@ -847,6 +847,9 @@ lyrics and [Em]chords in time with a beat.\n
     <string name="byRating">By rating</string>
     <string name="variation">Variation</string>
     <string name="noAudio">No Audio</string>
+    <string name="pref_alwaysUseAutoSync_key" translatable="false">pref_alwaysUseAutoSync</string>
+    <string name="pref_alwaysUseAutoSync_title">Always use auto-sync</string>
+    <string name="pref_alwaysUseAutoSync_summary">Automatically sync BPM to backing track audio whenever playing a compatible song.</string>
     <string name="auto_sync_bpm">Sync BPM to audio</string>
     <string name="auto_sync_copied_to_clipboard">Synced song copied to clipboard</string>
     <string name="auto_sync_unsynced_lines">Auto-sync: %1$d song line(s) extend past the end of \'%2$s\' and could not be synced.</string>

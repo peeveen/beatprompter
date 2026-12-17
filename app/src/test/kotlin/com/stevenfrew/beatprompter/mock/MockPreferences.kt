@@ -35,6 +35,7 @@ class MockPreferences(
 	override var firstRun: Boolean = false,
 	override val manualMode: Boolean = false,
 	override val mute: Boolean = false,
+	override val alwaysUseAutoSync: Boolean = false,
 	override var sorting: Array<out SortingPreference> = arrayOf(SortingPreference.Title),
 	override val defaultCountIn: Int = 0,
 	override val audioLatency: Int = 0,

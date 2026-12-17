@@ -513,6 +513,8 @@ letras e [Em]acordes no ritmo da batida.\n
 	<string name="variation_placeholder_not_allowed_in_tag">O marcador de posição [[variation]] não pode ser usado em uma tag {%1$s}.</string>
 	<string name="midi_alias_name_cannot_end_with_question_mark">Os nomes de alias MIDI definidos na tag {midi_alias} não podem terminar com \'?\'.</string>
 	<string name="reserved_variable_name">A variável integrada \'%1$s\' não pode ser redefinida na tag {var} ou {variable}.</string>
+	<string name="pref_alwaysUseAutoSync_title">Usar sempre sincronização automática</string>
+	<string name="pref_alwaysUseAutoSync_summary">Sincronizar automaticamente o BPM com a faixa de acompanhamento ao reproduzir uma música compatível.</string>
 	<string name="auto_sync_bpm">Sincronizar BPM com o áudio</string>
 	<string name="auto_sync_copied_to_clipboard">Música sincronizada copiada para a área de transferência</string>
 	<string name="auto_sync_unsynced_lines">Sincronização automática: %1$d linha(s) da música ultrapassam o fim de \'%2$s\' e não puderam ser sincronizadas.</string>

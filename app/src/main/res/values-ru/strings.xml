@@ -513,6 +513,8 @@
 	<string name="variation_placeholder_not_allowed_in_tag">Заполнитель [[variation]] нельзя использовать в теге {%1$s}.</string>
 	<string name="midi_alias_name_cannot_end_with_question_mark">Имена MIDI-псевдонимов, заданные в теге {midi_alias}, не могут заканчиваться символом \'?\'.</string>
 	<string name="reserved_variable_name">Встроенную переменную \'%1$s\' нельзя переопределить в теге {var} или {variable}.</string>
+	<string name="pref_alwaysUseAutoSync_title">Всегда использовать автосинхронизацию</string>
+	<string name="pref_alwaysUseAutoSync_summary">Автоматически синхронизировать BPM с аудиодорожкой при воспроизведении совместимой песни.</string>
 	<string name="auto_sync_bpm">Синхронизировать BPM с аудио</string>
 	<string name="auto_sync_copied_to_clipboard">Синхронизированная песня скопирована в буфер обмена</string>
 	<string name="auto_sync_unsynced_lines">Автосинхронизация: %1$d строк(и) песни выходят за конец \'%2$s\' и не были синхронизированы.</string>

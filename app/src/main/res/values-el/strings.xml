@@ -513,6 +513,8 @@
 	<string name="variation_placeholder_not_allowed_in_tag">Το σύμβολο κράτησης θέσης [[variation]] δεν μπορεί να χρησιμοποιηθεί στην ετικέτα {%1$s}.</string>
 	<string name="midi_alias_name_cannot_end_with_question_mark">Τα ονόματα ψευδωνύμων MIDI που ορίζονται στην ετικέτα {midi_alias} δεν μπορούν να τελειώνουν με \'?\'.</string>
 	<string name="reserved_variable_name">Η ενσωματωμένη μεταβλητή \'%1$s\' δεν μπορεί να επαναπροσδιοριστεί στην ετικέτα {var} ή {variable}.</string>
+	<string name="pref_alwaysUseAutoSync_title">Πάντα χρήση αυτόματου συγχρονισμού</string>
+	<string name="pref_alwaysUseAutoSync_summary">Αυτόματος συγχρονισμός του BPM με τον ήχο συνοδείας κατά την αναπαραγωγή συμβατού τραγουδιού.</string>
 	<string name="auto_sync_bpm">Συγχρονισμός BPM με ήχο</string>
 	<string name="auto_sync_copied_to_clipboard">Το συγχρονισμένο τραγούδι αντιγράφηκε στο πρόχειρο</string>
 	<string name="auto_sync_unsynced_lines">Αυτόματος συγχρονισμός: %1$d γραμμή(-ές) τραγουδιού εκτείνονται πέρα από το τέλος του \'%2$s\' και δεν συγχρονίστηκαν.</string>
