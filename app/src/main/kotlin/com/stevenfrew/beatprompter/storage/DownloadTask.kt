@@ -1,10 +1,7 @@
 package com.stevenfrew.beatprompter.storage
 
-import android.app.ProgressDialog
 import android.content.Context
-import android.content.DialogInterface
 import android.os.Handler
-import android.view.WindowManager
 import androidx.fragment.app.Fragment
 import com.stevenfrew.beatprompter.BeatPrompter
 import com.stevenfrew.beatprompter.R
@@ -15,6 +12,7 @@ import com.stevenfrew.beatprompter.cache.CachedFile
 import com.stevenfrew.beatprompter.cache.CachedFolder
 import com.stevenfrew.beatprompter.cache.FragmentFile
 import com.stevenfrew.beatprompter.events.Events
+import com.stevenfrew.beatprompter.ui.IndeterminateProgressDialog
 import com.stevenfrew.beatprompter.util.CoroutineTask
 import com.stevenfrew.beatprompter.util.Utils
 import kotlinx.coroutines.Dispatchers
@@ -149,7 +147,7 @@ class DownloadTask(
 		override fun shouldCancel(): Boolean = errorOccurred || stopDownload
 	}
 
-	private var progressDialog: ProgressDialog? = null
+	private var progressDialog: IndeterminateProgressDialog? = null
 	private var errorOccurred = false
 	private var filesToUpdate = filesToUpdate?.asSequence()
 		?.map { ftu -> FileInfo(ftu.id, ftu.name, ftu.lastModified, ftu.contentHash, ftu.subfolderIds) }
@@ -165,10 +163,7 @@ class DownloadTask(
 		handler.obtainMessage(Events.CLOUD_SYNC_ERROR, t.message).sendToTarget()
 	}
 
-	private fun closeProgressDialog() {
-		if (progressDialog != null)
-			progressDialog!!.dismiss()
-	}
+	private fun closeProgressDialog() = progressDialog?.dismiss() ?: Unit
 
 	override fun doInBackground(params: Unit, progressUpdater: suspend (String) -> Unit): Boolean {
 		this.progressUpdater = progressUpdater
@@ -187,40 +182,23 @@ class DownloadTask(
 
 	override fun onPreExecute() {
 		stopDownload = false
-		progressDialog = ProgressDialog(fragment.requireContext()).apply {
-			setTitle(BeatPrompter.appResources.getString(R.string.downloadingFiles))
-			setMessage(
-				BeatPrompter.appResources.getString(
-					R.string.accessingCloudStorage,
-					storage.cloudStorageName
-				)
-			)
-			setCancelable(false)
-			isIndeterminate = true
-			setButton(
-				DialogInterface.BUTTON_NEGATIVE,
-				BeatPrompter.appResources.getString(R.string.stop),
-				null as DialogInterface.OnClickListener?
-			)
-			setOnDismissListener { _ ->
-				val parentActivity = fragment.activity
-				parentActivity?.window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-			}
-			setOnShowListener { dialog ->
-				val parentActivity = fragment.activity
-				parentActivity?.window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-				val stopButton = (dialog as ProgressDialog).getButton(ProgressDialog.BUTTON_NEGATIVE)
-				stopButton.setOnClickListener {
-					stopDownload = true
-					setMessage(BeatPrompter.appResources.getString(R.string.stopping))
-				}
-			}
-			show()
-		}
+		progressDialog = IndeterminateProgressDialog(
+			context = fragment.requireContext(),
+			title = BeatPrompter.appResources.getString(R.string.downloadingFiles),
+			message = BeatPrompter.appResources.getString(
+				R.string.accessingCloudStorage,
+				storage.cloudStorageName
+			),
+			keepScreenOn = true,
+			negativeButtonText = BeatPrompter.appResources.getString(R.string.stop)
+		) { dialog ->
+			stopDownload = true
+			dialog.setMessage(BeatPrompter.appResources.getString(R.string.stopping))
+		}.show()
 	}
 
 	override fun onProgressUpdate(progress: String) {
-		if (!stopDownload) progressDialog!!.setMessage(progress)
+		if (!stopDownload) progressDialog?.setMessage(progress)
 	}
 
 	override fun onPostExecute(result: Boolean) {

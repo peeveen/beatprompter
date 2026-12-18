@@ -1,7 +1,6 @@
 package com.stevenfrew.beatprompter.ui.pref
 
 import android.app.Activity
-import android.app.ProgressDialog
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
@@ -19,6 +18,7 @@ import com.stevenfrew.beatprompter.storage.FolderInfo
 import com.stevenfrew.beatprompter.storage.FolderSelectionListener
 import com.stevenfrew.beatprompter.storage.Storage
 import com.stevenfrew.beatprompter.storage.StorageType
+import com.stevenfrew.beatprompter.ui.IndeterminateProgressDialog
 import com.stevenfrew.beatprompter.util.Utils
 
 class FileSettingsFragment : PreferenceFragmentCompat(),
@@ -99,14 +99,11 @@ class FileSettingsFragment : PreferenceFragmentCompat(),
 		val cloudType = BeatPrompter.preferences.storageSystem
 		if (cloudType !== StorageType.Demo) {
 			val cs = Storage.getInstance(cloudType, this)
-			val progressDialog =
-				ProgressDialog(requireContext()).apply {
-					setTitle(getString(R.string.accessingCloudStorage, cs.cloudStorageName))
-					setMessage(getString(R.string.gettingRootFolder))
-					setCancelable(false)
-					isIndeterminate = true
-					show()
-				}
+			val progressDialog = IndeterminateProgressDialog(
+				context = requireContext(),
+				title = getString(R.string.accessingCloudStorage, cs.cloudStorageName),
+				message = getString(R.string.gettingRootFolder)
+			).show()
 			cs.selectFolder(requireActivity(), object : FolderSelectionListener {
 				override fun onFolderSelected(folderInfo: FolderInfo) {
 					BeatPrompter.preferences.cloudDisplayPath = folderInfo.displayPath

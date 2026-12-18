@@ -1,14 +1,12 @@
 package com.stevenfrew.beatprompter.cache
 
-import android.app.Activity
-import android.app.ProgressDialog
 import android.content.Context
 import android.os.Handler
-import android.view.WindowManager
 import com.stevenfrew.beatprompter.BeatPrompter
 import com.stevenfrew.beatprompter.Logger
 import com.stevenfrew.beatprompter.R
 import com.stevenfrew.beatprompter.events.Events
+import com.stevenfrew.beatprompter.ui.IndeterminateProgressDialog
 import com.stevenfrew.beatprompter.util.CoroutineTask
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -24,22 +22,15 @@ class ReparseSongsTask(
 	override val coroutineContext: CoroutineContext
 		get() = Dispatchers.Main
 
-	private var progressDialog: ProgressDialog? = null
+	private var progressDialog: IndeterminateProgressDialog? = null
 
 	override fun onPreExecute() {
-		progressDialog = ProgressDialog(context).apply {
-			setTitle(BeatPrompter.appResources.getString(R.string.reparsingSongs))
-			setMessage(BeatPrompter.appResources.getString(R.string.rebuildingDatabase))
-			setCancelable(false)
-			isIndeterminate = true
-			setOnDismissListener {
-				(context as? Activity)?.window?.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-			}
-			setOnShowListener {
-				(context as? Activity)?.window?.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-			}
-			show()
-		}
+		progressDialog = IndeterminateProgressDialog(
+			context = context,
+			title = BeatPrompter.appResources.getString(R.string.reparsingSongs),
+			message = BeatPrompter.appResources.getString(R.string.rebuildingDatabase),
+			keepScreenOn = true
+		).show()
 	}
 
 	override fun doInBackground(params: Unit, progressUpdater: suspend (String) -> Unit) {
@@ -68,12 +59,5 @@ class ReparseSongsTask(
 		closeProgressDialog()
 	}
 
-	private fun closeProgressDialog() {
-		try {
-			if (progressDialog?.isShowing == true)
-				progressDialog?.dismiss()
-		} catch (_: IllegalArgumentException) {
-			// Window may already be detached if the activity finished.
-		}
-	}
+	private fun closeProgressDialog() = progressDialog?.dismiss() ?: Unit
 }
