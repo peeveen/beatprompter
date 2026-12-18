@@ -12,9 +12,11 @@ import android.os.Looper
 import android.os.Message
 import android.os.ParcelUuid
 import android.view.KeyEvent
-import android.view.WindowManager
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.IntentCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.stevenfrew.beatprompter.BeatPrompter
 import com.stevenfrew.beatprompter.Logger
 import com.stevenfrew.beatprompter.R
@@ -132,10 +134,10 @@ class SongDisplayActivity
 		if (BeatPrompter.preferences.sendInitialMidiMessagesEvent === SendInitialMidiMessagesEvent.AtTitleScreen)
 			Midi.putMessages(song.initialMidiMessages)
 
-		window.setFlags(
-			WindowManager.LayoutParams.FLAG_FULLSCREEN,
-			WindowManager.LayoutParams.FLAG_FULLSCREEN
-		)
+		WindowCompat.getInsetsController(window, window.decorView).apply {
+			systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+			hide(WindowInsetsCompat.Type.statusBars())
+		}
 
 		songDisplayEventHandler = SongDisplayEventHandler(this, songView)
 		EventRouter.setSongDisplayEventHandler(songDisplayEventHandler)

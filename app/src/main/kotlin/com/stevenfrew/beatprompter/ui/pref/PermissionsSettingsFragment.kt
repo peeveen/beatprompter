@@ -5,6 +5,7 @@ import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
+import android.os.Looper
 import android.os.Message
 import android.provider.Settings
 import androidx.core.app.ActivityCompat
@@ -61,7 +62,7 @@ class PermissionsSettingsFragment : BaseSettingsFragment(getPermissionPreference
 		private val fragment: PermissionsSettingsFragment,
 		private val permissionPrefs: Array<PermissionsPreference?>
 	) :
-		Handler(), SettingsEventHandler {
+		Handler(Looper.getMainLooper()), SettingsEventHandler {
 		override fun handleMessage(msg: Message) {
 			when (msg.what) {
 				Events.ENABLE_BLUETOOTH -> {

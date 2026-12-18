@@ -9,7 +9,7 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.graphics.BitmapFactory
-import android.graphics.Point
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -21,6 +21,7 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsets
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.BaseAdapter
@@ -598,14 +599,17 @@ class SongListFragment
 			}
 		}
 
-		val display = requireActivity().windowManager.defaultDisplay
-		val size = Point()
-		display.getSize(size)
+		val screenRect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+			val wm = requireActivity().windowManager.currentWindowMetrics
+			val insets = wm.windowInsets.getInsetsIgnoringVisibility(WindowInsets.Type.systemBars())
+			Rect(0, 0, wm.bounds.width() - insets.left - insets.right, wm.bounds.height() - insets.top - insets.bottom)
+		} else
+			resources.displayMetrics.let { Rect(0, 0, it.widthPixels, it.heightPixels) }
 		return DisplaySettings(
 			resources.configuration.orientation,
 			minimumFontSize.toFloat(),
 			maximumFontSize.toFloat(),
-			Rect(0, 0, size.x, size.y),
+			screenRect,
 			songScrollMode != ScrollingMode.Manual
 		)
 	}
@@ -1724,7 +1728,7 @@ class SongListFragment
 	}
 
 	class SongListEventHandler internal constructor(private val songList: SongListFragment) :
-		Handler() {
+		Handler(Looper.getMainLooper()) {
 		override fun handleMessage(msg: Message) {
 			when (msg.what) {
 				Events.BLUETOOTH_CHOOSE_SONG -> songList.processBluetoothChooseSongMessage(msg.obj as SongChoiceInfo)

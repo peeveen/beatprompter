@@ -2,6 +2,7 @@ package com.stevenfrew.beatprompter.ui.pref
 
 import android.os.Bundle
 import android.os.Handler
+import android.os.Looper
 import android.os.Message
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
@@ -35,7 +36,7 @@ open class BaseSettingsFragment(private val prefsResourceId: Int) :
 			super.onDisplayPreferenceDialog(preference)
 
 	class NoOpSettingsEventHandler internal constructor() :
-		Handler(), SettingsEventHandler {
+		Handler(Looper.getMainLooper()), SettingsEventHandler {
 		override fun handleMessage(msg: Message) {}
 	}
 }
