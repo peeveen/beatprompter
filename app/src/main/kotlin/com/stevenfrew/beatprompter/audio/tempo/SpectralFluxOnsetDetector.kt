@@ -11,22 +11,6 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /**
- * A detected musical onset in an audio recording.
- *
- * @param timeSeconds Time of the onset from the start of the audio, in seconds.
- * @param strength Relative onset strength in (0, 1].
- */
-data class Onset(val timeSeconds: Double, val strength: Double)
-
-/**
- * Extracted onset timeline for an audio file.
- */
-data class OnsetProfile(
-	val onsets: List<Onset>,
-	val durationSeconds: Double
-)
-
-/**
  * Detects musical onsets from a mono PCM stream using log-compressed, half-wave rectified
  * spectral flux. Unlike broadband RMS amplitude rise, spectral flux reliably captures drum
  * hits and note attacks even in compressed/mastered full studio mixes.

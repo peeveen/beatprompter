@@ -72,6 +72,11 @@ abstract class TextContentParser<TFileResult>(
 		private set
 
 	override fun parse(element: Element?): TFileResult {
+		parseAllLines()
+		return getResult()
+	}
+
+	protected fun parseAllLines() {
 		val tagParseHelper = TagParsingUtility.getTagParsingHelper(this)
 		val fileTags = mutableSetOf<KClass<out Tag>>()
 		val livePairings = mutableSetOf<Pair<KClass<out Tag>, KClass<out Tag>>>()
@@ -234,7 +239,6 @@ abstract class TextContentParser<TFileResult>(
 				parseAdditionalLineVariant(variantLine)
 			}
 		}
-		return getResult()
 	}
 
 	/**

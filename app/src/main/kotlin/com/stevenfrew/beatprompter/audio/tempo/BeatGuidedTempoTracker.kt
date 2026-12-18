@@ -15,7 +15,7 @@ import kotlin.math.sqrt
  * prior. Constraining the tempo search around the authored BPM eliminates half/double-time octave
  * errors while still following human tempo drift in studio recordings.
  */
-class BeatGuidedTempoTracker(private val profile: OnsetProfile) {
+class BeatGuidedTempoTracker(private val profile: OnsetProfile) : SegmentTempoTracker {
 	private var lastAuthoredBpm: Double = 0.0
 	private var authoredBpmStartAudioSeconds: Double = 0.0
 	private var currentTrackedBpm: Double = 0.0
@@ -25,7 +25,7 @@ class BeatGuidedTempoTracker(private val profile: OnsetProfile) {
 	 * Computes the effective BPM for a span of [beatCount] beats starting at [audioElapsedSeconds]
 	 * from the beginning of the audio track, guided by the song's [authoredBpm].
 	 */
-	fun effectiveBpmForSpan(
+	override fun effectiveBpmForSpan(
 		audioElapsedSeconds: Double,
 		beatCount: Int,
 		authoredBpm: Double

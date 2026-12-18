@@ -2,12 +2,17 @@ package com.stevenfrew.beatprompter
 
 import com.stevenfrew.beatprompter.audio.tempo.AudioPcmDecoder
 import com.stevenfrew.beatprompter.audio.tempo.AutoSyncAnalyzer
+import com.stevenfrew.beatprompter.audio.tempo.AutoSyncMatchResult
+import com.stevenfrew.beatprompter.audio.tempo.AutoSyncMatcher
 import com.stevenfrew.beatprompter.audio.tempo.AutoSyncResult
 import com.stevenfrew.beatprompter.audio.tempo.BeatGuidedTempoTracker
+import com.stevenfrew.beatprompter.audio.tempo.DspAutoSyncMatcher
 import com.stevenfrew.beatprompter.audio.tempo.Onset
 import com.stevenfrew.beatprompter.audio.tempo.OnsetProfile
 import com.stevenfrew.beatprompter.audio.tempo.PcmChunkConsumer
+import com.stevenfrew.beatprompter.audio.tempo.SegmentTempoTracker
 import com.stevenfrew.beatprompter.audio.tempo.SpectralFluxOnsetDetector
+import com.stevenfrew.beatprompter.audio.tempo.SyncableSong
 import com.stevenfrew.beatprompter.audio.tempo.WavPcmDecoder
 import com.stevenfrew.beatprompter.cache.AudioFile
 import com.stevenfrew.beatprompter.cache.CachedFile
@@ -1051,6 +1056,136 @@ class TestAudioTempoTracking {
 			assertEquals(syncedBeatMode.size, rtBeatMode.size)
 			for (i in syncedBeatMode.indices)
 				assertEquals(syncedBeatMode[i].bpm, rtBeatMode[i].bpm, 1e-6, "BPM mismatch at beat $i")
+		} finally {
+			tempDir.deleteRecursively()
+		}
+	}
+
+	@Test
+	fun testPluggableAutoSyncMatcherAndSyncableSongExtraction() {
+		val tempDir = kotlin.io.path.createTempDirectory("pluggable_autosync_matcher_test").toFile()
+		try {
+			val sampleRate = 22050
+			val beats = generateDriftingBeats(120.0, 120.0, 24)
+			val durationSec = beats.last() + 0.5
+			val wavFile = File(tempDir, "backing.wav")
+			writeWav16Stereo(wavFile, sampleRate, synthesizeBeatTrack(sampleRate, durationSec, beats, 0.1))
+
+			val songFile = File(tempDir, "pluggable_song.txt").apply {
+				writeText(
+					"""
+					{t:Pluggable Test}
+					{a:Test Artist}
+					{bpm:120}{bpb:4}{bpl:2}{count:0}
+					{audio:backing.wav}
+					{c:Verse 1}
+					,[G]First lyric [C]line
+					{pause:1.5}
+					{soc}
+					[D]Chorus lyric line
+					{eoc}
+					""".trimIndent()
+				)
+			}
+			val cachedFile = CachedFile(songFile, songFile.path, songFile.name, Date(), "hp", listOf(tempDir.path))
+			val songInfo = SongInfoParser(cachedFile).parse()
+			val displaySettings = DisplaySettings(1, 8.0f, 80.0f, Rect(0, 0, 2000, 1000))
+			val resolver = singleAudioResolver(wavFile, durationSec)
+
+			// 1. Verify SyncableSong extraction captures rich metadata and pause timing without graphics.
+			val syncable = AutoSyncAnalyzer.extractSyncableSong(
+				songInfo = songInfo,
+				variation = songInfo.variations.first(),
+				displaySettings = displaySettings,
+				supportFileResolver = resolver
+			)
+			assertEquals("Pluggable Test", syncable.title)
+			assertEquals("Test Artist", syncable.artist)
+			assertEquals(1, syncable.segments.size)
+			val seg = syncable.segments.single()
+			assertEquals(wavFile.canonicalPath, seg.audioFile.canonicalPath)
+			assertEquals(2, seg.lines.size)
+			assertEquals(12, seg.totalBeats) // 1 bar (4 beats) + 2 bars (8 beats)
+			assertEquals("First lyric line", seg.lines[0].lyricText)
+			assertEquals(listOf("G", "C"), seg.lines[0].chords)
+			assertEquals(listOf("Verse 1"), seg.lines[0].comments)
+			assertFalse(seg.lines[0].inChorus)
+			assertEquals(4, seg.lines[0].beatCount)
+			assertEquals(0.0, seg.lines[0].precedingFixedSeconds, 1e-6)
+			assertEquals("Chorus lyric line", seg.lines[1].lyricText)
+			assertEquals(listOf("D"), seg.lines[1].chords)
+			assertTrue(seg.lines[1].inChorus)
+			assertEquals(8, seg.lines[1].beatCount)
+			assertEquals(1.5, seg.lines[1].precedingFixedSeconds, 1e-6)
+
+			val timings = seg.computeLineTimings { if (it.id == 0) 120.0 else 125.0 }
+			assertEquals(0.0, timings[0].startSeconds, 1e-6)
+			assertEquals(2.0, timings[0].endSeconds, 1e-6)
+			assertEquals(3.5, timings[1].startSeconds, 1e-6)
+			assertEquals(3.5 + 8 * (60.0 / 125.0), timings[1].endSeconds, 1e-4)
+
+			// 2. Custom AutoSyncMatcher returning ONLY bpmByLineId works for both AutoSyncAnalyzer and SongParser.
+			val customMatcher = object : AutoSyncMatcher {
+				override fun match(
+					song: SyncableSong,
+					audioPcmDecoder: AudioPcmDecoder,
+					isCancelled: () -> Boolean
+				): AutoSyncMatchResult = AutoSyncMatchResult(
+					bpmByLineId = mapOf(
+						song.segments[0].lines[0].id to 121.5,
+						song.segments[0].lines[1].id to 126.25
+					)
+				)
+			}
+			val analyzed = AutoSyncAnalyzer.analyze(
+				songInfo = songInfo,
+				variation = songInfo.variations.first(),
+				displaySettings = displaySettings,
+				supportFileResolver = resolver,
+				audioPcmDecoder = WavPcmDecoder,
+				autoSyncMatcher = customMatcher
+			)
+			assertIs<AutoSyncResult.Success>(analyzed)
+			assertTrue(analyzed.syncedSongContent.contains("{bpm:121.5}"))
+			assertTrue(analyzed.syncedSongContent.contains("{bpm:126.25}"))
+
+			val liveParser = SongParser(
+				SongLoadInfo(
+					songInfo,
+					songInfo.variations.first(),
+					ScrollingMode.Beat,
+					displaySettings,
+					displaySettings,
+					autoSyncBpm = true
+				),
+				resolver,
+				audioPcmDecoder = WavPcmDecoder,
+				autoSyncMatcher = customMatcher
+			)
+			val liveSong = liveParser.parse()
+			val liveBeats = extractBeatEvents(liveSong)
+			assertEquals(12, liveBeats.size)
+			for (i in 0 until 4)
+				assertEquals(121.5, liveBeats[i].bpm, 1e-6)
+			for (i in 4 until 12)
+				assertEquals(126.25, liveBeats[i].bpm, 1e-6)
+			assertEquals(analyzed.syncedSongContent, liveSong.syncedSongContent)
+			liveSong.recycleGraphics()
+
+			// 3. Custom SegmentTempoTracker plugged into DspAutoSyncMatcher.
+			val fixedTrackerMatcher = DspAutoSyncMatcher {
+				SegmentTempoTracker { _, _, _ -> 123.0 }
+			}
+			val dspResult = AutoSyncAnalyzer.analyze(
+				songInfo = songInfo,
+				variation = songInfo.variations.first(),
+				displaySettings = displaySettings,
+				supportFileResolver = resolver,
+				audioPcmDecoder = WavPcmDecoder,
+				autoSyncMatcher = fixedTrackerMatcher
+			)
+			assertIs<AutoSyncResult.Success>(dspResult)
+			assertTrue(dspResult.syncedSongContent.contains("{bpm:123}"))
 		} finally {
 			tempDir.deleteRecursively()
 		}

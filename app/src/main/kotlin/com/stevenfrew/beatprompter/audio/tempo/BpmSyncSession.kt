@@ -13,8 +13,8 @@ import kotlin.math.roundToInt
 import kotlin.reflect.full.findAnnotation
 
 /**
- * Tracks `{bpm}` tag rewrites and song-vs-audio coverage diagnostics during an auto-synced
- * [com.stevenfrew.beatprompter.cache.parse.SongParser] pass.
+ * Tracks `{bpm}` tag rewrites and song-vs-audio coverage diagnostics while replaying a
+ * [BpmRewritePlan] inside [BpmSyncRewriter].
  */
 internal class BpmSyncSession {
 	private sealed interface LineAction {
@@ -24,9 +24,9 @@ internal class BpmSyncSession {
 
 	private class AudioSegmentState(
 		val audioName: String,
-		val profile: OnsetProfile
+		val metrics: SegmentAudioMetrics?
 	) {
-		val lastOnsetSeconds: Double = profile.onsets.lastOrNull()?.timeSeconds ?: 0.0
+		val lastOnsetSeconds: Double = metrics?.onsetTimesSeconds?.lastOrNull() ?: 0.0
 		var beatLineCount: Int = 0
 		var unsyncedLineCount: Int = 0
 		var firstUnsyncedLineNumber: Int? = null
@@ -46,9 +46,9 @@ internal class BpmSyncSession {
 	private var activeSegment: AudioSegmentState? = null
 	private val warnings = mutableListOf<ContentParsingError>()
 
-	fun onAudioTrackStarted(audioName: String, profile: OnsetProfile) {
+	fun onAudioTrackStarted(audioName: String, metrics: SegmentAudioMetrics?) {
 		finishActiveSegment(checkLeftoverAudio = false)
-		activeSegment = AudioSegmentState(audioName, profile)
+		activeSegment = AudioSegmentState(audioName, metrics)
 	}
 
 	fun onAudioTrackStopped(checkLeftoverAudio: Boolean) {
@@ -118,13 +118,16 @@ internal class BpmSyncSession {
 				seg.lastBpm = targetBpm
 				seg.lastBpb = bpb
 				seg.lastBeatEndSeconds = max(seg.lastBeatEndSeconds, audioEndSeconds)
-				val overshoot = audioEndSeconds - seg.profile.durationSeconds
-				if (overshoot > seg.maxOvershootSeconds)
-					seg.maxOvershootSeconds = overshoot
-				if (audioElapsedSeconds >= seg.profile.durationSeconds) {
-					seg.unsyncedLineCount++
-					if (seg.firstUnsyncedLineNumber == null && lineNumber != null)
-						seg.firstUnsyncedLineNumber = lineNumber
+				val duration = seg.metrics?.durationSeconds
+				if (duration != null && duration > 0.0) {
+					val overshoot = audioEndSeconds - duration
+					if (overshoot > seg.maxOvershootSeconds)
+						seg.maxOvershootSeconds = overshoot
+					if (audioElapsedSeconds >= duration) {
+						seg.unsyncedLineCount++
+						if (seg.firstUnsyncedLineNumber == null && lineNumber != null)
+							seg.firstUnsyncedLineNumber = lineNumber
+					}
 				}
 			}
 		} else {
@@ -164,6 +167,7 @@ internal class BpmSyncSession {
 	private fun finishActiveSegment(checkLeftoverAudio: Boolean) {
 		val seg = activeSegment ?: return
 		activeSegment = null
+		val metrics = seg.metrics ?: return
 		if (seg.beatLineCount == 0 || seg.lastBpm <= 0.0)
 			return
 
@@ -193,11 +197,11 @@ internal class BpmSyncSession {
 		}
 
 		// 2. Check if the audio track still has significant beat/onset content after the song ends.
-		if (checkLeftoverAudio) {
+		if (checkLeftoverAudio && metrics.onsetTimesSeconds.isNotEmpty()) {
 			val leftoverSeconds = seg.lastOnsetSeconds - seg.lastBeatEndSeconds
 			if (leftoverSeconds > max(2.0 * barSeconds, MIN_LEFTOVER_SECONDS)) {
-				val remainingOnsets = seg.profile.onsets.count {
-					it.timeSeconds > seg.lastBeatEndSeconds + 0.5 * beatSeconds
+				val remainingOnsets = metrics.onsetTimesSeconds.count {
+					it > seg.lastBeatEndSeconds + 0.5 * beatSeconds
 				}
 				if (remainingOnsets >= MIN_LEFTOVER_ONSETS) {
 					val leftoverBeats = (leftoverSeconds / beatSeconds).roundToInt()

@@ -9,25 +9,17 @@ import com.stevenfrew.beatprompter.graphics.DisplaySettings
 import com.stevenfrew.beatprompter.song.ScrollingMode
 import com.stevenfrew.beatprompter.song.SongInfo
 import com.stevenfrew.beatprompter.song.load.SongLoadCancelEvent
+import com.stevenfrew.beatprompter.song.load.SongLoadCancelledException
 import com.stevenfrew.beatprompter.song.load.SongLoadInfo
 import com.stevenfrew.beatprompter.util.bestScrollingMode
 
-sealed interface AutoSyncResult {
-	data class ParseErrors(val errors: List<ContentParsingError>) : AutoSyncResult
-	data class NoAudioSynced(val variation: String) : AutoSyncResult
-	data class Success(
-		val variation: String,
-		val syncedSongContent: String,
-		val warnings: List<ContentParsingError>,
-	) : AutoSyncResult
-}
-
 /**
- * Runs a two-pass auto-sync analysis for a single variation of a [SongInfo]:
- * 1. Fast validation pass (`autoSyncBpm = false`) to abort immediately if the song or any included
- *    fragment has parsing errors.
- * 2. Audio-synced pass (`autoSyncBpm = true`) that produces the rewritten song text and any
- *    song-vs-audio coverage warnings.
+ * Orchestrates offline auto-sync analysis for a single variation of a [SongInfo]:
+ * 1. Parses and validates the variation (`autoSyncBpm = false`), aborting immediately if any
+ *    blocking timing/structural parse errors exist in the song or any included fragment.
+ * 2. Hands the extracted [SyncableSong] to the configured [AutoSyncMatcher].
+ * 3. Applies the returned per-line BPMs via [BpmSyncRewriter] to produce the rewritten song text
+ *    and song-vs-audio coverage warnings.
  */
 object AutoSyncAnalyzer {
 	fun analyze(
@@ -38,7 +30,8 @@ object AutoSyncAnalyzer {
 		connectedMidiDevices: Set<String> = emptySet(),
 		cancelEvent: SongLoadCancelEvent? = null,
 		progressHandler: Handler? = null,
-		audioPcmDecoder: AudioPcmDecoder = AndroidAudioPcmDecoder
+		audioPcmDecoder: AudioPcmDecoder = AndroidAudioPcmDecoder,
+		autoSyncMatcher: AutoSyncMatcher = DspAutoSyncMatcher.Default
 	): AutoSyncResult {
 		if (songInfo.errors.any { it.blocksAutoSync })
 			return AutoSyncResult.ParseErrors(songInfo.errors.distinct())
@@ -60,8 +53,10 @@ object AutoSyncAnalyzer {
 			songLoadInfo = preCheckLoadInfo,
 			supportFileResolver = supportFileResolver,
 			songLoadCancelEvent = cancelEvent,
+			songLoadHandler = progressHandler,
 			connectedMidiDevices = connectedMidiDevices,
-			audioPcmDecoder = audioPcmDecoder
+			audioPcmDecoder = audioPcmDecoder,
+			autoSyncMatcher = autoSyncMatcher
 		)
 		try {
 			val preCheckSong = preCheckParser.parse()
@@ -77,24 +72,59 @@ object AutoSyncAnalyzer {
 		if (!songInfo.isBeatScrollable(variation))
 			return AutoSyncResult.NoAudioSynced(variation)
 
-		val syncLoadInfo = preCheckLoadInfo.copy(autoSyncBpm = true)
-		val syncParser = SongParser(
-			songLoadInfo = syncLoadInfo,
-			supportFileResolver = supportFileResolver,
-			songLoadCancelEvent = cancelEvent,
-			songLoadHandler = progressHandler,
-			connectedMidiDevices = connectedMidiDevices,
-			audioPcmDecoder = audioPcmDecoder
+		val syncableSong = preCheckParser.buildSyncableSong()
+		if (syncableSong.segments.isEmpty())
+			return AutoSyncResult.NoAudioSynced(variation)
+
+		val matchResult = autoSyncMatcher.match(
+			song = syncableSong,
+			audioPcmDecoder = audioPcmDecoder,
+			isCancelled = { cancelEvent?.isCancelled == true }
 		)
-		val syncedSong = syncParser.parse()
-		val syncedContent = try {
-			syncedSong.syncedSongContent
-		} finally {
-			syncedSong.recycleGraphics()
-		}
+		if (cancelEvent?.isCancelled == true)
+			throw SongLoadCancelledException()
+
+		val rewriteOutput = BpmSyncRewriter.apply(syncableSong, matchResult)
+		val syncedContent = rewriteOutput.syncedSongContent
 		return if (syncedContent != null)
-			AutoSyncResult.Success(variation, syncedContent, (songInfo.errors + syncParser.errors).distinct())
+			AutoSyncResult.Success(
+				variation = variation,
+				syncedSongContent = syncedContent,
+				warnings = (songInfo.errors + preCheckParser.errors + rewriteOutput.warnings).distinct()
+			)
 		else
 			AutoSyncResult.NoAudioSynced(variation)
+	}
+
+	/**
+	 * Lightweight, graphics-free extraction of a [SyncableSong] for a single variation, useful for
+	 * offline research tools and custom [AutoSyncMatcher] experiments.
+	 */
+	fun extractSyncableSong(
+		songInfo: SongInfo,
+		variation: String,
+		displaySettings: DisplaySettings,
+		supportFileResolver: SupportFileResolver,
+		connectedMidiDevices: Set<String> = emptySet(),
+		cancelEvent: SongLoadCancelEvent? = null
+	): SyncableSong {
+		val scrollMode = if (songInfo.isBeatScrollable(variation))
+			ScrollingMode.Beat
+		else
+			songInfo.bestScrollingMode(variation)
+		val loadInfo = SongLoadInfo(
+			songInfo = songInfo,
+			variation = variation,
+			songLoadMode = scrollMode,
+			nativeDisplaySettings = displaySettings,
+			sourceDisplaySettings = displaySettings,
+			autoSyncBpm = false
+		)
+		return SongParser(
+			songLoadInfo = loadInfo,
+			supportFileResolver = supportFileResolver,
+			songLoadCancelEvent = cancelEvent,
+			connectedMidiDevices = connectedMidiDevices
+		).extractSyncableSong()
 	}
 }

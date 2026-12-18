@@ -2,34 +2,6 @@ package com.stevenfrew.beatprompter.cache.parse.tab
 
 import com.stevenfrew.beatprompter.cache.parse.tag.song.TabMode
 
-sealed class TabTechnique {
-	object None : TabTechnique()
-	object HammerOn : TabTechnique()
-	object PullOff : TabTechnique()
-	data class Slide(val targetFret: Int?, val isUp: Boolean) : TabTechnique()
-	data class Bend(val targetFret: Int?, val releaseFret: Int?) : TabTechnique()
-}
-
-data class TabNote(
-	val stringIndex: Int,
-	val fret: Int,
-	val fretText: String,
-	val columnIndex: Int,
-	val technique: TabTechnique = TabTechnique.None
-)
-
-data class Tab(
-	val mode: TabMode,
-	val stringNames: List<String>,
-	val notes: List<TabNote>,
-	val minFret: Int,
-	val maxFret: Int,
-	val minStringIndex: Int,
-	val maxStringIndex: Int,
-	val totalColumns: Int,
-	val stepDelayMillis: Long = 400L
-)
-
 object TabParser {
 	private data class ParsedFret(val fret: Int, val consumedChars: Int)
 

@@ -12,11 +12,6 @@ import com.stevenfrew.beatprompter.cache.parse.tag.Visible
 import com.stevenfrew.beatprompter.cache.parse.tag.find.Type
 import com.stevenfrew.beatprompter.util.splitAndTrim
 
-enum class TabMode {
-	Static,
-	Animated
-}
-
 @Timing
 @OncePerLine
 @Visible
