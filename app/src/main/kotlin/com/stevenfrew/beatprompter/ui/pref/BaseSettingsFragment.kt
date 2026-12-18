@@ -22,17 +22,15 @@ open class BaseSettingsFragment(private val prefsResourceId: Int) :
 		super.onDestroy()
 	}
 
+	protected fun showPreferenceDialog(dialog: BasePreferenceDialogFragment, tag: String) {
+		if (childFragmentManager.findFragmentByTag(tag) == null)
+			dialog.show(childFragmentManager, tag)
+	}
+
 	override fun onDisplayPreferenceDialog(preference: Preference) =
-		if (preference is SeekBarPreference) {
-			val f: SeekBarPreferenceDialog = SeekBarPreferenceDialog.newInstance(
-				preference.key,
-				preference.suffix,
-				preference.max,
-				preference.offset
-			)
-			f.setTargetFragment(this, 0)
-			f.show(parentFragmentManager, "seekBarDialog")
-		} else
+		if (preference is SeekBarPreference)
+			showPreferenceDialog(SeekBarPreferenceDialog.newInstance(preference.key), "seekBarDialog")
+		else
 			super.onDisplayPreferenceDialog(preference)
 
 	class NoOpSettingsEventHandler internal constructor() :

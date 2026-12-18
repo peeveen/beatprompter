@@ -1,66 +1,59 @@
 plugins {
 	alias(libs.plugins.android.application)
-	alias(libs.plugins.kotlin.android)
 }
 
 android {
 	compileSdk = 37
 	buildFeatures {
 		buildConfig = true
+		viewBinding = true
 	}
 	defaultConfig {
-		applicationId "com.stevenfrew.beatprompter"
+		applicationId = "com.stevenfrew.beatprompter"
 		minSdk = 26
-		// Enabling multidex support.
-		multiDexEnabled true
 		targetSdk = 37
 		resourceConfigurations += ['en', 'fr', 'pt', 'de', 'es', 'it', 'sv', 'pl', 'nl', 'el', 'ru']
-		versionCode 626
-		versionName "1.85"
+		versionCode = 626
+		versionName = "1.85"
 	}
 	signingConfigs {
 		debug {
-			storeFile file("beatprompter.keystore")
-			storePassword "beatprompter"
-			keyAlias "beatprompter"
-			keyPassword "beatprompter"
+			storeFile = file("beatprompter.keystore")
+			storePassword = "beatprompter"
+			keyAlias = "beatprompter"
+			keyPassword = "beatprompter"
 		}
 		release {
-			storeFile file("beatprompter.keystore")
-			storePassword "beatprompter"
-			keyAlias "beatprompter"
-			keyPassword "beatprompter"
+			storeFile = file("beatprompter.keystore")
+			storePassword = "beatprompter"
+			keyAlias = "beatprompter"
+			keyPassword = "beatprompter"
 		}
 	}
 	buildTypes {
 		debug {
-			debuggable true
+			debuggable = true
 		}
 		release {
-			minifyEnabled true
+			minifyEnabled = true
 			proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-			signingConfig signingConfigs.release
+			signingConfig = signingConfigs.release
 		}
 	}
-	packagingOptions {
+	packaging {
 		resources {
 			excludes += ['META-INF/LICENSE']
 			pickFirsts += ['META-INF/DEPENDENCIES']
 		}
 	}
 	compileOptions {
-		sourceCompatibility JavaVersion.VERSION_21
-		targetCompatibility JavaVersion.VERSION_21
+		sourceCompatibility = JavaVersion.VERSION_21
+		targetCompatibility = JavaVersion.VERSION_21
 	}
 	sourceSets {
-		main.kotlin.srcDirs += 'src/main/kotlin/'
-		test.kotlin.srcDirs += 'src/test/kotlin'
-		test.resources.srcDirs += 'src/test/data'
+		test.resources.directories.add('src/test/data')
 	}
-	namespace 'com.stevenfrew.beatprompter'
-	buildFeatures {
-		viewBinding true
-	}
+	namespace = 'com.stevenfrew.beatprompter'
 	testOptions {
 		unitTests.all {
 			def corpusProps = [
@@ -100,7 +93,6 @@ dependencies {
 	implementation fileTree(dir: 'libs', include: ['*.jar'])
 	implementation(libs.google.api.client.android)
 	implementation(libs.google.api.services.drive)
-	implementation libs.androidx.multidex
 	implementation libs.play.services.auth
 	implementation libs.play.services.plus
 	implementation libs.androidx.legacy.support.v4
