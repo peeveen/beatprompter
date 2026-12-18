@@ -102,6 +102,7 @@ interface Preferences {
 	val beatCounterHeight: Int
 	val includeVariationsInFilterList: Boolean
 	val sendInitialMidiMessagesEvent: SendInitialMidiMessagesEvent
+	val showMidiCommandConfirmation: Boolean
 
 	fun getStringPreference(key: String, default: String): String
 	fun getStringSetPreference(key: String, default: Set<String>): Set<String>

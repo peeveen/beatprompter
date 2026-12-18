@@ -532,4 +532,6 @@ Texte und [Em]Akkorde im Takt anzeigt.\n
 	<string name="copy_to_clipboard">In Zwischenablage kopieren</string>
 	<string name="pref_useDisplayCutoutArea_title">Display-Aussparung nutzen</string>
 	<string name="pref_useDisplayCutoutArea_summary">Songanzeige in den Bereich der Kamera-Aussparung erweitern, um den gesamten Bildschirm zu nutzen.</string>
+	<string name="pref_showMidiCommandConfirmation_title">MIDI-Befehlsbestätigung anzeigen</string>
+	<string name="pref_showMidiCommandConfirmation_summary">Ein Pop-up anzeigen, wenn ein MIDI-Befehl aus der MIDI-Befehlsliste ausgeführt wird.</string>
 </resources>

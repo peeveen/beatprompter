@@ -185,14 +185,15 @@ class SongListFragment
 		} else if (selectedFilter is MidiCommandsFilter) {
 			val alias = adapter.getItem(position) as Alias
 			Midi.executeMidiCommand(alias)
-			Toast.makeText(
-				context,
-				BeatPrompter.appResources.getString(
-					R.string.executed_midi_command,
-					alias.commandName ?: alias.name
-				),
-				Toast.LENGTH_SHORT
-			).show()
+			if (BeatPrompter.preferences.showMidiCommandConfirmation)
+				Toast.makeText(
+					context,
+					BeatPrompter.appResources.getString(
+						R.string.executed_midi_command,
+						alias.commandName ?: alias.name
+					),
+					Toast.LENGTH_SHORT
+				).show()
 		} else if (selectedFilter is UltimateGuitarFilter) {
 			val songToLoad = adapter.getItem(position) as PlaylistNode
 			if (songToLoad.songInfo is UltimateGuitarSongInfo && !SongLoadQueueWatcherTask.isAlreadyLoadingSong(

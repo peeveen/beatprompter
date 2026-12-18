@@ -532,4 +532,6 @@ les paroles et [Em]accords en rythme.\n
 	<string name="copy_to_clipboard">Copier dans le presse-papiers</string>
 	<string name="pref_useDisplayCutoutArea_title">Utiliser la zone d\'encoche</string>
 	<string name="pref_useDisplayCutoutArea_summary">Étendre l\'affichage de la chanson dans la zone de la caméra / de l\'encoche pour utiliser tout l\'écran.</string>
+	<string name="pref_showMidiCommandConfirmation_title">Afficher la confirmation de commande MIDI</string>
+	<string name="pref_showMidiCommandConfirmation_summary">Afficher un message contextuel lorsqu\'une commande MIDI est exécutée depuis la liste des commandes MIDI.</string>
 </resources>

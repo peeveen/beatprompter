@@ -532,4 +532,6 @@ songteksten en [Em]akkoorden op de maat toont.\n
 	<string name="copy_to_clipboard">Kopiëren naar klembord</string>
 	<string name="pref_useDisplayCutoutArea_title">Schermuitsparing gebruiken</string>
 	<string name="pref_useDisplayCutoutArea_summary">Breid de songweergave uit tot in het gebied van de camera-uitsparing om het volledige scherm te benutten.</string>
+	<string name="pref_showMidiCommandConfirmation_title">Bevestiging van MIDI-opdracht weergeven</string>
+	<string name="pref_showMidiCommandConfirmation_summary">Een pop-upbericht weergeven wanneer een MIDI-opdracht wordt uitgevoerd vanuit de lijst met MIDI-opdrachten.</string>
 </resources>

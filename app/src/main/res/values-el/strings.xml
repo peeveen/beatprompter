@@ -532,4 +532,6 @@
 	<string name="copy_to_clipboard">Αντιγραφή στο πρόχειρο</string>
 	<string name="pref_useDisplayCutoutArea_title">Χρήση περιοχής εγκοπής οθόνης</string>
 	<string name="pref_useDisplayCutoutArea_summary">Επέκταση της προβολής τραγουδιού στην περιοχή της κάμερας / εγκοπής για χρήση ολόκληρης της οθόνης.</string>
+	<string name="pref_showMidiCommandConfirmation_title">Εμφάνιση επιβεβαίωσης εντολής MIDI</string>
+	<string name="pref_showMidiCommandConfirmation_summary">Εμφάνιση αναδυόμενου μηνύματος όταν εκτελείται μια εντολή MIDI από τη λίστα εντολών MIDI.</string>
 </resources>

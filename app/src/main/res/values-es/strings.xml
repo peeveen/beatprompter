@@ -532,4 +532,6 @@ letras y [Em]acordes al compás del ritmo.\n
 	<string name="copy_to_clipboard">Copiar al portapapeles</string>
 	<string name="pref_useDisplayCutoutArea_title">Usar área del recorte de pantalla</string>
 	<string name="pref_useDisplayCutoutArea_summary">Extender la pantalla de la canción al área del recorte / muesca de la cámara para usar toda la pantalla.</string>
+	<string name="pref_showMidiCommandConfirmation_title">Mostrar confirmación de comando MIDI</string>
+	<string name="pref_showMidiCommandConfirmation_summary">Mostrar un mensaje emergente cuando se ejecuta un comando MIDI desde la lista de comandos MIDI.</string>
 </resources>

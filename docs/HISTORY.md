@@ -123,6 +123,8 @@ Versions prior to 1.70 are not listed.
 	- Migrated from deprecated OneDrive SDK to Microsoft Graph SDK.
 	- Migrated to latest Google Drive authentication system.
 	- Fixed Dropbox authentication error.
+- The MIDI command "sent" confirmation popup will no longer appear by default. It can be re-enabled
+	via a new preference.
 - Now targets Android SDK 37 (hopefully no ill-effects)
 
 ## 1.84

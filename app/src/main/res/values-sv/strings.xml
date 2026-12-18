@@ -532,4 +532,6 @@ text och [Em]ackord i takt med musiken.\n
 	<string name="copy_to_clipboard">Kopiera till urklipp</string>
 	<string name="pref_useDisplayCutoutArea_title">Använd skärmutskärningsområdet</string>
 	<string name="pref_useDisplayCutoutArea_summary">Utöka låtvisningen in i kamerautskärningen för att utnyttja hela skärmen.</string>
+	<string name="pref_showMidiCommandConfirmation_title">Visa bekräftelse av MIDI-kommando</string>
+	<string name="pref_showMidiCommandConfirmation_summary">Visa ett popup-meddelande när ett MIDI-kommando körs från listan med MIDI-kommandon.</string>
 </resources>

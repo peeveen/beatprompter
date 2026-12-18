@@ -532,4 +532,6 @@ testi e [Em]accordi a tempo con il ritmo.\n
 	<string name="copy_to_clipboard">Copia negli appunti</string>
 	<string name="pref_useDisplayCutoutArea_title">Usa area ritaglio schermo</string>
 	<string name="pref_useDisplayCutoutArea_summary">Estendi la visualizzazione del brano nell\'area del ritaglio / notch della fotocamera per utilizzare l\'intero schermo.</string>
+	<string name="pref_showMidiCommandConfirmation_title">Mostra conferma comando MIDI</string>
+	<string name="pref_showMidiCommandConfirmation_summary">Mostra un messaggio pop-up quando viene eseguito un comando MIDI dall\'elenco dei comandi MIDI.</string>
 </resources>

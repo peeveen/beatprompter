@@ -583,6 +583,9 @@ abstract class AbstractPreferences(
 	override val includeVariationsInFilterList: Boolean
 		get() = getBooleanPreference(R.string.pref_includeVariationsInFilterList_key, false)
 
+	override val showMidiCommandConfirmation: Boolean
+		get() = getBooleanPreference(R.string.pref_showMidiCommandConfirmation_key, false)
+
 	private fun getIntPreference(
 		prefResourceString: Int,
 		prefDefaultResourceString: Int,

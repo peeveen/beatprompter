@@ -102,7 +102,8 @@ class MockPreferences(
 	override val useUnicodeEllipsis: Boolean = false,
 	override val beatCounterHeight: Int = 4,
 	override val includeVariationsInFilterList: Boolean = false,
-	override val sendInitialMidiMessagesEvent: SendInitialMidiMessagesEvent = SendInitialMidiMessagesEvent.AtTitleScreen
+	override val sendInitialMidiMessagesEvent: SendInitialMidiMessagesEvent = SendInitialMidiMessagesEvent.AtTitleScreen,
+	override val showMidiCommandConfirmation: Boolean = false
 ) : Preferences {
 	override fun getStringPreference(key: String, default: String): String =
 		TODO("Not yet implemented")
