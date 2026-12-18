@@ -36,7 +36,9 @@ import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import android.widget.ToggleButton
+import androidx.activity.result.ActivityResult
 import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.widget.SearchView
 import androidx.core.content.ContextCompat.getSystemService
@@ -90,6 +92,7 @@ import com.stevenfrew.beatprompter.song.load.SongLoadQueueWatcherTask
 import com.stevenfrew.beatprompter.storage.EditableStorage
 import com.stevenfrew.beatprompter.storage.Storage
 import com.stevenfrew.beatprompter.storage.StorageType
+import com.stevenfrew.beatprompter.storage.googledrive.GoogleDriveAuthHost
 import com.stevenfrew.beatprompter.ui.filter.AllSongsFilter
 import java.util.Locale
 import com.stevenfrew.beatprompter.ui.filter.Filter
@@ -129,6 +132,7 @@ class SongListFragment
 	SearchView.OnQueryTextListener,
 	AdapterView.OnItemLongClickListener,
 	SharedPreferences.OnSharedPreferenceChangeListener,
+	GoogleDriveAuthHost,
 	CoroutineScope {
 	private val coroutineJob = Job()
 	override val coroutineContext: CoroutineContext
@@ -146,6 +150,22 @@ class SongListFragment
 	private var selectedFilter: Filter = AllSongsFilter(mutableListOf())
 	private var imageDictionary: Map<String, Bitmap> = mapOf()
 	private var missingIconBitmap: android.graphics.Bitmap? = null
+
+	private var pendingGoogleDriveAuthCallback: ((ActivityResult) -> Unit)? = null
+	private val googleDriveAuthLauncher =
+		registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+			val callback = pendingGoogleDriveAuthCallback
+			pendingGoogleDriveAuthCallback = null
+			callback?.invoke(result)
+		}
+
+	override fun launchGoogleDriveAuthorization(
+		request: IntentSenderRequest,
+		onResult: (ActivityResult) -> Unit
+	) {
+		pendingGoogleDriveAuthCallback = onResult
+		googleDriveAuthLauncher.launch(request)
+	}
 
 	private val songLauncher: ActivityResultLauncher<Intent> =
 		registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->

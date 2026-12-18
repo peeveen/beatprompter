@@ -1,12 +1,11 @@
 package com.stevenfrew.beatprompter.ui.pref
 
-import android.app.Activity
 import android.content.Context
-import android.content.Intent
 import android.content.SharedPreferences
 import android.os.Bundle
 import android.widget.Toast
-import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.ActivityResult
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
@@ -18,18 +17,28 @@ import com.stevenfrew.beatprompter.storage.FolderInfo
 import com.stevenfrew.beatprompter.storage.FolderSelectionListener
 import com.stevenfrew.beatprompter.storage.Storage
 import com.stevenfrew.beatprompter.storage.StorageType
+import com.stevenfrew.beatprompter.storage.googledrive.GoogleDriveAuthHost
 import com.stevenfrew.beatprompter.ui.IndeterminateProgressDialog
 import com.stevenfrew.beatprompter.util.Utils
 
 class FileSettingsFragment : PreferenceFragmentCompat(),
-	SharedPreferences.OnSharedPreferenceChangeListener {
-	val mGoogleDriveAuthenticator: ActivityResultLauncher<Intent> =
-		registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-			if (result.resultCode == Activity.RESULT_OK)
-				mOnGoogleDriveAuthenticated?.invoke()
-			else
-				mOnGoogleDriveAuthenticationFailed?.invoke()
+	SharedPreferences.OnSharedPreferenceChangeListener,
+	GoogleDriveAuthHost {
+	private var pendingGoogleDriveAuthCallback: ((ActivityResult) -> Unit)? = null
+	private val googleDriveAuthLauncher =
+		registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+			val callback = pendingGoogleDriveAuthCallback
+			pendingGoogleDriveAuthCallback = null
+			callback?.invoke(result)
 		}
+
+	override fun launchGoogleDriveAuthorization(
+		request: IntentSenderRequest,
+		onResult: (ActivityResult) -> Unit
+	) {
+		pendingGoogleDriveAuthCallback = onResult
+		googleDriveAuthLauncher.launch(request)
+	}
 
 	override fun onSharedPreferenceChanged(prefs: SharedPreferences, key: String?) {
 		if (key == getString(R.string.pref_cloudPath_key))
@@ -120,10 +129,5 @@ class FileSettingsFragment : PreferenceFragmentCompat(),
 		} else
 			Toast.makeText(activity, getString(R.string.no_cloud_storage_system_set), Toast.LENGTH_LONG)
 				.show()
-	}
-
-	companion object {
-		internal var mOnGoogleDriveAuthenticated: (() -> Unit)? = null
-		internal var mOnGoogleDriveAuthenticationFailed: (() -> Unit)? = null
 	}
 }
