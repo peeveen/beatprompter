@@ -1,5 +1,4 @@
 [versions]
-adal = "1.16.3" # never ever change this
 agp = "9.5.3"
 appcompat = "1.8.0"
 appintro = "v4.2.2"
@@ -24,6 +23,7 @@ listenablefuture = "9999.0-empty-to-avoid-conflict-with-guava"
 material = "1.14.0"
 media = "1.8.0"
 media3Exoplayer = "1.11.1" # Test latency before committing to an upgrade!
+msal = "8.7.1"
 playServicesAuth = "22.0.0"
 playServicesPlus = "17.0.0"
 preferenceKtx = "1.2.1"
@@ -33,7 +33,6 @@ junitVersion = "1.3.0"
 ultimateGuitar = "1.2.0"
 
 [libraries]
-adal = { module = "com.microsoft.aad:adal", version.ref = "adal" }
 androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat" }
 androidx-browser = { module = "androidx.browser:browser", version.ref = "browser" }
 androidx-legacy-support-v4 = { module = "androidx.legacy:legacy-support-v4", version.ref = "legacySupportV4" }
@@ -60,6 +59,7 @@ kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutine
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "kotlinxCoroutinesCore" }
 listenablefuture = { module = "com.google.guava:listenablefuture", version.ref = "listenablefuture" }
 material = { module = "com.google.android.material:material", version.ref = "material" }
+msal = { module = "com.microsoft.identity.client:msal", version.ref = "msal" }
 play-services-auth = { module = "com.google.android.gms:play-services-auth", version.ref = "playServicesAuth" }
 play-services-plus = { module = "com.google.android.gms:play-services-plus", version.ref = "playServicesPlus" }
 rxjava = { module = "io.reactivex.rxjava2:rxjava", version.ref = "rxjava" }

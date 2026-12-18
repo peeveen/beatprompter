@@ -19,6 +19,8 @@
 -dontwarn com.microsoft.**
 -dontwarn com.nimbusds.**
 -dontwarn com.rarepebble.**
+-dontwarn jdk.net.ExtendedSocketOptions
+-dontwarn jdk.net.Sockets
 
 -keepattributes *Annotation*,Signature
 
@@ -28,7 +30,6 @@
 -keep class com.stevenfrew.beatprompter.** {*;}
 -keep class androidx.core.app.CoreComponentFactory {*;}
 # Cloud storage stuff that ProGuard incorrectly reckons we don't need.
--keep class com.onedrive.sdk.extensions.** {*;}
 -keep class * extends com.google.api.client.json.GenericJson {*;}
 -keep class com.google.api.services.drive.** {*;}
 -keep class org.apache.** { *; }

@@ -22,8 +22,12 @@ allprojects {
 		maven {
 			url = "https://jitpack.io"
 		}
-		flatDir {
-			dirs "obsoleteLibs"
+		maven {
+			name = "Duo-SDK-Feed"
+			url = "https://pkgs.dev.azure.com/MicrosoftDeviceSDK/DuoSDK-Public/_packaging/Duo-SDK-Feed/maven/v1"
+			content {
+				includeGroup 'com.microsoft.device.display'
+			}
 		}
 	}
 }

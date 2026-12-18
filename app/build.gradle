@@ -107,7 +107,7 @@ dependencies {
 	implementation libs.rxjava
 	implementation libs.commons.io
 	implementation libs.gson
-	implementation libs.adal
+	implementation libs.msal
 	implementation libs.kotlin.stdlib.jdk7
 	implementation libs.kotlin.reflect
 	implementation libs.kotlinx.coroutines.core
@@ -117,12 +117,6 @@ dependencies {
 	implementation libs.androidx.preference.ktx
 	implementation libs.androidx.lifecycle.viewmodel.android
 	implementation libs.ultimateguitar
-
-	// OneDrive
-	implementation "com.microsoft.services.msa:msa-auth:0.8.6@aar"
-	implementation('com.onedrive.sdk:onedrive-sdk-android:1.3.1@aar') {
-		transitive = false
-	}
 
 	testImplementation libs.junit
 	testImplementation libs.kotlin.test
