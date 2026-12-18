@@ -267,6 +267,43 @@ class TestAudioTempoTracking {
 	}
 
 	@Test
+	fun testTempoTrackerDoesNotHalfBeatAliasAcrossStopTimeSlowdown() {
+		// Eighth-note subdivided groove (~158 BPM) with a 4-beat stop-time pullback (~150 BPM)
+		// that shifts the 8th-note phase by ~180 degrees (~95ms). Including r1 alongside r2 in
+		// tempo selection prevents aliasing +1 eighth-note forward onto the off-beats.
+		val onsets = mutableListOf<Onset>()
+		val trueBeats = mutableListOf<Double>()
+		var t = 0.0
+		for (b in 0 until 80) {
+			trueBeats.add(t)
+			val isBreak = b in 28..31
+			val bpm = if (isBreak) 150.0 else 158.0
+			val period = 60.0 / bpm
+			if (!isBreak || b == 28 || b == 31)
+				onsets.add(Onset(t, if (b % 4 == 3) 0.35 else 0.20))
+			if (!isBreak)
+				onsets.add(Onset(t + period * 0.5, 0.15))
+			t += period
+		}
+		trueBeats.add(t)
+
+		val tracker = BeatGuidedTempoTracker(OnsetProfile(onsets, t + 1.0))
+		var syncedTime = 0.0
+		var maxErrAfterBreak = 0.0
+		for (line in 0 until 10) {
+			val bpm = tracker.effectiveBpmForSpan(syncedTime, 8, 158.0)
+			syncedTime += 8.0 * 60.0 / bpm
+			val endBeat = (line + 1) * 8
+			if (endBeat >= 32)
+				maxErrAfterBreak = maxOf(maxErrAfterBreak, abs(syncedTime - trueBeats[endBeat]))
+		}
+		assertTrue(
+			maxErrAfterBreak < 0.06,
+			"Expected <60ms error after stop-time slowdown without half-beat slip, got ${maxErrAfterBreak * 1000}ms"
+		)
+	}
+
+	@Test
 	fun testSongParserAutoSyncBpmFollowsDriftingWav() {
 		val tempDir = kotlin.io.path.createTempDirectory("songparser_autosync_test").toFile()
 		try {

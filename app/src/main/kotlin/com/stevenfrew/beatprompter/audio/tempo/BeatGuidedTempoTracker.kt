@@ -259,10 +259,11 @@ class BeatGuidedTempoTracker(private val profile: OnsetProfile) : SegmentTempoTr
 			val subConfidence = r2 * SUBDIVISION_CONFIDENCE_WEIGHT
 			val usedSubdivision = subConfidence > r1
 			val rawConfidence = if (usedSubdivision) subConfidence else r1
+			val selectionScore = r1 + subConfidence
 
 			val relDiff = (bpm - priorBpm) / priorBpm
 			val prior = exp(-0.5 * (relDiff / PRIOR_SIGMA) * (relDiff / PRIOR_SIGMA))
-			val weightedScore = rawConfidence * (1.0 - PRIOR_WEIGHT + PRIOR_WEIGHT * prior)
+			val weightedScore = selectionScore * (1.0 - PRIOR_WEIGHT + PRIOR_WEIGHT * prior)
 			if (weightedScore > bestWeightedScore) {
 				bestWeightedScore = weightedScore
 				bestRawConfidence = rawConfidence
