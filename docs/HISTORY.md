@@ -119,6 +119,8 @@ Versions prior to 1.70 are not listed.
 - Added "auto-sync" functionality.
 - Added a "Use display cutout area" song display preference (off by default) to extend the song
 	display into the camera cutout / notch area and use the full screen.
+- Migrated from deprecated OneDrive SDK to Microsoft Graph SDK.
+- Migrated to latest Google Drive authentication system.
 - Now targets Android SDK 37 (hopefully no ill-effects)
 
 ## 1.84
