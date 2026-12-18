@@ -624,8 +624,12 @@ You can specify the display mode in the `{start_of_tab}` tag:
 
 Backing tracks recorded by real musicians often drift slightly in tempo over the course of a song,
 requiring manual `{bpm}` adjustments throughout the song file to stay locked to the beat. The
-**Auto-Sync** feature analyzes the backing track's beat onsets and automatically
-calculates local `{bpm}` adjustments to track that drift.
+**Auto-Sync** feature analyzes the backing track's beat onsets and automatically calculates local
+`{bpm}` adjustments to track that drift.
+
+> **Important:** Auto-Sync only fine-tunes `{bpm}` values on a song file that is **already**
+> beat-mapped for BeatPrompter. It does **not** listen to vocals or automatically synchronize plain
+> pasted lyrics/chords to an audio file.
 
 There are two ways to use Auto-Sync from the song long-press menu (for songs that have a backing
 track):
@@ -636,9 +640,9 @@ track):
 	you know work well with Auto-Sync, or enable **Settings → Audio → Always use auto-sync** to
 	activate it automatically for every compatible song variation (hiding the ad-hoc checkbox from
 	the Play Options dialog). **Use at your own risk:** running auto-sync on the fly adds loading
-  delay before every song and
-	automatic beat tracking is not guaranteed to be accurate on every track; for live gigs, prefer
-	running **Attempt auto-sync…** beforehand and saving verified `{bpm}` tags into your song file.
+	delay before every song and automatic beat tracking is not guaranteed to be accurate on every
+	track; for live gigs, prefer running **Attempt auto-sync…** beforehand and saving verified `{bpm}`
+	tags into your song file.
 - **Attempt auto-sync…**: Analyzes the backing track offline and generates an updated version of
 	the song file with the calculated `{bpm}` tags inserted, updated, or removed.
 	- If the song has multiple variations with audio tracks, you will first be asked which variation
@@ -658,6 +662,25 @@ track):
 		such as song lines extending past the end of the audio track or significant leftover beats in
 		the audio after the final line) are shown in a scrollable dialog alongside a **Copy to
 		clipboard** button so you can easily update your original song file.
+
+### What Auto-Sync Does Not Do
+
+- **It does not align plain lyrics or chords to audio**: You cannot simply copy and paste lyrics
+	from the web, attach an MP3/WAV, and expect BeatPrompter to figure out when each line is sung.
+	Auto-Sync has no speech/vocal recognition and does not read your lyrics.
+- **It does not add or fix beat counts, pauses, or audio offsets**: Your song file must already be
+	properly structured for beat-scrolling mode — with the correct number of beats/commas on every
+	line, accurate `{time}` signatures, `{pause}` tags, `{scrollbeat}` markers, and the `{audio}`
+	tag positioned so beat 1 of the song lines up with the backing track. If a line has the wrong
+	number of beats, Auto-Sync will not correct the beat count (and may distort nearby `{bpm}`
+	values trying to compensate).
+- **It does not detect tempo from scratch or track large unauthored tempo jumps**: You must still
+	author an initial `{bpm}` tag (and approximate `{bpm}` tags wherever the song intentionally
+	changes tempo by more than ±15%).
+- **It cannot reliably track free-time / rubato or beatless passages**: Auto-Sync works by detecting
+	rhythmic beat onsets (drums, bass, strumming, etc.). Sections with no clear pulse (such as
+	rubato intros/outros or held chords) should use `{pause}` or `{beatstop}`/`{beatstart}` rather
+	than expecting Auto-Sync to guess the timing.
 
 ### Requirements and Limitations
 
