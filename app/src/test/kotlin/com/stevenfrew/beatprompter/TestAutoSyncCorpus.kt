@@ -1,11 +1,17 @@
 package com.stevenfrew.beatprompter
 
 import android.util.Size
+import com.stevenfrew.beatprompter.audio.tempo.AudioPcmDecoder
 import com.stevenfrew.beatprompter.audio.tempo.AutoSyncAnalyzer
+import com.stevenfrew.beatprompter.audio.tempo.AutoSyncMatchResult
+import com.stevenfrew.beatprompter.audio.tempo.AutoSyncMatcher
 import com.stevenfrew.beatprompter.audio.tempo.AutoSyncResult
+import com.stevenfrew.beatprompter.audio.tempo.DspAutoSyncMatcher
 import com.stevenfrew.beatprompter.audio.tempo.OnsetProfile
 import com.stevenfrew.beatprompter.audio.tempo.SpectralFluxOnsetDetector
+import com.stevenfrew.beatprompter.audio.tempo.SyncableSong
 import com.stevenfrew.beatprompter.audio.tempo.WavPcmDecoder
+import com.stevenfrew.beatprompter.autosync.ProcessAutoSyncMatcher
 import com.stevenfrew.beatprompter.cache.AudioFile
 import com.stevenfrew.beatprompter.cache.Cache
 import com.stevenfrew.beatprompter.cache.CachedCloudCollection
@@ -65,6 +71,10 @@ import kotlin.test.assertEquals
  * - `autoSyncCorpusUser`: value for `[[user]]` / `{userstart:...}`.
  * - `autoSyncCorpusWriteOutput`: `true` to write rewritten `.txt` files into
  *   `app/build/reports/auto-sync-corpus/rewritten/`.
+ * - `autoSyncCorpusDumpRequests`: `true` to write `AutoSyncProcessRequest` JSON files into
+ *   `app/build/reports/auto-sync-corpus/requests/` for standalone C#/Claude Code debugging.
+ * - `autoSyncMatcherCommand`: optional external CLI command (e.g.
+ *   `dotnet run --project tools/AutoSyncAgent -- sync`) to run instead of [DspAutoSyncMatcher].
  */
 class TestAutoSyncCorpus {
 	init {
@@ -111,7 +121,14 @@ class TestAutoSyncCorpus {
 		val filenameFilter = System.getProperty("autoSyncCorpusFilter")?.takeIf { it.isNotBlank() }
 		val userName = System.getProperty("autoSyncCorpusUser").orEmpty()
 		val writeOutput = System.getProperty("autoSyncCorpusWriteOutput")?.equals("true", ignoreCase = true) == true
+		val dumpRequests = System.getProperty("autoSyncCorpusDumpRequests")?.equals("true", ignoreCase = true) == true
 		val ignoreParseErrors = System.getProperty("autoSyncCorpusIgnoreParseErrors")?.equals("true", ignoreCase = true) == true
+		val matcherCommand = System.getProperty("autoSyncMatcherCommand")?.takeIf { it.isNotBlank() }
+			?: System.getenv("BEATPROMPTER_AUTO_SYNC_MATCHER_COMMAND")?.takeIf { it.isNotBlank() }
+		val autoSyncMatcher: AutoSyncMatcher = if (matcherCommand != null)
+			ProcessAutoSyncMatcher(matcherCommand, workingDirectory = resolveRepoRoot())
+		else
+			DspAutoSyncMatcher.Default
 
 		val previousCloudItems = Cache.cachedCloudItems
 		val previousPrefs = BeatPrompter.preferences
@@ -223,6 +240,12 @@ class TestAutoSyncCorpus {
 					mkdirs()
 				}
 			}
+			val requestsDir = File(reportDir, "requests").apply {
+				if (dumpRequests) {
+					deleteRecursively()
+					mkdirs()
+				}
+			}
 
 			for (file in songCandidates) {
 				if (filenameFilter != null && !file.name.contains(filenameFilter, ignoreCase = true))
@@ -271,7 +294,9 @@ class TestAutoSyncCorpus {
 						onsetProfileCache = onsetProfileCache,
 						tempDir = tempDir,
 						rewrittenDir = if (writeOutput) rewrittenDir else null,
+						requestsDir = if (dumpRequests) requestsDir else null,
 						ignoreParseErrors = ignoreParseErrors,
+						autoSyncMatcher = autoSyncMatcher,
 						roundTripFailures = roundTripFailures
 					)
 					reports.add(report)
@@ -313,9 +338,30 @@ class TestAutoSyncCorpus {
 		onsetProfileCache: MutableMap<File, OnsetProfile>,
 		tempDir: File,
 		rewrittenDir: File?,
+		requestsDir: File?,
 		ignoreParseErrors: Boolean,
+		autoSyncMatcher: AutoSyncMatcher,
 		roundTripFailures: MutableList<String>
 	): EntryReport = try {
+		val safeBase = "${songFile.nameWithoutExtension}_$variation".replace(Regex("[^A-Za-z0-9._-]"), "_")
+		var cachedMatchResult: AutoSyncMatchResult? = null
+		val variationMatcher = object : AutoSyncMatcher {
+			override fun match(
+				song: SyncableSong,
+				audioPcmDecoder: AudioPcmDecoder,
+				isCancelled: () -> Boolean
+			): AutoSyncMatchResult {
+				cachedMatchResult?.let { return it }
+				if (requestsDir != null) {
+					val [req, _] = ProcessAutoSyncMatcher.buildRequest(song, audioPcmDecoder, isCancelled)
+					File(requestsDir, "$safeBase.sync-request.json").writeText(ProcessAutoSyncMatcher.toPrettyJson(req))
+				}
+				return autoSyncMatcher.match(song, audioPcmDecoder, isCancelled).also {
+					cachedMatchResult = it
+				}
+			}
+		}
+
 		val result = if (ignoreParseErrors) {
 			val parser = SongParser(
 				SongLoadInfo(
@@ -327,7 +373,8 @@ class TestAutoSyncCorpus {
 					autoSyncBpm = true
 				),
 				resolver,
-				audioPcmDecoder = WavPcmDecoder
+				audioPcmDecoder = WavPcmDecoder,
+				autoSyncMatcher = variationMatcher
 			)
 			val song = parser.parse()
 			val content = try {
@@ -345,7 +392,8 @@ class TestAutoSyncCorpus {
 				variation = variation,
 				displaySettings = displaySettings,
 				supportFileResolver = resolver,
-				audioPcmDecoder = WavPcmDecoder
+				audioPcmDecoder = WavPcmDecoder,
+				autoSyncMatcher = variationMatcher
 			)
 		}
 		when (result) {
@@ -378,12 +426,11 @@ class TestAutoSyncCorpus {
 			)
 
 			is AutoSyncResult.Success -> {
-				val syncedSong = parseAutoSyncedSong(songInfo, variation, displaySettings, resolver)
+				val syncedSong = parseAutoSyncedSong(songInfo, variation, displaySettings, resolver, variationMatcher)
 				val syncedBeats = extractBeatModeBeats(syncedSong)
 				val audioStarts = extractAudioStarts(syncedSong)
 				syncedSong.recycleGraphics()
 
-				val safeBase = "${songFile.nameWithoutExtension}_$variation".replace(Regex("[^A-Za-z0-9._-]"), "_")
 				val rewrittenFile = File(tempDir, "$safeBase.txt").apply { writeText(result.syncedSongContent) }
 				val rewrittenInfo = SongInfoParser(toCachedFile(rewrittenFile, tempDir)).parse()
 				val roundTripParser = SongParser(
@@ -465,11 +512,15 @@ class TestAutoSyncCorpus {
 		)
 	}
 
+	private fun resolveRepoRoot(): File =
+		File(".").canonicalFile.let { cwd -> if (cwd.name == "app") cwd.parentFile else cwd }
+
 	private fun parseAutoSyncedSong(
 		songInfo: SongFile,
 		variation: String,
 		displaySettings: DisplaySettings,
-		resolver: SupportFileResolver
+		resolver: SupportFileResolver,
+		autoSyncMatcher: AutoSyncMatcher
 	): Song = SongParser(
 		SongLoadInfo(
 			songInfo,
@@ -480,7 +531,8 @@ class TestAutoSyncCorpus {
 			autoSyncBpm = true
 		),
 		resolver,
-		audioPcmDecoder = WavPcmDecoder
+		audioPcmDecoder = WavPcmDecoder,
+		autoSyncMatcher = autoSyncMatcher
 	).parse()
 
 	private fun extractBeatModeBeats(song: Song): List<BeatEvent> {

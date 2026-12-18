@@ -71,7 +71,9 @@ android {
 				'autoSyncCorpusFilter',
 				'autoSyncCorpusUser',
 				'autoSyncCorpusWriteOutput',
-				'autoSyncCorpusIgnoreParseErrors'
+				'autoSyncCorpusDumpRequests',
+				'autoSyncCorpusIgnoreParseErrors',
+				'autoSyncMatcherCommand'
 			]
 			def localProps = new Properties()
 			def localPropsFile = rootProject.file('local.properties')
