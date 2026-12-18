@@ -530,4 +530,6 @@
 	<string name="auto_sync_completed_no_warnings">Ο αυτόματος συγχρονισμός ολοκληρώθηκε χωρίς προειδοποιήσεις. Μπορείτε να αντιγράψετε το ενημερωμένο αρχείο τραγουδιού στο πρόχειρο παρακάτω.</string>
 	<string name="auto_sync_completed_with_warnings">Ο αυτόματος συγχρονισμός ολοκληρώθηκε με τις εξής προειδοποιήσεις:</string>
 	<string name="copy_to_clipboard">Αντιγραφή στο πρόχειρο</string>
+	<string name="pref_useDisplayCutoutArea_title">Χρήση περιοχής εγκοπής οθόνης</string>
+	<string name="pref_useDisplayCutoutArea_summary">Επέκταση της προβολής τραγουδιού στην περιοχή της κάμερας / εγκοπής για χρήση ολόκληρης της οθόνης.</string>
 </resources>

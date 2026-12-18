@@ -530,4 +530,6 @@ text och [Em]ackord i takt med musiken.\n
 	<string name="auto_sync_completed_no_warnings">Autosynk slutfördes utan varningar. Du kan kopiera den uppdaterade låtfilen till urklipp nedan.</string>
 	<string name="auto_sync_completed_with_warnings">Autosynk slutfördes med följande varningar:</string>
 	<string name="copy_to_clipboard">Kopiera till urklipp</string>
+	<string name="pref_useDisplayCutoutArea_title">Använd skärmutskärningsområdet</string>
+	<string name="pref_useDisplayCutoutArea_summary">Utöka låtvisningen in i kamerautskärningen för att utnyttja hela skärmen.</string>
 </resources>

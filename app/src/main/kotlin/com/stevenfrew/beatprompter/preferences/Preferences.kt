@@ -65,6 +65,7 @@ interface Preferences {
 	val maximumManualFontSize: Int
 	val tabTextSize: Int
 	val fullWidthTabs: Boolean
+	val useDisplayCutoutArea: Boolean
 	val useExternalStorage: Boolean
 	val mimicBandLeaderDisplay: Boolean
 	val playNextSong: String

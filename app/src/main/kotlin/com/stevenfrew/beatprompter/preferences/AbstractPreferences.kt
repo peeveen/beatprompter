@@ -287,6 +287,9 @@ abstract class AbstractPreferences(
 	override val fullWidthTabs: Boolean
 		get() = getBooleanPreference(R.string.pref_fullWidthTabs_key, true)
 
+	override val useDisplayCutoutArea: Boolean
+		get() = getBooleanPreference(R.string.pref_useDisplayCutoutArea_key, false)
+
 	override val largePrint: Boolean
 		get() = getBooleanPreference(
 			R.string.pref_largePrintList_key,

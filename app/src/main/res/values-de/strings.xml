@@ -530,4 +530,6 @@ Texte und [Em]Akkorde im Takt anzeigt.\n
 	<string name="auto_sync_completed_no_warnings">Auto-Sync ohne Warnungen abgeschlossen. Du kannst die aktualisierte Songdatei unten in die Zwischenablage kopieren.</string>
 	<string name="auto_sync_completed_with_warnings">Auto-Sync wurde mit folgenden Warnungen abgeschlossen:</string>
 	<string name="copy_to_clipboard">In Zwischenablage kopieren</string>
+	<string name="pref_useDisplayCutoutArea_title">Display-Aussparung nutzen</string>
+	<string name="pref_useDisplayCutoutArea_summary">Songanzeige in den Bereich der Kamera-Aussparung erweitern, um den gesamten Bildschirm zu nutzen.</string>
 </resources>

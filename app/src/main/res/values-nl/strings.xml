@@ -530,4 +530,6 @@ songteksten en [Em]akkoorden op de maat toont.\n
 	<string name="auto_sync_completed_no_warnings">Auto-sync is zonder waarschuwingen voltooid. Je kunt het bijgewerkte nummerbestand hieronder naar het klembord kopiëren.</string>
 	<string name="auto_sync_completed_with_warnings">Auto-sync is voltooid met de volgende waarschuwingen:</string>
 	<string name="copy_to_clipboard">Kopiëren naar klembord</string>
+	<string name="pref_useDisplayCutoutArea_title">Schermuitsparing gebruiken</string>
+	<string name="pref_useDisplayCutoutArea_summary">Breid de songweergave uit tot in het gebied van de camera-uitsparing om het volledige scherm te benutten.</string>
 </resources>

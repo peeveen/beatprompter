@@ -601,7 +601,11 @@ class SongListFragment
 
 		val screenRect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
 			val wm = requireActivity().windowManager.currentWindowMetrics
-			val insets = wm.windowInsets.getInsetsIgnoringVisibility(WindowInsets.Type.systemBars())
+			val insetTypes = if (BeatPrompter.preferences.useDisplayCutoutArea)
+				WindowInsets.Type.navigationBars()
+			else
+				WindowInsets.Type.navigationBars() or WindowInsets.Type.displayCutout()
+			val insets = wm.windowInsets.getInsetsIgnoringVisibility(insetTypes)
 			Rect(0, 0, wm.bounds.width() - insets.left - insets.right, wm.bounds.height() - insets.top - insets.bottom)
 		} else
 			resources.displayMetrics.let { Rect(0, 0, it.widthPixels, it.heightPixels) }

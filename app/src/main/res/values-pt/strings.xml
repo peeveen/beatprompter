@@ -530,4 +530,6 @@ letras e [Em]acordes no ritmo da batida.\n
 	<string name="auto_sync_completed_no_warnings">Sincronização automática concluída sem avisos. Você pode copiar o arquivo de música atualizado para a área de transferência abaixo.</string>
 	<string name="auto_sync_completed_with_warnings">Sincronização automática concluída com os seguintes avisos:</string>
 	<string name="copy_to_clipboard">Copiar para a área de transferência</string>
+	<string name="pref_useDisplayCutoutArea_title">Usar área de recorte da tela</string>
+	<string name="pref_useDisplayCutoutArea_summary">Estender a exibição da música para a área de recorte / entalhe da câmera para usar a tela inteira.</string>
 </resources>

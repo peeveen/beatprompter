@@ -530,4 +530,6 @@ teksty i [Em]akordy w rytmie muzyki.\n
 	<string name="auto_sync_completed_no_warnings">Auto-sync zakończono bez ostrzeżeń. Możesz skopiować zaktualizowany plik utworu do schowka poniżej.</string>
 	<string name="auto_sync_completed_with_warnings">Auto-sync zakończono z następującymi ostrzeżeniami:</string>
 	<string name="copy_to_clipboard">Kopiuj do schowka</string>
+	<string name="pref_useDisplayCutoutArea_title">Używaj obszaru wycięcia ekranu</string>
+	<string name="pref_useDisplayCutoutArea_summary">Rozszerz wyświetlanie utworu na obszar wycięcia aparatu, aby wykorzystać cały ekran.</string>
 </resources>

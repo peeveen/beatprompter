@@ -530,4 +530,6 @@ letras y [Em]acordes al compás del ritmo.\n
 	<string name="auto_sync_completed_no_warnings">La sincronización automática finalizó sin advertencias. Puedes copiar el archivo de canción actualizado al portapapeles abajo.</string>
 	<string name="auto_sync_completed_with_warnings">La sincronización automática finalizó con las siguientes advertencias:</string>
 	<string name="copy_to_clipboard">Copiar al portapapeles</string>
+	<string name="pref_useDisplayCutoutArea_title">Usar área del recorte de pantalla</string>
+	<string name="pref_useDisplayCutoutArea_summary">Extender la pantalla de la canción al área del recorte / muesca de la cámara para usar toda la pantalla.</string>
 </resources>

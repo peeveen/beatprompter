@@ -117,6 +117,8 @@ Versions prior to 1.70 are not listed.
 	(lyrics, chords, or another visual tag) appears on the same line (timing and metadata tags are
 	still allowed).
 - Added "auto-sync" functionality.
+- Added a "Use display cutout area" song display preference (off by default) to extend the song
+	display into the camera cutout / notch area and use the full screen.
 - Now targets Android SDK 37 (hopefully no ill-effects)
 
 ## 1.84

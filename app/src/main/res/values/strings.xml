@@ -982,6 +982,10 @@ lyrics and [Em]chords in time with a beat.\n
     <string name="pref_fullWidthTabs_title">Full width guitar tabs</string>
     <string name="pref_fullWidthTabs_summary">Extend guitar tablature graphics across the full width of the screen.</string>
 
+    <string name="pref_useDisplayCutoutArea_key" translatable="false">pref_useDisplayCutoutArea</string>
+    <string name="pref_useDisplayCutoutArea_title">Use display cutout area</string>
+    <string name="pref_useDisplayCutoutArea_summary">Extend the song display into the camera cutout / notch area to use the full screen.</string>
+
     <string name="sendInitialMidiMessagesAtTitleScreenValue" translatable="false">AtTitleScreen</string>
     <string name="sendInitialMidiMessagesAfterTitleScreenValue" translatable="false">AfterTitleScreen</string>
     <string name="reparsingSongs">Updating Songs</string>

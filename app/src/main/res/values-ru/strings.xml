@@ -530,4 +530,6 @@
 	<string name="auto_sync_completed_no_warnings">Автосинхронизация завершена без предупреждений. Вы можете скопировать обновлённый файл песни в буфер обмена ниже.</string>
 	<string name="auto_sync_completed_with_warnings">Автосинхронизация завершена со следующими предупреждениями:</string>
 	<string name="copy_to_clipboard">Копировать в буфер обмена</string>
+	<string name="pref_useDisplayCutoutArea_title">Использовать область выреза экрана</string>
+	<string name="pref_useDisplayCutoutArea_summary">Расширить отображение песни на область выреза камеры, чтобы использовать весь экран.</string>
 </resources>

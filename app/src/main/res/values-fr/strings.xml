@@ -530,4 +530,6 @@ les paroles et [Em]accords en rythme.\n
 	<string name="auto_sync_completed_no_warnings">La synchronisation auto s\'est terminée sans avertissement. Vous pouvez copier le fichier mis à jour dans le presse-papiers ci-dessous.</string>
 	<string name="auto_sync_completed_with_warnings">La synchronisation auto s\'est terminée avec les avertissements suivants :</string>
 	<string name="copy_to_clipboard">Copier dans le presse-papiers</string>
+	<string name="pref_useDisplayCutoutArea_title">Utiliser la zone d\'encoche</string>
+	<string name="pref_useDisplayCutoutArea_summary">Étendre l\'affichage de la chanson dans la zone de la caméra / de l\'encoche pour utiliser tout l\'écran.</string>
 </resources>

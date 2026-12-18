@@ -530,4 +530,6 @@ testi e [Em]accordi a tempo con il ritmo.\n
 	<string name="auto_sync_completed_no_warnings">Sincronizzazione auto completata senza avvisi. Puoi copiare il file del brano aggiornato negli appunti qui sotto.</string>
 	<string name="auto_sync_completed_with_warnings">Sincronizzazione auto completata con i seguenti avvisi:</string>
 	<string name="copy_to_clipboard">Copia negli appunti</string>
+	<string name="pref_useDisplayCutoutArea_title">Usa area ritaglio schermo</string>
+	<string name="pref_useDisplayCutoutArea_summary">Estendi la visualizzazione del brano nell\'area del ritaglio / notch della fotocamera per utilizzare l\'intero schermo.</string>
 </resources>
