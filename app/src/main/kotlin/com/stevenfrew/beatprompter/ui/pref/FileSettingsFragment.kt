@@ -9,6 +9,7 @@ import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
+import com.dropbox.core.android.AuthActivity
 import com.stevenfrew.beatprompter.BeatPrompter
 import com.stevenfrew.beatprompter.R
 import com.stevenfrew.beatprompter.events.EventRouter
@@ -48,6 +49,7 @@ class FileSettingsFragment : PreferenceFragmentCompat(),
 			BeatPrompter.preferences.dropboxAccessToken = ""
 			BeatPrompter.preferences.dropboxRefreshToken = ""
 			BeatPrompter.preferences.dropboxExpiryTime = 0
+			AuthActivity.result = null
 			BeatPrompter.preferences.cloudDisplayPath = ""
 		}
 	}
@@ -119,8 +121,10 @@ class FileSettingsFragment : PreferenceFragmentCompat(),
 					BeatPrompter.preferences.cloudPath = folderInfo.id
 				}
 
-				override fun onFolderSelectedError(t: Throwable, context: Context) =
+				override fun onFolderSelectedError(t: Throwable, context: Context) {
+					progressDialog.dismiss()
 					Utils.showExceptionDialog(t, context)
+				}
 
 				override fun onFolderSelectionComplete() = progressDialog.dismiss()
 
