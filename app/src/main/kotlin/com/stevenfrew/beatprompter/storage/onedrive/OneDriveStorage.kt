@@ -1,16 +1,17 @@
 package com.stevenfrew.beatprompter.storage.onedrive
 
 import androidx.fragment.app.Fragment
-import com.onedrive.sdk.authentication.MSAAuthenticator
-import com.onedrive.sdk.concurrency.ICallback
-import com.onedrive.sdk.core.ClientException
-import com.onedrive.sdk.core.DefaultClientConfig
-import com.onedrive.sdk.core.OneDriveErrorCodes
-import com.onedrive.sdk.extensions.IItemCollectionPage
-import com.onedrive.sdk.extensions.IOneDriveClient
-import com.onedrive.sdk.extensions.Item
-import com.onedrive.sdk.extensions.OneDriveClient
-import com.onedrive.sdk.http.OneDriveServiceException
+import com.microsoft.identity.client.AcquireTokenSilentParameters
+import com.microsoft.identity.client.AuthenticationCallback
+import com.microsoft.identity.client.IAccount
+import com.microsoft.identity.client.IAuthenticationResult
+import com.microsoft.identity.client.IPublicClientApplication
+import com.microsoft.identity.client.ISingleAccountPublicClientApplication
+import com.microsoft.identity.client.PublicClientApplication
+import com.microsoft.identity.client.SignInParameters
+import com.microsoft.identity.client.SilentAuthenticationCallback
+import com.microsoft.identity.client.exception.MsalException
+import com.microsoft.identity.client.exception.MsalUiRequiredException
 import com.stevenfrew.beatprompter.BeatPrompter
 import com.stevenfrew.beatprompter.Logger
 import com.stevenfrew.beatprompter.R
@@ -32,19 +33,13 @@ import com.stevenfrew.beatprompter.util.toHashString
 import io.reactivex.subjects.PublishSubject
 import kotlinx.coroutines.Dispatchers
 import java.io.File
-import java.io.FileOutputStream
 import kotlin.coroutines.CoroutineContext
 
 /**
- * OneDrive implementation of the storage system.
+ * OneDrive implementation of the storage system using MSAL and Microsoft Graph v1.0.
  */
 class OneDriveStorage(parentFragment: Fragment) :
 	Storage(parentFragment, StorageType.OneDrive) {
-
-	private val oneDriveAuthenticator = object : MSAAuthenticator() {
-		override fun getClientId(): String = ONEDRIVE_CLIENT_ID
-		override fun getScopes(): Array<String> = arrayOf("onedrive.readonly", "wl.offline_access")
-	}
 
 	override val directorySeparator: String
 		get() = "/"
@@ -56,12 +51,12 @@ class OneDriveStorage(parentFragment: Fragment) :
 		get() = BeatPrompter.appResources.getString(R.string.onedrive_string)
 
 	interface OneDriveAction {
-		fun onConnected(client: IOneDriveClient)
+		fun onConnected(client: OneDriveGraphClient)
 		fun onAuthenticationRequired()
 	}
 
 	private class GetOneDriveFolderContentsTask(
-		val mClient: IOneDriveClient,
+		val mClient: OneDriveGraphClient,
 		val mStorage: OneDriveStorage,
 		val mFolder: FolderInfo,
 		val mListener: StorageListener,
@@ -103,21 +98,18 @@ class OneDriveStorage(parentFragment: Fragment) :
 				)
 
 				Logger.log("Getting list of everything in OneDrive folder.")
-				var page: IItemCollectionPage? =
-					mClient.drive.getItems(currentFolderID).children.buildRequest().get()
-				while (page != null) {
-					if (mListener.shouldCancel())
-						break
-					val children = page.currentPage
+				mClient.listChildren(currentFolderID) { children ->
 					for (child in children) {
 						if (mListener.shouldCancel())
-							break
+							return@listChildren false
 						if (child.file != null) {
 							if (isSuitableFileToDownload(child))
 								mItemSource.onNext(
 									FileInfo(
-										child.id, child.name, child.lastModifiedDateTime.time,
-										child.file.hashes.sha1Hash ?: "",
+										child.id,
+										child.name,
+										child.lastModifiedDate,
+										child.sha1Hash ?: "",
 										if (nextFolder.parentFolder == null) "" else nextFolder.id
 									)
 								)
@@ -131,22 +123,19 @@ class OneDriveStorage(parentFragment: Fragment) :
 							mItemSource.onNext(newFolder)
 						}
 					}
-					if (mListener.shouldCancel())
-						break
-					val builder = page.nextPage
-					page = builder?.buildRequest()?.get()
+					!mListener.shouldCancel()
 				}
 			}
 			mItemSource.onComplete()
 		}
 
-		private fun isSuitableFileToDownload(childItem: Item): Boolean =
+		private fun isSuitableFileToDownload(childItem: GraphDriveItem): Boolean =
 			childItem.audio != null || childItem.image != null || childItem.name.lowercase()
 				.endsWith(".txt")
 	}
 
 	private inner class DownloadOneDriveFilesTask(
-		var mClient: IOneDriveClient,
+		var mClient: OneDriveGraphClient,
 		var mListener: StorageListener,
 		var mItemSource: PublishSubject<DownloadResult>,
 		var mMessageSource: PublishSubject<String>,
@@ -173,7 +162,7 @@ class OneDriveStorage(parentFragment: Fragment) :
 		override fun doInBackground(params: Unit, progressUpdater: suspend (Unit) -> Unit) =
 			this@OneDriveStorage.downloadFiles(mFilesToDownload, mListener, mItemSource, mMessageSource) {
 				try {
-					val driveFile = mClient.drive.getItems(it.id).buildRequest().get()
+					val driveFile = mClient.getItem(it.id)
 					if (driveFile != null) {
 						val title = it.name
 						Logger.log({ "File title: $title" })
@@ -186,62 +175,160 @@ class OneDriveStorage(parentFragment: Fragment) :
 						if (!mListener.shouldCancel()) {
 							val localFile = downloadOneDriveFile(mClient, driveFile, targetFile)
 							val updatedCloudFile = FileInfo(
-								it.id, driveFile.name, driveFile.lastModifiedDateTime.time,
-								driveFile.file.hashes.sha1Hash ?: ""
+								it.id,
+								driveFile.name,
+								driveFile.lastModifiedDate,
+								driveFile.sha1Hash ?: ""
 							)
 							SuccessfulDownloadResult(updatedCloudFile, localFile)
 						} else
 							FailedDownloadResult(it)
 					} else
 						FailedDownloadResult(it)
-				} catch (oneDriveException: OneDriveServiceException) {
-					if (oneDriveException.isError(OneDriveErrorCodes.ItemNotFound))
-						FailedDownloadResult(it)
-					else
-						throw oneDriveException
+				} catch (_: GraphItemNotFoundException) {
+					FailedDownloadResult(it)
 				}
 			}
 
 		fun File.getSha1Hash(): String = getHash("SHA-1").toHashString(40).uppercase()
 
-		private fun downloadOneDriveFile(client: IOneDriveClient, file: Item, localFile: File): File =
+		private fun downloadOneDriveFile(
+			client: OneDriveGraphClient,
+			file: GraphDriveItem,
+			localFile: File
+		): File =
 			localFile.also {
 				// If we already have the file, we must be downloading cos the database
 				// was corrupted. The existing file might be valid.
-				if (!localFile.exists() || file.file.hashes.sha1Hash == null || localFile.getSha1Hash() != file.file.hashes.sha1Hash)
-					FileOutputStream(it).use {
-						client.drive.getItems(file.id).content.buildRequest().get().use { inStream ->
-							Utils.streamToStream(inStream, it)
-						}
-					}
+				val remoteSha1 = file.sha1Hash
+				if (!localFile.exists() || remoteSha1 == null || !localFile.getSha1Hash().equals(remoteSha1, ignoreCase = true))
+					client.downloadItemContent(file.id, it)
 			}
 	}
 
-
-	private fun doOneDriveAction(action: OneDriveAction) {
-		val callback = object : ICallback<IOneDriveClient> {
-			override fun success(clientResult: IOneDriveClient) {
-				Logger.log("Signed in to OneDrive")
-				action.onConnected(clientResult)
-			}
-
-			override fun failure(error: ClientException) {
-				Logger.log("Failed to sign in to OneDrive")
-				action.onAuthenticationRequired()
-			}
+	private fun withMsalApp(onReady: (ISingleAccountPublicClientApplication) -> Unit, onFailure: () -> Unit) {
+		cachedMsalApp?.let {
+			onReady(it)
+			return
 		}
+		val appContext = parentFragment.context?.applicationContext ?: run {
+			onFailure()
+			return
+		}
+		PublicClientApplication.createSingleAccountPublicClientApplication(
+			appContext,
+			R.raw.msal_config,
+			object : IPublicClientApplication.ISingleAccountApplicationCreatedListener {
+				override fun onCreated(application: ISingleAccountPublicClientApplication) {
+					cachedMsalApp = application
+					onReady(application)
+				}
 
-		val oneDriveConfig = DefaultClientConfig.createWithAuthenticator(oneDriveAuthenticator)
-		OneDriveClient.Builder()
-			.fromConfig(oneDriveConfig)
-			.loginAndBuildClient(parentFragment.requireActivity(), callback)
+				override fun onError(exception: MsalException) {
+					Logger.log({ "Failed to initialize MSAL: ${exception.message}" })
+					onFailure()
+				}
+			}
+		)
+	}
+
+	private fun doOneDriveAction(action: OneDriveAction) =
+		withMsalApp(
+			onReady = { msalApp ->
+				msalApp.getCurrentAccountAsync(object :
+					ISingleAccountPublicClientApplication.CurrentAccountCallback {
+					override fun onAccountLoaded(activeAccount: IAccount?) =
+						handleAccount(msalApp, activeAccount, action)
+
+					override fun onAccountChanged(priorAccount: IAccount?, currentAccount: IAccount?) =
+						handleAccount(msalApp, currentAccount, action)
+
+					override fun onError(exception: MsalException) {
+						Logger.log({ "Failed to load Microsoft account: ${exception.message}" })
+						action.onAuthenticationRequired()
+					}
+				})
+			},
+			onFailure = { action.onAuthenticationRequired() }
+		)
+
+	private fun handleAccount(
+		msalApp: ISingleAccountPublicClientApplication,
+		account: IAccount?,
+		action: OneDriveAction
+	) {
+		if (account != null)
+			acquireTokenSilently(msalApp, account, action)
+		else
+			signInInteractively(msalApp, isReauth = false, action = action)
+	}
+
+	private fun acquireTokenSilently(
+		msalApp: ISingleAccountPublicClientApplication,
+		account: IAccount,
+		action: OneDriveAction
+	) {
+		val params = AcquireTokenSilentParameters.Builder()
+			.forAccount(account)
+			.fromAuthority(account.authority)
+			.withScopes(ONEDRIVE_SCOPES)
+			.withCallback(object : SilentAuthenticationCallback {
+				override fun onSuccess(authenticationResult: IAuthenticationResult) {
+					Logger.log("Signed in to OneDrive silently")
+					action.onConnected(OneDriveGraphClient(authenticationResult.accessToken))
+				}
+
+				override fun onError(exception: MsalException) {
+					Logger.log({ "Silent OneDrive sign-in failed: ${exception.message}" })
+					if (exception is MsalUiRequiredException)
+						signInInteractively(msalApp, isReauth = true, action = action)
+					else
+						action.onAuthenticationRequired()
+				}
+			})
+			.build()
+		msalApp.acquireTokenSilentAsync(params)
+	}
+
+	private fun signInInteractively(
+		msalApp: ISingleAccountPublicClientApplication,
+		isReauth: Boolean,
+		action: OneDriveAction
+	) {
+		val activity = parentFragment.activity ?: run {
+			action.onAuthenticationRequired()
+			return
+		}
+		val params = SignInParameters.builder()
+			.withActivity(activity)
+			.withScopes(ONEDRIVE_SCOPES)
+			.withCallback(object : AuthenticationCallback {
+				override fun onSuccess(authenticationResult: IAuthenticationResult) {
+					Logger.log("Signed in to OneDrive")
+					action.onConnected(OneDriveGraphClient(authenticationResult.accessToken))
+				}
+
+				override fun onError(exception: MsalException) {
+					Logger.log({ "Failed to sign in to OneDrive: ${exception.message}" })
+					action.onAuthenticationRequired()
+				}
+
+				override fun onCancel() {
+					Logger.log("Cancelled OneDrive sign-in")
+					action.onAuthenticationRequired()
+				}
+			})
+			.build()
+		if (isReauth)
+			msalApp.signInAgain(params)
+		else
+			msalApp.signIn(params)
 	}
 
 	private class GetOneDriveRootFolderTask(
-		var mClient: IOneDriveClient,
+		var mClient: OneDriveGraphClient,
 		var mRootPathSource: PublishSubject<FolderInfo>
-	) :
-		CoroutineTask<Unit, Unit, FolderInfo> {
+	) : CoroutineTask<Unit, Unit, FolderInfo> {
 		override val coroutineContext: CoroutineContext
 			get() = Dispatchers.IO
 
@@ -258,30 +345,27 @@ class OneDriveStorage(parentFragment: Fragment) :
 		override fun onError(t: Throwable) = mRootPathSource.onError(t)
 
 		override fun doInBackground(params: Unit, progressUpdater: suspend (Unit) -> Unit): FolderInfo =
-			mClient.drive.root.buildRequest().get().let {
-				FolderInfo(it.id, ONEDRIVE_ROOT_PATH, ONEDRIVE_ROOT_PATH)
-			}
+			FolderInfo(mClient.getRootFolderId(), ONEDRIVE_ROOT_PATH, ONEDRIVE_ROOT_PATH)
 	}
 
-	override fun getRootPath(listener: StorageListener, rootPathSource: PublishSubject<FolderInfo>) {
+	override fun getRootPath(listener: StorageListener, rootPathSource: PublishSubject<FolderInfo>) =
 		doOneDriveAction(object : OneDriveAction {
-			override fun onConnected(client: IOneDriveClient) {
+			override fun onConnected(client: OneDriveGraphClient) {
 				GetOneDriveRootFolderTask(client, rootPathSource).execute(Unit)
 			}
 
 			override fun onAuthenticationRequired() =
 				rootPathSource.onError(StorageException(BeatPrompter.appResources.getString(R.string.could_not_find_cloud_root_error)))
 		})
-	}
 
 	override fun downloadFiles(
 		filesToRefresh: List<FileInfo>,
 		storageListener: StorageListener,
 		itemSource: PublishSubject<DownloadResult>,
 		messageSource: PublishSubject<String>
-	) {
+	) =
 		doOneDriveAction(object : OneDriveAction {
-			override fun onConnected(client: IOneDriveClient) {
+			override fun onConnected(client: OneDriveGraphClient) {
 				try {
 					DownloadOneDriveFilesTask(
 						client,
@@ -304,7 +388,6 @@ class OneDriveStorage(parentFragment: Fragment) :
 				)
 			)
 		})
-	}
 
 	public override fun readFolderContents(
 		folder: FolderInfo,
@@ -312,9 +395,9 @@ class OneDriveStorage(parentFragment: Fragment) :
 		itemSource: PublishSubject<ItemInfo>,
 		messageSource: PublishSubject<String>,
 		recurseSubFolders: Boolean
-	) {
+	) =
 		doOneDriveAction(object : OneDriveAction {
-			override fun onConnected(client: IOneDriveClient) {
+			override fun onConnected(client: OneDriveGraphClient) {
 				GetOneDriveFolderContentsTask(
 					client,
 					this@OneDriveStorage,
@@ -334,12 +417,12 @@ class OneDriveStorage(parentFragment: Fragment) :
 				)
 			)
 		})
-	}
 
 	companion object {
 		const val ONEDRIVE_CACHE_FOLDER_NAME = "onedrive"
-		private const val ONEDRIVE_CLIENT_ID =
-			"dc584873-700c-4377-98da-d088cca5c1f5" //This is your client ID
 		private const val ONEDRIVE_ROOT_PATH = "/"
+		private val ONEDRIVE_SCOPES = listOf("Files.Read")
+		@Volatile
+		private var cachedMsalApp: ISingleAccountPublicClientApplication? = null
 	}
 }

@@ -1,9 +1,12 @@
 package com.stevenfrew.beatprompter.storage.dropbox
 
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.LifecycleOwner
 import com.dropbox.core.DbxException
 import com.dropbox.core.DbxRequestConfig
 import com.dropbox.core.android.Auth
+import com.dropbox.core.android.AuthActivity
 import com.dropbox.core.oauth.DbxCredential
 import com.dropbox.core.oauth.DbxOAuthException
 import com.dropbox.core.v2.DbxClientV2
@@ -28,6 +31,10 @@ import com.stevenfrew.beatprompter.util.Utils
 import com.stevenfrew.beatprompter.util.getHash
 import com.stevenfrew.beatprompter.util.toHashString
 import io.reactivex.subjects.PublishSubject
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.apache.commons.io.FilenameUtils
 import java.io.File
 import java.io.FileOutputStream
@@ -208,57 +215,85 @@ class DropboxStorage(parentFragment: Fragment) :
 	private fun updateDropboxCredentials(cred: DbxCredential): DbxCredential =
 		cred.also {
 			BeatPrompter.preferences.dropboxAccessToken = it.accessToken
-			BeatPrompter.preferences.dropboxRefreshToken = it.refreshToken
-			BeatPrompter.preferences.dropboxExpiryTime = it.expiresAt
+			BeatPrompter.preferences.dropboxRefreshToken = it.refreshToken ?: ""
+			BeatPrompter.preferences.dropboxExpiryTime = it.expiresAt ?: 0L
+		}
+
+	private fun consumeAuthCredential(): DbxCredential? =
+		Auth.getDbxCredential().also {
+			if (it != null)
+				AuthActivity.result = null
 		}
 
 	private fun getStoredDropboxCredentials(): DbxCredential? {
 		val storedAccessToken = BeatPrompter.preferences.dropboxAccessToken
 		val storedRefreshToken = BeatPrompter.preferences.dropboxRefreshToken
 		val storedExpiryTime = BeatPrompter.preferences.dropboxExpiryTime
-		if (storedAccessToken.isNotBlank() && storedRefreshToken.isNotBlank() && storedExpiryTime != 0L) {
-			val cred = DbxCredential(
-				storedAccessToken,
-				storedExpiryTime,
-				storedRefreshToken,
-				BeatPrompter.APP_NAME,
+		if (storedAccessToken.isBlank() || storedRefreshToken.isBlank() || storedExpiryTime == 0L)
+			return null
+		val cred = DbxCredential(
+			storedAccessToken,
+			storedExpiryTime,
+			storedRefreshToken,
+			DROPBOX_APP_KEY
+		)
+		if (!cred.aboutToExpire())
+			return cred
+		return try {
+			val refreshResult = cred.refresh(requestConfig)
+			val newCred = DbxCredential(
+				refreshResult.accessToken,
+				refreshResult.expiresAt,
+				cred.refreshToken,
 				DROPBOX_APP_KEY
 			)
-			return if (cred.aboutToExpire()) {
-				try {
-					val refreshResult = cred.refresh(requestConfig)
-					val newCred = DbxCredential(
-						refreshResult.accessToken,
-						refreshResult.expiresAt,
-						cred.refreshToken,
-						BeatPrompter.APP_NAME,
-						DROPBOX_APP_KEY
-					)
-					updateDropboxCredentials(newCred)
-				} catch (_: DbxOAuthException) {
-					return null
-				} catch (_: DbxException) {
-					return null
-				}
-			} else cred
+			updateDropboxCredentials(newCred)
+		} catch (_: DbxOAuthException) {
+			null
+		} catch (_: DbxException) {
+			null
 		}
-		return null
 	}
 
 	private fun doDropboxAction(action: DropboxAction) {
-		// Did we authenticate last time it failed?
-		val authCred = Auth.getDbxCredential()
-		val storedCred = getStoredDropboxCredentials()
-		val cred: DbxCredential? = storedCred ?: authCred
-		if (cred == null) {
-			action.onAuthenticationRequired()
-			Auth.startOAuth2PKCE(
-				parentFragment.requireContext(), DROPBOX_APP_KEY, requestConfig
-			)
-			return
+		CoroutineScope(Dispatchers.IO).launch {
+			val cred = getStoredDropboxCredentials() ?: consumeAuthCredential()
+			withContext(Dispatchers.Main) {
+				if (cred != null) {
+					updateDropboxCredentials(cred)
+					action.onConnected(DbxClientV2(requestConfig, cred))
+					return@withContext
+				}
+				val context = parentFragment.context ?: run {
+					action.onAuthenticationRequired()
+					return@withContext
+				}
+				AuthActivity.result = null
+				var paused = false
+				val observer = object : DefaultLifecycleObserver {
+					override fun onPause(owner: LifecycleOwner) {
+						paused = true
+					}
+
+					override fun onResume(owner: LifecycleOwner) {
+						if (!paused)
+							return
+						owner.lifecycle.removeObserver(this)
+						val freshCred = consumeAuthCredential()
+						if (freshCred != null) {
+							updateDropboxCredentials(freshCred)
+							action.onConnected(DbxClientV2(requestConfig, freshCred))
+						} else
+							action.onAuthenticationRequired()
+					}
+
+					override fun onDestroy(owner: LifecycleOwner) =
+						owner.lifecycle.removeObserver(this)
+				}
+				parentFragment.lifecycle.addObserver(observer)
+				Auth.startOAuth2PKCE(context, DROPBOX_APP_KEY, requestConfig)
+			}
 		}
-		updateDropboxCredentials(cred)
-		action.onConnected(DbxClientV2(requestConfig, cred.accessToken))
 	}
 
 	override fun downloadFiles(
@@ -266,20 +301,25 @@ class DropboxStorage(parentFragment: Fragment) :
 		storageListener: StorageListener,
 		itemSource: PublishSubject<DownloadResult>,
 		messageSource: PublishSubject<String>
-	) {
-		doDropboxAction(object : DropboxAction {
-			override fun onConnected(client: DbxClientV2) =
-				downloadFiles(client, storageListener, itemSource, messageSource, filesToRefresh)
+	) = doDropboxAction(object : DropboxAction {
+		override fun onConnected(client: DbxClientV2) {
+			CoroutineScope(Dispatchers.IO).launch {
+				try {
+					downloadFiles(client, storageListener, itemSource, messageSource, filesToRefresh)
+				} catch (e: Exception) {
+					itemSource.onError(e)
+				}
+			}
+		}
 
-			override fun onAuthenticationRequired() = itemSource.onError(
-				StorageException(
-					BeatPrompter.appResources.getString(
-						R.string.storage_authentication_required
-					)
+		override fun onAuthenticationRequired() = itemSource.onError(
+			StorageException(
+				BeatPrompter.appResources.getString(
+					R.string.storage_authentication_required
 				)
 			)
-		})
-	}
+		)
+	})
 
 	public override fun readFolderContents(
 		folder: FolderInfo,
@@ -287,12 +327,32 @@ class DropboxStorage(parentFragment: Fragment) :
 		itemSource: PublishSubject<ItemInfo>,
 		messageSource: PublishSubject<String>,
 		recurseSubFolders: Boolean
-	) {
+	) = doDropboxAction(object : DropboxAction {
+		override fun onConnected(client: DbxClientV2) {
+			CoroutineScope(Dispatchers.IO).launch {
+				try {
+					readFolderContents(client, folder, listener, itemSource, messageSource, recurseSubFolders)
+				} catch (e: Exception) {
+					itemSource.onError(e)
+				}
+			}
+		}
+
+		override fun onAuthenticationRequired() = itemSource.onError(
+			StorageException(
+				BeatPrompter.appResources.getString(
+					R.string.storage_authentication_required
+				)
+			)
+		)
+	})
+
+	override fun getRootPath(listener: StorageListener, rootPathSource: PublishSubject<FolderInfo>) =
 		doDropboxAction(object : DropboxAction {
 			override fun onConnected(client: DbxClientV2) =
-				readFolderContents(client, folder, listener, itemSource, messageSource, recurseSubFolders)
+				rootPathSource.onNext(FolderInfo("", DROPBOX_ROOT_PATH, DROPBOX_ROOT_PATH))
 
-			override fun onAuthenticationRequired() = itemSource.onError(
+			override fun onAuthenticationRequired() = rootPathSource.onError(
 				StorageException(
 					BeatPrompter.appResources.getString(
 						R.string.storage_authentication_required
@@ -300,10 +360,6 @@ class DropboxStorage(parentFragment: Fragment) :
 				)
 			)
 		})
-	}
-
-	override fun getRootPath(listener: StorageListener, rootPathSource: PublishSubject<FolderInfo>) =
-		rootPathSource.onNext(FolderInfo("", DROPBOX_ROOT_PATH, DROPBOX_ROOT_PATH))
 
 	companion object {
 		const val DROPBOX_CACHE_FOLDER_NAME = "dropbox"

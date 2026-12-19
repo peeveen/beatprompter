@@ -6,6 +6,13 @@ import android.graphics.PointF
 import android.os.Handler
 import com.stevenfrew.beatprompter.BeatPrompter
 import com.stevenfrew.beatprompter.R
+import com.stevenfrew.beatprompter.audio.tempo.AndroidAudioPcmDecoder
+import com.stevenfrew.beatprompter.audio.tempo.AudioPcmDecoder
+import com.stevenfrew.beatprompter.audio.tempo.AutoSyncMatcher
+import com.stevenfrew.beatprompter.audio.tempo.BpmSyncRewriter
+import com.stevenfrew.beatprompter.audio.tempo.DspAutoSyncMatcher
+import com.stevenfrew.beatprompter.audio.tempo.SyncTimelineBuilder
+import com.stevenfrew.beatprompter.audio.tempo.SyncableSong
 import com.stevenfrew.beatprompter.cache.AudioFile
 import com.stevenfrew.beatprompter.cache.Cache
 import com.stevenfrew.beatprompter.cache.parse.tab.TabParser
@@ -15,6 +22,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.song.ActivateMidiAliasesTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.ArtistTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.AudioLatencyTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.AudioTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.AutoSyncTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.BarMarkerTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.BarsPerLineTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.BarsTag
@@ -157,14 +165,14 @@ import kotlin.math.roundToInt
 	ActivateMidiAliasesTag::class,
 	DeactivateMidiAliasesTag::class,
 	AudioLatencyTag::class,
-	FragmentTag::class
+	FragmentTag::class,
+	TitleTag::class
 )
 @IgnoreTags(
 	LegacyTag::class,
 	TimeTag::class,
 	MidiSongSelectTriggerTag::class,
 	MidiProgramChangeTriggerTag::class,
-	TitleTag::class,
 	ArtistTag::class,
 	KeyTag::class,
 	RatingTag::class,
@@ -172,7 +180,8 @@ import kotlin.math.roundToInt
 	CapoTag::class,
 	YearTag::class,
 	IconTag::class,
-	FilterOnlyTag::class
+	FilterOnlyTag::class,
+	AutoSyncTag::class
 )
 /**
  * Song file parser. This returns the full information for playing the song.
@@ -182,7 +191,9 @@ class SongParser(
 	private val supportFileResolver: SupportFileResolver,
 	private val songLoadCancelEvent: SongLoadCancelEvent? = null,
 	private val songLoadHandler: Handler? = null,
-	connectedMidiDevices: Set<String> = emptySet()
+	connectedMidiDevices: Set<String> = emptySet(),
+	private val audioPcmDecoder: AudioPcmDecoder = AndroidAudioPcmDecoder,
+	private val autoSyncMatcher: AutoSyncMatcher = DspAutoSyncMatcher.Default
 ) : SongContentParser<Song>(
 	songLoadInfo.songInfo.songContentProvider,
 	songLoadInfo.initialScrollMode,
@@ -192,7 +203,6 @@ class SongParser(
 	true,
 	OverwritingVariableStore()
 ) {
-	override val title: String get() = songLoadInfo.songInfo.title
 	private var audioLatency: Int = songLoadInfo.audioLatency
 	private val activeMidiAliasSets: MutableSet<AliasSet> =
 		Cache.cachedCloudItems.midiAliasSets.filter { it.useByDefault }.toMutableSet()
@@ -238,6 +248,12 @@ class SongParser(
 	private var pendingAudioTag: AudioTag? = null
 	private var pendingBeatStartTag: BeatStartTag? = null
 	private var audioTagIndex: Int = 0
+	private var emittedLineCount: Int = 0
+	private var timelineOnly: Boolean = false
+	private val syncTimelineBuilder = SyncTimelineBuilder()
+	private var resolvedBpmOverrides: Map<Int, Double>? = null
+	private var resolvedSyncedSongContent: String? = null
+	private var resolvedSyncWarnings: List<ContentParsingError> = emptyList()
 	private var activeTabTag: StartOfTabTag? = null
 	private val activeTabLines = mutableListOf<String>()
 	private var pendingTabLineDuration: Long? = null
@@ -331,11 +347,68 @@ class SongParser(
 		)
 	}
 
+	override fun resolvePlaceholderValues(placeholderName: String, lineNumber: Int): List<String>? =
+		super.resolvePlaceholderValues(placeholderName, lineNumber)?.also {
+			check(it.size <= 1) { "SongParser expected at most one value for placeholder '$placeholderName', got ${it.size}" }
+		}
+
+	override fun parse(element: org.w3c.dom.Element?): Song {
+		if (songLoadInfo.autoSyncBpm && resolvedBpmOverrides == null) {
+			val syncableSong = SongParser(
+				songLoadInfo = songLoadInfo.copy(autoSyncBpm = false),
+				supportFileResolver = supportFileResolver,
+				songLoadCancelEvent = songLoadCancelEvent,
+				songLoadHandler = null,
+				connectedMidiDevices = connectedMidiDevices ?: emptySet(),
+				audioPcmDecoder = audioPcmDecoder,
+				autoSyncMatcher = autoSyncMatcher
+			).extractSyncableSong()
+			if (syncableSong.segments.isNotEmpty()) {
+				val matchResult = autoSyncMatcher.match(
+					song = syncableSong,
+					audioPcmDecoder = audioPcmDecoder,
+					isCancelled = { songLoadCancelEvent?.isCancelled == true }
+				)
+				if (songLoadCancelEvent?.isCancelled == true)
+					throw SongLoadCancelledException()
+				val rewriteOutput = BpmSyncRewriter.apply(syncableSong, matchResult)
+				resolvedBpmOverrides = matchResult.bpmByLineId
+				resolvedSyncedSongContent = rewriteOutput.syncedSongContent
+				resolvedSyncWarnings = rewriteOutput.warnings
+			}
+		}
+		return super.parse(element)
+	}
+
+	/**
+	 * Performs a lightweight, graphics-free parse pass that extracts a [SyncableSong] containing
+	 * all variation-resolved audio segments, beat lines, lyrics, chords, comments, and rewrite plan.
+	 */
+	fun extractSyncableSong(): SyncableSong {
+		timelineOnly = true
+		parseAllLines()
+		return buildSyncableSong()
+	}
+
+	/**
+	 * Builds a [SyncableSong] from the timeline recorded during the completed parse pass.
+	 */
+	fun buildSyncableSong(): SyncableSong =
+		syncTimelineBuilder.build(
+			title = title ?: songLoadInfo.songInfo.title,
+			artist = songLoadInfo.songInfo.artist,
+			variation = variation ?: songLoadInfo.variation,
+			originalLines = contentProvider.getUnexpandedSourceLines()
+		)
+
 	override fun parseLine(line: TextContentLine<Song>): Boolean {
 		if (songLoadCancelEvent?.isCancelled == true)
 			throw SongLoadCancelledException()
 		if (!super.parseLine(line))
 			return false
+
+		if (currentLineBeatInfo.scrollMode !== ScrollingMode.Beat)
+			syncTimelineBuilder.onAudioTrackStopped(checkLeftoverAudio = false)
 
 		val audioLatencyTag = line.tags.filterIsInstance<AudioLatencyTag>().firstOrNull()
 		if (audioLatencyTag != null)
@@ -362,7 +435,7 @@ class SongParser(
 				if (chordMap != null)
 					chordMap = lineChordMap
 			} catch (e: Exception) {
-				addError(ContentParsingError(it, e))
+				addError(ContentParsingError(it, e, blocksAutoSync = false))
 			}
 		}
 
@@ -416,22 +489,24 @@ class SongParser(
 
 		tags
 			.filterIsInstance<CommentTag>()
-			.map {
-				Song.Comment(
-					it.comment,
-					it.audience,
-					it.color
-						?: if (stopAddingStartupItems) BeatPrompter.preferences.commentColor else DEFAULT_START_SCREEN_COMMENT_COLOR,
-					Rect(nativeDeviceSettings.screenSize),
-					paint
-				)
-			}
-			.filter { it.isIntendedFor(userName) }
-			.forEach {
-				if (stopAddingStartupItems)
-					events.add(CommentEvent(songTime, it))
-				else
-					startScreenComments.add(it)
+			.forEach { tag ->
+				syncTimelineBuilder.addComment(tag.comment)
+				if (!timelineOnly) {
+					val comment = Song.Comment(
+						tag.comment,
+						tag.audience,
+						tag.color
+							?: if (stopAddingStartupItems) BeatPrompter.preferences.commentColor else DEFAULT_START_SCREEN_COMMENT_COLOR,
+						Rect(nativeDeviceSettings.screenSize),
+						paint
+					)
+					if (comment.isIntendedFor(userName)) {
+						if (stopAddingStartupItems)
+							events.add(CommentEvent(songTime, comment))
+						else
+							startScreenComments.add(comment)
+					}
+				}
 			}
 
 		// If a line has a number of bars defined, we really should treat it as a line, even if
@@ -458,6 +533,16 @@ class SongParser(
 			.firstOrNull()
 
 		val isPause = pauseTag != null
+		val lineBpmTag = tagSequence.filterIsInstance<BeatsPerMinuteTag>().firstOrNull()
+		if (lineBpmTag != null) {
+			if (currentLineBeatInfo.scrollMode !== ScrollingMode.Beat)
+				syncTimelineBuilder.onNonBeatBpmTag(lineBpmTag.bpm)
+			else if (!isLineContent || isPause)
+				syncTimelineBuilder.onDirectiveOnlyBpmLine(
+					if (line.sourceFile == null) line.lineNumber else null,
+					lineBpmTag.bpm
+				)
+		}
 
 		tags.forEach {
 			when (it) {
@@ -472,7 +557,7 @@ class SongParser(
 					else {
 						initialMidiMessages.addAll(it.messages)
 						if (it.offset.amount != 0)
-							addError(ContentParsingError(it, R.string.midi_offset_before_first_line))
+							addError(ContentParsingError(it, R.string.midi_offset_before_first_line, blocksAutoSync = false))
 					}
 				}
 			}
@@ -510,15 +595,19 @@ class SongParser(
 			// "press play" to start the song (it is expected that it ALREADY has been processed).
 			// StartEvents function as simply dummy starting-point "current" events.
 			pendingBeatStartTag?.also {
-				events.add(StartEvent(songTime))
+				if (!timelineOnly)
+					events.add(StartEvent(songTime))
 				currentBeat = 0
 				rolloverBeats.clear()
+				syncTimelineBuilder.onRolloverBeatsCleared()
 				beatsToAdjust = 0
 				pendingBeatStartTag = null
 			}
 
 			pendingAudioTag?.also {
-				if (!it.isNone) {
+				if (it.isNone)
+					syncTimelineBuilder.onAudioTrackStopped(checkLeftoverAudio = false)
+				else {
 					// Make sure file exists.
 					val mappedTracks =
 						supportFileResolver.getMappedAudioFiles(it.normalizedFilename)
@@ -536,14 +625,23 @@ class SongParser(
 						)
 					else {
 						val audioFile = mappedTracks.first()
-						events.add(
-							AudioEvent(
-								songTime,
-								audioFile,
-								it.volume,
-								!stopAddingStartupItems
+						if (!timelineOnly)
+							events.add(
+								AudioEvent(
+									songTime,
+									audioFile,
+									it.volume,
+									!stopAddingStartupItems
+								)
 							)
-						)
+						if (currentLineBeatInfo.scrollMode === ScrollingMode.Beat)
+							syncTimelineBuilder.onAudioTrackStarted(
+								audioFile.file,
+								audioFile.name,
+								audioFile.duration.takeIf { d -> d > 0L }?.let { d -> d / 1_000_000_000.0 }
+							)
+						else
+							syncTimelineBuilder.onAudioTrackStopped(checkLeftoverAudio = false)
 					}
 				}
 			}
@@ -554,6 +652,7 @@ class SongParser(
 			// rather than startup events.
 			stopAddingStartupItems = true
 
+			val rawLyricText = workLine.trim()
 			// Measuring a blank line will result in a 0x0 measurement, so we
 			// need to have SOMETHING to measure. A nice wee "down arrow" should look OK.
 			if (activeTabTag == null && imageTag == null && workLine.isBlank() && (!chordsFound || chordsFoundButNotShowingThem))
@@ -562,23 +661,35 @@ class SongParser(
 			// Generate pause events if required (may return null)
 			val pauseEvents = generatePauseEvents(songTime, pauseTag)
 			val paused = pauseEvents?.any() == true
-			if (paused || currentLineBeatInfo.scrollMode !== ScrollingMode.Beat)
+			if (paused || currentLineBeatInfo.scrollMode !== ScrollingMode.Beat) {
 				rolloverBeats.clear()
+				syncTimelineBuilder.onRolloverBeatsCleared()
+			}
 
 			if (isLineContent) {
 				// First line should always have a time of zero, so that if the user scrolls
 				// back to the start of the song, it still picks up any count-in beat events.
-				val lineStartTime = if (lines.isEmpty()) 0L else songTime
+				val lineStartTime = if (emittedLineCount == 0) 0L else songTime
 
 				// If the first line is a pause event, we need to adjust the total line time accordingly
 				// to include any count-in
-				val addToPause = if (lines.isEmpty()) songTime else 0L
+				val addToPause = if (emittedLineCount == 0) songTime else 0L
 
 				// Generate beat events (may return null in smooth mode)
+				val isEndOfTabLine = activeTabTag != null && endOfTabTag != null
 				val beatEvents = if (paused || currentLineBeatInfo.scrollMode === ScrollingMode.Smooth)
 					EventBlock(listOf(), pauseEvents?.maxOf { it.eventTime } ?: 0)
 				else
-					generateBeatEvents(songTime, metronomeOn)
+					generateBeatEvents(
+						songTime,
+						metronomeOn,
+						if (line.sourceFile == null) line.lineNumber else null,
+						rawLyricText,
+						chordTags.map { it.name },
+						thisLineIsInChorus,
+						lineBpmTag != null,
+						!isEndOfTabLine
+					)
 
 				// Calculate how long this line will last for
 				val lineDuration = calculateLineDuration(
@@ -588,116 +699,147 @@ class SongParser(
 					beatEvents
 				)
 
-				// Calculate the start and stop scroll times for this line
-				val startAndStopScrollTimes = calculateStartAndStopScrollTimes(
-					pauseTag,
-					lineStartTime + addToPause,
-					lineDuration,
-					beatEvents,
-					audioLatency
-				)
+				if (timelineOnly) {
+					var effectiveBeatEvents = beatEvents
+					var emittedLine = false
+					if (startOfTabTag != null) {
+						pendingTabLineDuration = lineDuration
+						pendingTabBeatEvents = beatEvents
+					} else if (activeTabTag != null && endOfTabTag != null) {
+						effectiveBeatEvents = pendingTabBeatEvents ?: beatEvents
+						activeTabTag = null
+						activeTabLines.clear()
+						pendingTabLineDuration = null
+						pendingTabStartAndStopScrollTimes = null
+						pendingTabBeatEvents = null
+						emittedLine = true
+					} else
+						emittedLine = true
 
-				// Create the line
-				var lineObj: Line? = null
-				var effectiveBeatEvents = beatEvents
-				if (startOfTabTag != null) {
-					pendingTabLineDuration = lineDuration
-					pendingTabStartAndStopScrollTimes = startAndStopScrollTimes
-					pendingTabBeatEvents = beatEvents
-				} else if (activeTabTag != null && endOfTabTag != null) {
-					val tabObj = TabParser.parse(
-						activeTabLines.toList(),
-						activeTabTag!!.tabMode,
-						activeTabTag!!.stepDelayMillis
-					)
-					val tabDuration = pendingTabLineDuration ?: lineDuration
-					val tabScrollTimes = pendingTabStartAndStopScrollTimes ?: startAndStopScrollTimes
-					effectiveBeatEvents = pendingTabBeatEvents ?: beatEvents
-					activeTabTag = null
-					activeTabLines.clear()
-					pendingTabLineDuration = null
-					pendingTabStartAndStopScrollTimes = null
-					pendingTabBeatEvents = null
-					lineObj = TabLine(
-						tabObj,
-						lineStartTime,
-						tabDuration,
-						currentLineBeatInfo.scrollMode,
-						nativeDeviceSettings,
-						songHeight,
-						thisLineIsInChorus,
-						tabScrollTimes
-					)
-				} else if (imageTag != null) {
-					val imageFiles =
-						supportFileResolver.getMappedImageFiles(imageTag.filename)
-					val imageFileExists = imageFiles.isNotEmpty() && imageFiles.first().file.exists()
-					if (imageFileExists)
-						try {
-							lineObj = ImageLine(
-								imageFiles.first(),
-								imageTag.scalingMode,
-								lineStartTime,
-								lineDuration,
-								currentLineBeatInfo.scrollMode,
-								nativeDeviceSettings,
-								songHeight,
-								thisLineIsInChorus,
-								startAndStopScrollTimes
-							)
-						} catch (t: Throwable) {
-							// Bitmap loading could cause error here. Even OutOfMemory!
-							addError(ContentParsingError(imageTag, t))
+					if (emittedLine) {
+						emittedLineCount++
+						if (pauseEvents == null) {
+							if (effectiveBeatEvents?.mEvents?.isNotEmpty() == true)
+								songTime = effectiveBeatEvents.mBlockEndTime
+							else
+								songTime += lineDuration
 						}
-					else {
-						if (!imageTag.isOptional) {
-							workLine = BeatPrompter.appResources.getString(R.string.missing_image_file_warning)
-							addError(ContentParsingError(imageTag, R.string.missing_image_file_warning))
-						}
-						imageTag = null
 					}
-				}
-				if (imageTag == null && lineObj == null && startOfTabTag == null)
-					lineObj = TextLine(
-						workLine,
-						tags,
-						lineStartTime,
+				} else {
+					// Calculate the start and stop scroll times for this line
+					val startAndStopScrollTimes = calculateStartAndStopScrollTimes(
+						pauseTag,
+						lineStartTime + addToPause,
 						lineDuration,
-						currentLineBeatInfo.scrollMode,
-						nativeDeviceSettings,
-						lines
-							.filterIsInstance<TextLine>()
-							.lastOrNull()?.trailingHighlightColor,
-						songHeight,
-						thisLineIsInChorus,
-						startAndStopScrollTimes,
-						lineChordMap,
-						songLoadCancelEvent
+						beatEvents,
+						audioLatency
 					)
 
-				if (lineObj != null) {
-					lines.add(lineObj)
-					events.add(LineEvent(lineObj.lineTime, lineObj))
-
-					songHeight += lineObj.measurements.lineHeight
-
-					// If a pause is going to be generated, then we don't need beats.
-					if (pauseEvents == null) {
-						// Otherwise, add any generated beats
-						if (effectiveBeatEvents?.mEvents?.isNotEmpty() == true) {
-							events.addAll(effectiveBeatEvents.mEvents)
-							songTime = effectiveBeatEvents.mBlockEndTime
+					// Create the line
+					var lineObj: Line? = null
+					var effectiveBeatEvents = beatEvents
+					if (startOfTabTag != null) {
+						pendingTabLineDuration = lineDuration
+						pendingTabStartAndStopScrollTimes = startAndStopScrollTimes
+						pendingTabBeatEvents = beatEvents
+					} else if (activeTabTag != null && endOfTabTag != null) {
+						val tabObj = TabParser.parse(
+							activeTabLines.toList(),
+							activeTabTag!!.tabMode,
+							activeTabTag!!.stepDelayMillis
+						)
+						val tabDuration = pendingTabLineDuration ?: lineDuration
+						val tabScrollTimes = pendingTabStartAndStopScrollTimes ?: startAndStopScrollTimes
+						effectiveBeatEvents = pendingTabBeatEvents ?: beatEvents
+						activeTabTag = null
+						activeTabLines.clear()
+						pendingTabLineDuration = null
+						pendingTabStartAndStopScrollTimes = null
+						pendingTabBeatEvents = null
+						lineObj = TabLine(
+							tabObj,
+							lineStartTime,
+							tabDuration,
+							currentLineBeatInfo.scrollMode,
+							nativeDeviceSettings,
+							songHeight,
+							thisLineIsInChorus,
+							tabScrollTimes
+						)
+					} else if (imageTag != null) {
+						val imageFiles =
+							supportFileResolver.getMappedImageFiles(imageTag.filename)
+						val imageFileExists = imageFiles.isNotEmpty() && imageFiles.first().file.exists()
+						if (imageFileExists)
+							try {
+								lineObj = ImageLine(
+									imageFiles.first(),
+									imageTag.scalingMode,
+									lineStartTime,
+									lineDuration,
+									currentLineBeatInfo.scrollMode,
+									nativeDeviceSettings,
+									songHeight,
+									thisLineIsInChorus,
+									startAndStopScrollTimes
+								)
+							} catch (t: Throwable) {
+								// Bitmap loading could cause error here. Even OutOfMemory!
+								addError(ContentParsingError(imageTag, t))
+							}
+						else {
+							if (!imageTag.isOptional) {
+								workLine = BeatPrompter.appResources.getString(R.string.missing_image_file_warning)
+								addError(ContentParsingError(imageTag, R.string.missing_image_file_warning, blocksAutoSync = false))
+							}
+							imageTag = null
 						}
-						// Otherwise, forget it, just bump up the song time
-						else
-							songTime += lineDuration
+					}
+					if (imageTag == null && lineObj == null && startOfTabTag == null)
+						lineObj = TextLine(
+							workLine,
+							tags,
+							lineStartTime,
+							lineDuration,
+							currentLineBeatInfo.scrollMode,
+							nativeDeviceSettings,
+							lines
+								.filterIsInstance<TextLine>()
+								.lastOrNull()?.trailingHighlightColor,
+							songHeight,
+							thisLineIsInChorus,
+							startAndStopScrollTimes,
+							lineChordMap,
+							songLoadCancelEvent
+						)
+
+					if (lineObj != null) {
+						lines.add(lineObj)
+						emittedLineCount++
+						events.add(LineEvent(lineObj.lineTime, lineObj))
+
+						songHeight += lineObj.measurements.lineHeight
+
+						// If a pause is going to be generated, then we don't need beats.
+						if (pauseEvents == null) {
+							// Otherwise, add any generated beats
+							if (effectiveBeatEvents?.mEvents?.isNotEmpty() == true) {
+								events.addAll(effectiveBeatEvents.mEvents)
+								songTime = effectiveBeatEvents.mBlockEndTime
+							}
+							// Otherwise, forget it, just bump up the song time
+							else
+								songTime += lineDuration
+						}
 					}
 				}
 			}
 			// Now add the pause events to the song (if required).
 			if (pauseEvents != null && pauseTag != null) {
-				events.addAll(pauseEvents)
+				if (!timelineOnly)
+					events.addAll(pauseEvents)
 				songTime += pauseTag.duration
+				syncTimelineBuilder.onPause(pauseTag.duration)
 			}
 		}
 		if (!isLineContent || currentLineBeatInfo.scrollMode !== ScrollingMode.Beat || isPause)
@@ -731,6 +873,9 @@ class SongParser(
 
 		val lineSequence = lines.asSequence()
 		val smoothMode = lineSequence.filter { it.scrollMode == ScrollingMode.Smooth }.any()
+
+		resolvedSyncWarnings.forEach { addError(it) }
+		val syncedSongContent = resolvedSyncedSongContent
 
 		val startScreenStrings = createStartScreenStrings()
 		val totalStartScreenTextHeight = startScreenStrings.first.sumOf { it.height }
@@ -885,7 +1030,8 @@ class SongParser(
 			audioLatency,
 			activeMidiAliasSets,
 			mutedFromStart,
-			variationBpm
+			variationBpm,
+			syncedSongContent
 		)
 	}
 
@@ -936,16 +1082,54 @@ class SongParser(
 			}.second
 		} ?: 0
 
-	private fun generateBeatEvents(startTime: Long, click: Boolean): EventBlock? {
+	private fun generateBeatEvents(
+		startTime: Long,
+		click: Boolean,
+		sourceLineNumber: Int?,
+		lyricText: String,
+		chords: List<String>,
+		inChorus: Boolean,
+		hasInlineBpmTag: Boolean,
+		recordForSync: Boolean
+	): EventBlock? {
 		if (currentLineBeatInfo.scrollMode === ScrollingMode.Smooth)
 			return null
 		var eventTime = startTime
 		val beatEvents = mutableListOf<BeatEvent>()
 		var beatThatWeWillScrollOn = 0
-		val currentTimePerBeat = Utils.nanosecondsPerBeat(currentLineBeatInfo.bpm)
 		// If the previous line scrolled early, there will still be some beats left over,
 		// so they need to be added to this beat event group.
 		val rolloverBeatCount = rolloverBeats.size
+		val simpleBeatsThisLine =
+			(currentLineBeatInfo.bpb * currentLineBeatInfo.bpl) - currentLineBeatInfo.lastScrollBeatTotalOffset
+		val rolloverUsed = min(currentLineBeatInfo.beats, rolloverBeatCount)
+		val rolloverDuration = rolloverBeats.take(rolloverUsed).sumOf { Utils.nanosecondsPerBeat(it.bpm) }
+		val newBeatsInLoop = max(0, currentLineBeatInfo.beats - rolloverBeatCount)
+		val beatsThisLinePreview = currentLineBeatInfo.beats - rolloverBeatCount + rolloverUsed
+		val newRolloverBeats = max(0, simpleBeatsThisLine - beatsThisLinePreview)
+		val newBeatCount = newBeatsInLoop + newRolloverBeats
+		val syncLineId = if (currentLineBeatInfo.scrollMode === ScrollingMode.Beat && currentLineBeatInfo.bpm > 0.0)
+			syncTimelineBuilder.onBeatLine(
+				sourceLineNumber = sourceLineNumber,
+				lyricText = lyricText,
+				chords = chords,
+				inChorus = inChorus,
+				hasInlineBpmTag = hasInlineBpmTag,
+				authoredBpm = currentLineBeatInfo.bpm,
+				bpb = currentLineBeatInfo.bpb,
+				rolloverUsed = rolloverUsed,
+				rolloverDurationNanos = rolloverDuration,
+				newBeatCount = newBeatCount,
+				newRolloverBeats = newRolloverBeats,
+				recordForSync = recordForSync
+			)
+		else
+			null
+		val effectiveBpm = if (syncLineId != null)
+			resolvedBpmOverrides?.get(syncLineId) ?: currentLineBeatInfo.bpm
+		else
+			currentLineBeatInfo.bpm
+		val currentTimePerBeat = Utils.nanosecondsPerBeat(effectiveBpm)
 		var rolloverBeatsApplied = 0
 		// We have N beats to adjust, because the BPB has changed on this line, and the
 		// previous line scrolled late, meaning that one or more beat events from the previous
@@ -992,7 +1176,7 @@ class SongParser(
 			val beatEvent = if (rolloverBeats.isEmpty())
 				BeatEvent(
 					eventTime,
-					currentLineBeatInfo.bpm,
+					effectiveBpm,
 					currentLineBeatInfo.bpb,
 					currentBeat,
 					click,
@@ -1034,8 +1218,6 @@ class SongParser(
 		}
 
 		val beatsThisLine = currentLineBeatInfo.beats - rolloverBeatCount + rolloverBeatsApplied
-		val simpleBeatsThisLine =
-			(currentLineBeatInfo.bpb * currentLineBeatInfo.bpl) - currentLineBeatInfo.lastScrollBeatTotalOffset
 		if (beatsThisLine > simpleBeatsThisLine) {
 			// This line is scrolling EARLY.
 			// We need to store some information so that the next line can adjust the rollover beats.
@@ -1050,7 +1232,7 @@ class SongParser(
 				rolloverBeats.add(
 					BeatEvent(
 						rolloverCurrentTime,
-						currentLineBeatInfo.bpm,
+						effectiveBpm,
 						currentLineBeatInfo.bpb,
 						rolloverCurrentBeat++,
 						click,
@@ -1138,7 +1320,7 @@ class SongParser(
 		minimumFontSize *= ratioMultiplier.toFloat()
 		maximumFontSize *= ratioMultiplier.toFloat()
 		if (minimumFontSize > maximumFontSize) {
-			addError(ContentParsingError(0, R.string.fontSizesAllMessedUp))
+			addError(ContentParsingError(0, R.string.fontSizesAllMessedUp, blocksAutoSync = false))
 			maximumFontSize = minimumFontSize
 		}
 		return DisplaySettings(
@@ -1513,7 +1695,8 @@ class SongParser(
 					ContentParsingError(
 						midiEvent.offset.sourceFileLineNumber,
 						midiEvent.offset.sourceFile,
-						R.string.midi_offset_is_before_start_of_song
+						R.string.midi_offset_is_before_start_of_song,
+						blocksAutoSync = false
 					)
 				)
 				newTime = 0

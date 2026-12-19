@@ -465,7 +465,7 @@ class TestVariationPlaceholder {
 	}
 
 	@Test
-	fun testExplicitVariationVariableOverridesBuiltIn() {
+	fun testRedefiningVariationVariableProducesError() {
 		val songFile = tempSongFile(
 			"test_var_override",
 			"""
@@ -476,9 +476,9 @@ class TestVariationPlaceholder {
 			"""
 		)
 		val [song, errors] = TestUtils.parseSong(songFile, variation = "Solo")
-		assertTrue(errors.isEmpty(), "Unexpected errors: $errors")
+		assertTrue(errors.isNotEmpty(), "Expected error when redefining built-in 'variation' variable")
 		assertEquals(
-			listOf("Playing Custom"),
+			listOf("Playing Solo"),
 			song.lines.filterIsInstance<TextLine>().map { it.text }
 		)
 	}

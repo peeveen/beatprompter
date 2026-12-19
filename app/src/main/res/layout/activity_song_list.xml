@@ -4,21 +4,31 @@
 	android:layout_width="match_parent"
 	android:layout_height="match_parent"
 	android:orientation="vertical"
-	android:paddingLeft="8dp"
-	android:paddingRight="8dp"
 	tools:context="com.stevenfrew.beatprompter.ui.SongListActivity">
 
-	<ListView
-		android:id="@+id/listView"
-		android:layout_width="wrap_content"
+	<androidx.viewpager2.widget.ViewPager2
+		android:id="@+id/songListPager"
+		android:layout_width="match_parent"
 		android:layout_height="0dp"
 		android:layout_weight="1" />
+
+	<LinearLayout
+		android:id="@+id/carouselIndicator"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:gravity="center"
+		android:orientation="horizontal"
+		android:paddingTop="4dp"
+		android:paddingBottom="4dp"
+		android:visibility="gone" />
 
 	<LinearLayout
 		android:id="@+id/songLoadUI"
 		android:layout_width="match_parent"
 		android:layout_height="wrap_content"
 		android:orientation="horizontal"
+		android:paddingLeft="8dp"
+		android:paddingRight="8dp"
 		android:visibility="gone">
 
 		<TextView

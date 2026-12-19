@@ -59,4 +59,5 @@ interface SongInfo {
 	fun getKeySignature(variation: String): String? = null
 	fun isSmoothScrollable(variation: String): Boolean = getVariationInfo(variation)?.isSmoothScrollable == true
 	fun hasAudio(variation: String): Boolean = getVariationInfo(variation)?.hasAudio == true
+	fun isAutoSync(variation: String): Boolean = getVariationInfo(variation)?.autoSync == true
 }

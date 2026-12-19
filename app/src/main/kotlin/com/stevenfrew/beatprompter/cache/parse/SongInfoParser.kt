@@ -13,6 +13,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.song.ActivateMidiAliasesTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.ArtistTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.AudioLatencyTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.AudioTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.AutoSyncTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.BarMarkerTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.BarsPerLineTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.BarsTag
@@ -107,6 +108,7 @@ import kotlin.reflect.KClass
 	EndOfUserExclusionTag::class,
 	BeatStopTag::class,
 	AudioTag::class,
+	AutoSyncTag::class,
 	VariationsTag::class,
 	ChordTag::class,
 	YearTag::class,
@@ -148,14 +150,17 @@ class SongInfoParser private constructor(
 ) {
 	constructor(cachedCloudFile: CachedFile) : this(cachedCloudFile, null)
 
-	private var mTitle: String? = null
-	override val title: String? get() = mTitle
 	private var artist: String? = null
 	private var key: String? = null
 	private var capo: Int = 0
 	private val transposes = mutableListOf<String>()
 	private var hasSeenContent = false
-	private var bpm: Double = 0.0
+	private var currentBpm: Double = 0.0
+	private var firstSeenBpm: Double = 0.0
+	private var firstContentBpm: Double? = null
+	private var firstBeatStartedContentBpm: Double? = null
+	private var sawBeatStart = false
+	private var inBeatStartSection = false
 	private var bars: Int = 0
 	private var firstChord: String? = null
 	private val chords: MutableList<String> = mutableListOf()
@@ -167,6 +172,7 @@ class SongInfoParser private constructor(
 	private var midiProgramChangeTrigger: MidiTrigger? = null
 	private var midiSongSelectTrigger: MidiTrigger? = null
 	private var isMixedMode = false
+	private var autoSync = false
 	private var lines = 0
 	private var rating = 0
 	private var year: Int? = null
@@ -240,7 +246,6 @@ class SongInfoParser private constructor(
 			return false
 
 		val tagSequence = line.tags.asSequence()
-		val titleTag = tagSequence.filterIsInstance<TitleTag>().firstOrNull()
 		val artistTag = tagSequence.filterIsInstance<ArtistTag>().firstOrNull()
 		val keyTag = tagSequence.filterIsInstance<KeyTag>().firstOrNull()
 		val chordTags = tagSequence.filterIsInstance<ChordTag>().toList()
@@ -250,6 +255,7 @@ class SongInfoParser private constructor(
 			tagSequence.filterIsInstance<MidiProgramChangeTriggerTag>().firstOrNull()
 		val bpmTag = tagSequence.filterIsInstance<BeatsPerMinuteTag>().firstOrNull()
 		val filterOnlyTag = tagSequence.filterIsInstance<FilterOnlyTag>().firstOrNull()
+		val autoSyncTag = tagSequence.filterIsInstance<AutoSyncTag>().firstOrNull()
 		val beatStartTag = tagSequence.filterIsInstance<BeatStartTag>().firstOrNull()
 		val beatStopTag = tagSequence.filterIsInstance<BeatStopTag>().firstOrNull()
 		val timeTag = tagSequence.filterIsInstance<TimeTag>().firstOrNull()
@@ -262,9 +268,6 @@ class SongInfoParser private constructor(
 		val capoTag = tagSequence.filterIsInstance<CapoTag>().firstOrNull()
 		val transposeTags = tagSequence.filterIsInstance<TransposeTag>().toList()
 
-		if (titleTag != null)
-			mTitle = titleTag.title
-
 		if (artistTag != null)
 			artist = artistTag.artist
 
@@ -273,6 +276,9 @@ class SongInfoParser private constructor(
 
 		if (filterOnlyTag != null)
 			isFilterOnly = true
+
+		if (autoSyncTag != null)
+			autoSync = true
 
 		chords.addAll(chordTags.map { it.name })
 		if (firstChord == null)
@@ -284,8 +290,11 @@ class SongInfoParser private constructor(
 		if (midiProgramChangeTriggerTag != null)
 			midiProgramChangeTrigger = midiProgramChangeTriggerTag.trigger
 
-		if (bpmTag != null)
-			bpm = bpmTag.bpm
+		if (bpmTag != null) {
+			currentBpm = bpmTag.bpm
+			if (firstSeenBpm == 0.0)
+				firstSeenBpm = bpmTag.bpm
+		}
 
 		if (linePauseDuration > 0L)
 			totalPauseDuration += linePauseDuration
@@ -295,6 +304,11 @@ class SongInfoParser private constructor(
 
 		if (beatStartTag != null || beatStopTag != null)
 			isMixedMode = true
+		if (beatStartTag != null && beatStopTag == null) {
+			sawBeatStart = true
+			inBeatStartSection = true
+		} else if (beatStopTag != null && beatStartTag == null)
+			inBeatStartSection = false
 
 		if (ratingTag != null)
 			rating = ratingTag.rating
@@ -314,6 +328,12 @@ class SongInfoParser private constructor(
 		if (line.lineWithNoTags.isNotBlank() || imageTags.isNotEmpty() || chordTags.isNotEmpty()) {
 			bars += currentLineBeatInfo.bpl
 			hasSeenContent = true
+			if (linePauseDuration == 0L && currentBpm > 0.0) {
+				if (firstContentBpm == null)
+					firstContentBpm = currentBpm
+				if (inBeatStartSection && firstBeatStartedContentBpm == null)
+					firstBeatStartedContentBpm = currentBpm
+			}
 		}
 
 		imageFiles.addAll(imageTags.map { it.filename })
@@ -351,13 +371,15 @@ class SongInfoParser private constructor(
 				userName
 			)
 
-		if (mTitle.isNullOrBlank())
+		if (title.isNullOrBlank())
 			throw InvalidBeatPrompterFileException(R.string.noTitleFound, cachedCloudFile.name)
 
 		val defaultVariationName = BeatPrompter.appResources.getString(R.string.defaultVariationName)
 		val activeVariation = targetVariation ?: variations.firstOrNull() ?: defaultVariationName
+		val startingBpm =
+			(if (sawBeatStart) firstBeatStartedContentBpm else null) ?: firstContentBpm ?: firstSeenBpm
 		val singleVariationInfo = VariationSongInfo(
-			bpm = bpm,
+			bpm = startingBpm,
 			duration = duration,
 			key = key?.takeIf { it.isNotBlank() },
 			capo = capo,
@@ -366,12 +388,13 @@ class SongInfoParser private constructor(
 			isMixedMode = isMixedMode,
 			firstChord = firstChord,
 			totalPauseDuration = totalPauseDuration,
-			bars = bars
+			bars = bars,
+			autoSync = autoSync
 		)
 		return SongFile(
 			cachedCloudFile,
 			lines,
-			mTitle!!,
+			title!!,
 			artist ?: "",
 			imageFiles.distinct(),
 			tags.toSet(),

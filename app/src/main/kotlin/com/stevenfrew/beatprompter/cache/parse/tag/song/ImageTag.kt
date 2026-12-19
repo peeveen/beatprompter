@@ -7,6 +7,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.NoOtherLineContent
 import com.stevenfrew.beatprompter.cache.parse.tag.OncePerLine
 import com.stevenfrew.beatprompter.cache.parse.tag.TagName
 import com.stevenfrew.beatprompter.cache.parse.tag.TagType
+import com.stevenfrew.beatprompter.cache.parse.tag.Timing
 import com.stevenfrew.beatprompter.cache.parse.tag.ValueTag
 import com.stevenfrew.beatprompter.cache.parse.tag.Visible
 import com.stevenfrew.beatprompter.cache.parse.tag.find.Type
@@ -15,6 +16,7 @@ import com.stevenfrew.beatprompter.util.splitAndTrim
 import java.io.File
 import java.util.Locale
 
+@Timing
 @OncePerLine
 @Visible
 @NoOtherLineContent(DisallowedLineContent.VisibleContent)

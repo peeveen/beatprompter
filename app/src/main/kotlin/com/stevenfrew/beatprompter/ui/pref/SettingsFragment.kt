@@ -2,10 +2,11 @@ package com.stevenfrew.beatprompter.ui.pref
 
 import android.content.Intent
 import android.content.SharedPreferences
-import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
+import android.os.Looper
 import android.os.Message
+import androidx.core.net.toUri
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import com.stevenfrew.beatprompter.BeatPrompter
@@ -31,7 +32,7 @@ class SettingsFragment : PreferenceFragmentCompat(),
 		val coffeePrefName = getString(R.string.pref_buyMeACoffee_key)
 		val coffeePref = findPreference<Preference>(coffeePrefName)
 		coffeePref?.setOnPreferenceClickListener {
-			val browserIntent = Intent(Intent.ACTION_VIEW, Uri.parse(getString(R.string.buyMeACoffeeUrl)))
+			val browserIntent = Intent(Intent.ACTION_VIEW, getString(R.string.buyMeACoffeeUrl).toUri())
 			startActivity(browserIntent)
 			true
 		}
@@ -73,7 +74,7 @@ class SettingsFragment : PreferenceFragmentCompat(),
 	}
 
 	class MainSettingsEventHandler internal constructor() :
-		Handler(), SettingsEventHandler {
+		Handler(Looper.getMainLooper()), SettingsEventHandler {
 		override fun handleMessage(msg: Message) {}
 	}
 

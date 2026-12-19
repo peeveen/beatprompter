@@ -13,6 +13,7 @@ import com.stevenfrew.beatprompter.ui.filter.Filter
 import com.stevenfrew.beatprompter.ui.filter.FolderFilter
 import com.stevenfrew.beatprompter.ui.filter.FragmentFilesFilter
 import com.stevenfrew.beatprompter.ui.filter.MidiAliasFilesFilter
+import com.stevenfrew.beatprompter.ui.filter.MidiCommandPalettesFilter
 import com.stevenfrew.beatprompter.ui.filter.MidiCommandsFilter
 import com.stevenfrew.beatprompter.ui.filter.SetListFilter
 import com.stevenfrew.beatprompter.ui.filter.TagFilter
@@ -91,6 +92,7 @@ class FilterListAdapter(
 				is FragmentFilesFilter -> R.drawable.ic_fragment
 				is MidiAliasFilesFilter -> R.drawable.midi
 				is MidiCommandsFilter -> R.drawable.midi
+				is MidiCommandPalettesFilter -> R.drawable.ic_palette
 				is FolderFilter -> R.drawable.ic_folder
 				is UltimateGuitarFilter -> R.drawable.ic_ultimateguitar
 				else -> R.drawable.blank_icon

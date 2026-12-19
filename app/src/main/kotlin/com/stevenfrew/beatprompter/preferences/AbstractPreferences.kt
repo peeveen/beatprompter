@@ -139,6 +139,9 @@ abstract class AbstractPreferences(
 	override val mute: Boolean
 		get() = getBooleanPreference(R.string.pref_mute_key, false)
 
+	override val alwaysUseAutoSync: Boolean
+		get() = getBooleanPreference(R.string.pref_alwaysUseAutoSync_key, false)
+
 	override var sorting: Array<out SortingPreference>
 		get() = try {
 			val stringPref = getStringPreference(
@@ -283,6 +286,9 @@ abstract class AbstractPreferences(
 
 	override val fullWidthTabs: Boolean
 		get() = getBooleanPreference(R.string.pref_fullWidthTabs_key, true)
+
+	override val useDisplayCutoutArea: Boolean
+		get() = getBooleanPreference(R.string.pref_useDisplayCutoutArea_key, false)
 
 	override val largePrint: Boolean
 		get() = getBooleanPreference(
@@ -576,6 +582,9 @@ abstract class AbstractPreferences(
 
 	override val includeVariationsInFilterList: Boolean
 		get() = getBooleanPreference(R.string.pref_includeVariationsInFilterList_key, false)
+
+	override val showMidiCommandConfirmation: Boolean
+		get() = getBooleanPreference(R.string.pref_showMidiCommandConfirmation_key, false)
 
 	private fun getIntPreference(
 		prefResourceString: Int,

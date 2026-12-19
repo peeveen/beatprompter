@@ -4,6 +4,8 @@ import android.os.Handler
 import android.os.Looper
 import android.os.Message
 import com.stevenfrew.beatprompter.Logger
+import com.stevenfrew.beatprompter.audio.tempo.AutoSyncMatcher
+import com.stevenfrew.beatprompter.audio.tempo.DspAutoSyncMatcher
 import com.stevenfrew.beatprompter.cache.Cache
 import com.stevenfrew.beatprompter.cache.parse.SongParser
 import com.stevenfrew.beatprompter.comm.midi.Midi
@@ -15,7 +17,10 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlin.coroutines.CoroutineContext
 
-class SongLoadJob(val songLoadInfo: SongLoadInfo) : CoroutineScope {
+class SongLoadJob(
+	val songLoadInfo: SongLoadInfo,
+	private val autoSyncMatcher: AutoSyncMatcher = DspAutoSyncMatcher.Default
+) : CoroutineScope {
 	private val handler = SongLoadJobEventHandler()
 	private val cancelEvent = SongLoadCancelEvent(songLoadInfo.songInfo.title)
 	private val coRoutineJob = Job()
@@ -36,7 +41,8 @@ class SongLoadJob(val songLoadInfo: SongLoadInfo) : CoroutineScope {
 						Cache.supportFileResolver,
 						cancelEvent,
 						handler,
-						Midi.connectedDeviceNames
+						Midi.connectedDeviceNames,
+						autoSyncMatcher = autoSyncMatcher
 					).parse()
 					if (cancelEvent.isCancelled)
 						throw SongLoadCancelledException()

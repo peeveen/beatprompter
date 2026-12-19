@@ -6,15 +6,21 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.Message
 import android.os.ParcelUuid
 import android.view.KeyEvent
+import android.view.View
 import android.view.WindowManager
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.IntentCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.stevenfrew.beatprompter.BeatPrompter
 import com.stevenfrew.beatprompter.Logger
 import com.stevenfrew.beatprompter.R
@@ -132,10 +138,28 @@ class SongDisplayActivity
 		if (BeatPrompter.preferences.sendInitialMidiMessagesEvent === SendInitialMidiMessagesEvent.AtTitleScreen)
 			Midi.putMessages(song.initialMidiMessages)
 
-		window.setFlags(
-			WindowManager.LayoutParams.FLAG_FULLSCREEN,
-			WindowManager.LayoutParams.FLAG_FULLSCREEN
-		)
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)
+			window.attributes = window.attributes.apply {
+				layoutInDisplayCutoutMode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
+					WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+				else
+					@Suppress("DEPRECATION")
+					WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+			}
+		WindowCompat.setDecorFitsSystemWindows(window, false)
+		val insetMask = if (BeatPrompter.preferences.useDisplayCutoutArea)
+			WindowInsetsCompat.Type.navigationBars()
+		else
+			WindowInsetsCompat.Type.navigationBars() or WindowInsetsCompat.Type.displayCutout()
+		ViewCompat.setOnApplyWindowInsetsListener(songView!!.parent as View) { view, insets ->
+			val bars = insets.getInsets(insetMask)
+			view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+			WindowInsetsCompat.CONSUMED
+		}
+		WindowCompat.getInsetsController(window, window.decorView).apply {
+			systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+			hide(WindowInsetsCompat.Type.statusBars())
+		}
 
 		songDisplayEventHandler = SongDisplayEventHandler(this, songView)
 		EventRouter.setSongDisplayEventHandler(songDisplayEventHandler)

@@ -1,0 +1,16 @@
+{
+  "client_id": "dc584873-700c-4377-98da-d088cca5c1f5",
+  "authorization_user_agent": "DEFAULT",
+  "redirect_uri": "msauth://com.stevenfrew.beatprompter/fmfC60AhlFJ%2B2c6uecPT9vbSl2E%3D",
+  "account_mode": "SINGLE",
+  "broker_redirect_uri_registered": false,
+  "authorities": [
+    {
+      "type": "AAD",
+      "audience": {
+        "type": "AzureADandPersonalMicrosoftAccount",
+        "tenant_id": "common"
+      }
+    }
+  ]
+}

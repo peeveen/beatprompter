@@ -1,9 +1,7 @@
 package com.stevenfrew.beatprompter
 
 import android.app.Application
-import android.content.Context
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.multidex.MultiDex
 import com.stevenfrew.beatprompter.comm.ConnectionNotificationTask
 import com.stevenfrew.beatprompter.comm.bluetooth.Bluetooth
 import com.stevenfrew.beatprompter.comm.midi.ClockSignalGeneratorTask
@@ -17,11 +15,6 @@ import com.stevenfrew.beatprompter.util.GlobalAppResources
 import com.stevenfrew.beatprompter.util.PlatformUtils
 
 class BeatPrompter : Application() {
-	override fun attachBaseContext(base: Context) {
-		super.attachBaseContext(base)
-		MultiDex.install(this)
-	}
-
 	override fun onCreate() {
 		super.onCreate()
 		platformUtils = AndroidUtils(resources)

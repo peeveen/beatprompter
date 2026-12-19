@@ -34,6 +34,7 @@ interface Preferences {
 	var firstRun: Boolean
 	val manualMode: Boolean
 	val mute: Boolean
+	val alwaysUseAutoSync: Boolean
 	var sorting: Array<out SortingPreference>
 	val defaultCountIn: Int
 	val audioLatency: Int
@@ -64,6 +65,7 @@ interface Preferences {
 	val maximumManualFontSize: Int
 	val tabTextSize: Int
 	val fullWidthTabs: Boolean
+	val useDisplayCutoutArea: Boolean
 	val useExternalStorage: Boolean
 	val mimicBandLeaderDisplay: Boolean
 	val playNextSong: String
@@ -100,6 +102,7 @@ interface Preferences {
 	val beatCounterHeight: Int
 	val includeVariationsInFilterList: Boolean
 	val sendInitialMidiMessagesEvent: SendInitialMidiMessagesEvent
+	val showMidiCommandConfirmation: Boolean
 
 	fun getStringPreference(key: String, default: String): String
 	fun getStringSetPreference(key: String, default: Set<String>): Set<String>

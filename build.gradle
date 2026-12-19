@@ -3,20 +3,15 @@
 buildscript {
 	repositories {
 		mavenCentral()
-		mavenLocal()
 		google()
 	}
 	dependencies {
-		classpath libs.gradle
 		classpath libs.kotlin.gradle.plugin
-		// NOTE: Do not place your application dependencies here; they belong
-		// in the individual module build.gradle files
 	}
 }
 
 plugins {
 	alias(libs.plugins.android.application) apply false
-	alias(libs.plugins.kotlin.android) apply false
 }
 
 allprojects {
@@ -25,10 +20,14 @@ allprojects {
 		mavenLocal()
 		google()
 		maven {
-			url "https://jitpack.io"
+			url = "https://jitpack.io"
 		}
-		flatDir {
-			dirs "obsoleteLibs"
+		maven {
+			name = "Duo-SDK-Feed"
+			url = "https://pkgs.dev.azure.com/MicrosoftDeviceSDK/DuoSDK-Public/_packaging/Duo-SDK-Feed/maven/v1"
+			content {
+				includeGroup 'com.microsoft.device.display'
+			}
 		}
 	}
 }

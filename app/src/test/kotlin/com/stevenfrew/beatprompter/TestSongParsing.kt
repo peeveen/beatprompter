@@ -114,6 +114,41 @@ class TestSongParsing {
 			),
 			textLines.map { it.text }
 		)
+
+		// {title} does not redefine a preceding {var: symtitle, ...}
+		val precedeFile = java.io.File.createTempFile("test_symtitle_precedes_title", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{var: symtitle, ABC}
+				{title: DEF}
+				Line 1: [[title]] / [[symtitle]]
+				""".trimIndent()
+			)
+		}
+		val [precedeSong, precedeErrors] = TestUtils.parseSong(precedeFile)
+		assertTrue(precedeErrors.isEmpty(), "Unexpected errors: $precedeErrors")
+		val precedeLines = precedeSong.lines.filterIsInstance<com.stevenfrew.beatprompter.song.line.TextLine>()
+		assertEquals(listOf("Line 1: DEF / ABC"), precedeLines.map { it.text })
+
+		// Built-in variables title, user, and variation cannot be redefined via {var}
+		val reservedFile = java.io.File.createTempFile("test_reserved_vars", ".txt").apply {
+			deleteOnExit()
+			writeText(
+				"""
+				{title: Reserved Var Test}
+				{var: title, Fake Title}
+				{var: TITLE, Fake Title 2}
+				{var: user, Fake User}
+				{var: variation, Fake Var}
+				Line 1: [[title]]
+				""".trimIndent()
+			)
+		}
+		val [reservedSong, reservedErrors] = TestUtils.parseSong(reservedFile)
+		assertEquals(4, reservedErrors.distinct().size, "Expected 4 reserved-variable errors, got: $reservedErrors")
+		val reservedLines = reservedSong.lines.filterIsInstance<com.stevenfrew.beatprompter.song.line.TextLine>()
+		assertEquals(listOf("Line 1: Reserved Var Test"), reservedLines.map { it.text })
 	}
 
 	@Test
@@ -174,6 +209,13 @@ class TestSongParsing {
 		}
 		val badResult2 = TestUtils.parseSong(badNameFile2)
 		assertTrue(badResult2.second.isNotEmpty())
+
+		val badValueFile = java.io.File.createTempFile("test_var_bad_val", ".txt").apply {
+			deleteOnExit()
+			writeText("{title: Test}\n{var: badval, {include:Intro}}\nLine 1")
+		}
+		val badValueResult = TestUtils.parseSong(badValueFile)
+		assertTrue(badValueResult.second.isNotEmpty())
 
 		val missingReqFile = java.io.File.createTempFile("test_var_missing_req", ".txt").apply {
 			deleteOnExit()
@@ -1458,6 +1500,108 @@ class TestSongParsing {
 			assertEquals(parsedSong.errors, loadedFromXml.errors)
 		} finally {
 			com.stevenfrew.beatprompter.cache.Cache.cachedCloudItems.clear()
+			tempDir.deleteRecursively()
+		}
+	}
+
+	@Test
+	fun testVariationSongInfoBpmUsesFirstBeatDrivenLine() {
+		val tempDir = kotlin.io.path.createTempDirectory("starting_bpm_test").toFile()
+		try {
+			// 1. Mid-song tempo change: uses first beat-driven line's BPM, not the last {bpm}
+			val tempoChangeFile = java.io.File(tempDir, "tempo_change.txt").apply {
+				writeText(
+					"""
+					{title:Tempo Change}
+					{bpm:110}
+					{bpm:120}
+					{pause:5}Intro pause
+					[C]First beat line
+					{bpm:150}
+					[G]Faster chorus
+					{bpm:90}
+					[Am]Slow outro
+					""".trimIndent()
+				)
+			}
+			val tempoChangeInfo = com.stevenfrew.beatprompter.cache.parse.SongInfoParser(
+				com.stevenfrew.beatprompter.cache.CachedFile(
+					tempoChangeFile, "tc1", tempoChangeFile.name, java.util.Date(), "h1", emptyList()
+				)
+			).parse()
+			assertEquals(120.0, tempoChangeInfo.bpm)
+
+			// 2. Mixed-mode song: ignores BPM during manual intro before {beatstart} and ignores later changes
+			val mixedModeFile = java.io.File(tempDir, "mixed_mode_bpm.txt").apply {
+				writeText(
+					"""
+					{title:Mixed Mode BPM}
+					{bpm:100}
+					[C]Manual intro line
+					{bpm:128}
+					{beatstart}
+					[G]First beat-driven line
+					{bpm:160}
+					[D]Faster beat line
+					{beatstop}
+					""".trimIndent()
+				)
+			}
+			val mixedModeInfo = com.stevenfrew.beatprompter.cache.parse.SongInfoParser(
+				com.stevenfrew.beatprompter.cache.CachedFile(
+					mixedModeFile, "mm1", mixedModeFile.name, java.util.Date(), "h2", emptyList()
+				)
+			).parse()
+			assertTrue(mixedModeInfo.isMixedMode(mixedModeInfo.defaultVariation))
+			assertEquals(128.0, mixedModeInfo.bpm)
+		} finally {
+			tempDir.deleteRecursively()
+		}
+	}
+
+	@Test
+	fun testBracesDisallowedInTagValues() {
+		val tempDir = kotlin.io.path.createTempDirectory("braces_in_tags_test").toFile()
+		try {
+			val badTagsFile = java.io.File(tempDir, "braces_in_tags.txt").apply {
+				writeText(
+					"""
+					{title: Valid Title}
+					{artist: Open { Only}
+					{c: Play {softly} here}
+					{var: a, {foo}}
+					[C]Hello world
+					""".trimIndent()
+				)
+			}
+			val info = com.stevenfrew.beatprompter.cache.parse.SongInfoParser(
+				com.stevenfrew.beatprompter.cache.CachedFile(
+					badTagsFile, "bt1", badTagsFile.name, java.util.Date(), "h1", emptyList()
+				)
+			).parse()
+			// SongInfoParser parses {artist} and {var} (ignores {c}) -> 2 errors
+			assertEquals(2, info.errors.size, "Expected 2 info errors, got: ${info.errors}")
+
+			val [_, songErrors] = TestUtils.parseSong(badTagsFile)
+			// SongParser parses {artist}, {c}, {var} -> 3 distinct errors
+			assertEquals(3, songErrors.distinct().size, "Expected 3 distinct errors, got: $songErrors")
+
+			val badTitleFile = java.io.File(tempDir, "braces_in_title.txt").apply {
+				writeText(
+					"""
+					{title: Song {Remix}}
+					[C]Hello world
+					""".trimIndent()
+				)
+			}
+			kotlin.test.assertFailsWith<com.stevenfrew.beatprompter.cache.parse.InvalidBeatPrompterFileException> {
+				com.stevenfrew.beatprompter.cache.parse.SongInfoParser(
+					com.stevenfrew.beatprompter.cache.CachedFile(
+						badTitleFile, "bt2", badTitleFile.name, java.util.Date(), "h2", emptyList()
+					)
+				).parse()
+			}
+		} finally {
 			tempDir.deleteRecursively()
 		}
 	}

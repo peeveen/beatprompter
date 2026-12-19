@@ -24,8 +24,9 @@ class FilterComparator private constructor() : Comparator<Filter> {
 		is FragmentFilesFilter -> 6
 		is MidiAliasFilesFilter -> 7
 		is MidiCommandsFilter -> 8
-		is UltimateGuitarFilter -> 9
-		else -> 10
+		is MidiCommandPalettesFilter -> 9
+		is UltimateGuitarFilter -> 10
+		else -> 11
 	}
 
 	companion object {

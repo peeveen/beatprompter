@@ -1,15 +1,18 @@
 package com.stevenfrew.beatprompter.storage.googledrive
 
+import android.app.Activity
+import android.app.PendingIntent
 import android.content.Intent
+import androidx.activity.result.IntentSenderRequest
 import androidx.core.net.toUri
 import androidx.fragment.app.Fragment
-import com.google.android.gms.auth.api.signin.GoogleSignIn
-import com.google.android.gms.auth.api.signin.GoogleSignInOptions
-import com.google.android.gms.common.Scopes
+import com.google.android.gms.auth.api.identity.AuthorizationClient
+import com.google.android.gms.auth.api.identity.AuthorizationRequest
+import com.google.android.gms.auth.api.identity.Identity
 import com.google.android.gms.common.api.Scope
-import com.google.api.client.googleapis.extensions.android.gms.auth.GoogleAccountCredential
-import com.google.api.client.googleapis.extensions.android.gms.auth.UserRecoverableAuthIOException
 import com.google.api.client.googleapis.json.GoogleJsonResponseException
+import com.google.api.client.http.HttpBackOffUnsuccessfulResponseHandler
+import com.google.api.client.http.HttpRequestInitializer
 import com.google.api.client.http.HttpStatusCodes
 import com.google.api.client.http.javanet.NetHttpTransport
 import com.google.api.client.json.gson.GsonFactory
@@ -29,7 +32,6 @@ import com.stevenfrew.beatprompter.storage.StorageException
 import com.stevenfrew.beatprompter.storage.StorageListener
 import com.stevenfrew.beatprompter.storage.StorageType
 import com.stevenfrew.beatprompter.storage.SuccessfulDownloadResult
-import com.stevenfrew.beatprompter.ui.pref.FileSettingsFragment
 import com.stevenfrew.beatprompter.util.CoroutineTask
 import com.stevenfrew.beatprompter.util.Utils
 import com.stevenfrew.beatprompter.util.execute
@@ -48,12 +50,9 @@ import kotlin.coroutines.CoroutineContext
 class GoogleDriveStorage(parentFragment: Fragment) :
 	Storage(parentFragment, StorageType.GoogleDrive), EditableStorage {
 
-	private val googleClientSignInOptions =
-		GoogleSignInOptions.Builder(GoogleSignInOptions.DEFAULT_SIGN_IN)
-			.requestScopes(Scope(DriveScopes.DRIVE_READONLY), Scope(Scopes.EMAIL))
-			.build()
-	private val googleSignInClient =
-		GoogleSignIn.getClient(parentFragment.requireActivity(), googleClientSignInOptions)
+	private val authorizationRequest = AuthorizationRequest.builder()
+		.setRequestedScopes(SCOPES)
+		.build()
 
 	override val cloudStorageName: String
 		get() = BeatPrompter.appResources.getString(R.string.google_drive_string)
@@ -69,53 +68,71 @@ class GoogleDriveStorage(parentFragment: Fragment) :
 		fun onAuthenticationRequired()
 	}
 
-	private fun <T> authorize(
-		intent: Intent,
-		itemSource: PublishSubject<T>,
-		onAuthenticated: GoogleDriveAction?,
-	) {
-		FileSettingsFragment.mOnGoogleDriveAuthenticated = {
-			onAuthenticated?.let { doGoogleDriveAction(itemSource, it) }
-		}
-		FileSettingsFragment.mOnGoogleDriveAuthenticationFailed = {
-			itemSource.onError(Exception(parentFragment.getString(R.string.googleDriveAccessFailed)))
-		}
-		(parentFragment as FileSettingsFragment).mGoogleDriveAuthenticator.launch(intent)
-	}
-
 	private fun <T> doGoogleDriveAction(itemSource: PublishSubject<T>, action: GoogleDriveAction) {
 		try {
-			val context = parentFragment.requireContext()
-			var alreadySignedInAccount =
-				GoogleSignIn.getLastSignedInAccount(context)
-			if (alreadySignedInAccount?.email == null) {
-				googleSignInClient.signOut()
-				alreadySignedInAccount = null
-			}
-			if (alreadySignedInAccount == null)
-				authorize(
-					googleSignInClient.signInIntent,
-					itemSource,
-					action
-				)
-			else {
-				val credential = GoogleAccountCredential.usingOAuth2(
-					context, listOf(*SCOPES)
-				)
-					.setSelectedAccount(alreadySignedInAccount.account)
-					.setBackOff(ExponentialBackOff())
-				val transport = NetHttpTransport()
-				val jsonFactory = GsonFactory()
-				val service = com.google.api.services.drive.Drive.Builder(
-					transport, jsonFactory, credential
-				)
-					.setApplicationName(BeatPrompter.APP_NAME)
-					.build()
-				action.onConnected(service)
-			}
+			val authClient = Identity.getAuthorizationClient(parentFragment.requireActivity())
+			authClient.authorize(authorizationRequest)
+				.addOnSuccessListener { result ->
+					if (result.hasResolution())
+						launchResolution(result.pendingIntent, authClient, itemSource, action)
+					else
+						connectWithToken(result.accessToken, itemSource, action)
+				}
+				.addOnFailureListener { e -> itemSource.onError(e) }
 		} catch (t: Throwable) {
 			itemSource.onError(t)
 		}
+	}
+
+	private fun <T> launchResolution(
+		pendingIntent: PendingIntent?,
+		authClient: AuthorizationClient,
+		itemSource: PublishSubject<T>,
+		action: GoogleDriveAction
+	) {
+		val host = parentFragment as? GoogleDriveAuthHost
+		if (pendingIntent == null || host == null) {
+			action.onAuthenticationRequired()
+			return
+		}
+		host.launchGoogleDriveAuthorization(
+			IntentSenderRequest.Builder(pendingIntent.intentSender).build()
+		) { activityResult ->
+			if (activityResult.resultCode != Activity.RESULT_OK) {
+				itemSource.onError(Exception(parentFragment.getString(R.string.googleDriveAccessFailed)))
+				return@launchGoogleDriveAuthorization
+			}
+			try {
+				val authResult = authClient.getAuthorizationResultFromIntent(activityResult.data)
+				connectWithToken(authResult.accessToken, itemSource, action)
+			} catch (t: Throwable) {
+				itemSource.onError(t)
+			}
+		}
+	}
+
+	private fun <T> connectWithToken(
+		accessToken: String?,
+		itemSource: PublishSubject<T>,
+		action: GoogleDriveAction
+	) {
+		if (accessToken.isNullOrBlank()) {
+			itemSource.onError(Exception(parentFragment.getString(R.string.googleDriveAccessFailed)))
+			return
+		}
+		val requestInitializer = HttpRequestInitializer { request ->
+			request.headers.authorization = "Bearer $accessToken"
+			request.unsuccessfulResponseHandler =
+				HttpBackOffUnsuccessfulResponseHandler(ExponentialBackOff())
+		}
+		val service = com.google.api.services.drive.Drive.Builder(
+			NetHttpTransport(),
+			GsonFactory(),
+			requestInitializer
+		)
+			.setApplicationName(BeatPrompter.APP_NAME)
+			.build()
+		action.onConnected(service)
 	}
 
 	private class ReadGoogleDriveFolderContentsTask(
@@ -125,8 +142,7 @@ class GoogleDriveStorage(parentFragment: Fragment) :
 		val mListener: StorageListener,
 		val mItemSource: PublishSubject<ItemInfo>,
 		val mMessageSource: PublishSubject<String>,
-		val mRecurseFolders: Boolean,
-		val mReAuthenticationFn: (Intent) -> Unit
+		val mRecurseFolders: Boolean
 	) : CoroutineTask<Unit, Unit, Unit> {
 		override val coroutineContext: CoroutineContext
 			get() = Dispatchers.IO
@@ -165,75 +181,67 @@ class GoogleDriveStorage(parentFragment: Fragment) :
 				firstFolder = false
 
 				val queryString = "trashed=false and '$currentFolderID' in parents"
-				try {
+				if (mListener.shouldCancel())
+					break
+				val request = mClient.files().list().setQ(queryString)
+					.setFields("nextPageToken,files(${GOOGLE_DRIVE_REQUESTED_FILE_FIELDS_SCAN})")
+				do {
 					if (mListener.shouldCancel())
 						break
-					val request = mClient.files().list().setQ(queryString)
-						.setFields("nextPageToken,files(${GOOGLE_DRIVE_REQUESTED_FILE_FIELDS_SCAN})")
-					do {
+					val children = request.execute()
+
+					Logger.log("Iterating through contents, seeing what needs updated/downloaded/deleted ...")
+
+					for (child in children.files) {
 						if (mListener.shouldCancel())
 							break
-						val children = request.execute()
-
-						Logger.log("Iterating through contents, seeing what needs updated/downloaded/deleted ...")
-
-						for (child in children.files) {
-							if (mListener.shouldCancel())
-								break
-							// Ignore shortcuts
-							val resolvedChild = if (child.shortcutDetails != null)
-								try {
-									// Shortcuts can point to files that no longer exist!
-									mClient.files().get(child.shortcutDetails.targetId)
-										.setFields(GOOGLE_DRIVE_REQUESTED_FILE_FIELDS_SCAN).execute()
-								} catch (e: GoogleJsonResponseException) {
-									if (e.statusCode == HttpStatusCodes.STATUS_CODE_NOT_FOUND)
-										continue
-									throw e
-								}
-							else
-								child
-							val fileID = resolvedChild.id
-							val title = resolvedChild.name
-							val md5Checksum = resolvedChild.md5Checksum ?: ""
-							val mimeType = resolvedChild.mimeType
-							Logger.log({ "File ID: $fileID" })
-							if (GOOGLE_DRIVE_FOLDER_MIMETYPE == mimeType) {
-								val newFolder = FolderInfo(
-									currentFolder,
-									fileID,
-									title,
-									mStorage.constructFullPath(
-										currentFolder.displayPath,
-										title
-									)
-								)
-								if (mRecurseFolders) {
-									Logger.log("Adding folder to list of folders to query ...")
-									foldersToQuery.add(newFolder)
-								}
-								mItemSource.onNext(newFolder)
-							} else {
-								Logger.log({ "File title: $title" })
-								val modifiedTime = Date(resolvedChild.modifiedTime.value)
-								val newFile = FileInfo(
-									fileID, title, modifiedTime, md5Checksum,
-									if (currentFolder.parentFolder == null) "" else currentFolderID
-								)
-								mItemSource.onNext(newFile)
+						// Ignore shortcuts
+						val resolvedChild = if (child.shortcutDetails != null)
+							try {
+								// Shortcuts can point to files that no longer exist!
+								mClient.files().get(child.shortcutDetails.targetId)
+									.setFields(GOOGLE_DRIVE_REQUESTED_FILE_FIELDS_SCAN).execute()
+							} catch (e: GoogleJsonResponseException) {
+								if (e.statusCode == HttpStatusCodes.STATUS_CODE_NOT_FOUND)
+									continue
+								throw e
 							}
+						else
+							child
+						val fileID = resolvedChild.id
+						val title = resolvedChild.name
+						val md5Checksum = resolvedChild.md5Checksum ?: ""
+						val mimeType = resolvedChild.mimeType
+						Logger.log({ "File ID: $fileID" })
+						if (GOOGLE_DRIVE_FOLDER_MIMETYPE == mimeType) {
+							val newFolder = FolderInfo(
+								currentFolder,
+								fileID,
+								title,
+								mStorage.constructFullPath(
+									currentFolder.displayPath,
+									title
+								)
+							)
+							if (mRecurseFolders) {
+								Logger.log("Adding folder to list of folders to query ...")
+								foldersToQuery.add(newFolder)
+							}
+							mItemSource.onNext(newFolder)
+						} else {
+							Logger.log({ "File title: $title" })
+							val modifiedTime = Date(resolvedChild.modifiedTime.value)
+							val newFile = FileInfo(
+								fileID, title, modifiedTime, md5Checksum,
+								if (currentFolder.parentFolder == null) "" else currentFolderID
+							)
+							mItemSource.onNext(newFile)
 						}
-						request.pageToken = children.nextPageToken
-						if (mListener.shouldCancel())
-							break
-					} while (request.pageToken != null && request.pageToken.isNotEmpty())
-				} catch (authException: UserRecoverableAuthIOException) {
-					try {
-						mReAuthenticationFn(authException.intent)
-					} catch (reAuthException: Exception) {
-						mItemSource.onError(reAuthException)
 					}
-				}
+					request.pageToken = children.nextPageToken
+					if (mListener.shouldCancel())
+						break
+				} while (request.pageToken != null && request.pageToken.isNotEmpty())
 			}
 			mItemSource.onComplete()
 		}
@@ -389,9 +397,7 @@ class GoogleDriveStorage(parentFragment: Fragment) :
 					itemSource,
 					messageSource,
 					recurseSubFolders
-				) { intent ->
-					authorize(intent, itemSource, null)
-				}.execute(Unit)
+				).execute(Unit)
 			}
 
 			override fun onAuthenticationRequired() = itemSource.onError(
@@ -420,6 +426,6 @@ class GoogleDriveStorage(parentFragment: Fragment) :
 		private const val GOOGLE_DRIVE_REQUESTED_FILE_FIELDS_DOWNLOAD =
 			"${GOOGLE_DRIVE_REQUESTED_FILE_FIELDS_COMMON},trashed"
 		private const val GOOGLE_DRIVE_FOLDER_MIMETYPE = "application/vnd.google-apps.folder"
-		private val SCOPES = arrayOf(DriveScopes.DRIVE_READONLY, Scopes.EMAIL)
+		private val SCOPES = listOf(Scope(DriveScopes.DRIVE_READONLY))
 	}
 }

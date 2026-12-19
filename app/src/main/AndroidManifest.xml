@@ -41,8 +41,7 @@
 		android:requestLegacyExternalStorage="true"
 		android:supportsRtl="true"
 		android:theme="@style/Theme.AppCompat.DayNight"
-		tools:remove="android:appComponentFactory"
-		tools:replace="android:theme">
+		tools:remove="android:appComponentFactory">
 		<uses-library
 			android:name="org.apache.http.legacy"
 			android:required="false" />
@@ -95,6 +94,19 @@
 
 				<category android:name="android.intent.category.BROWSABLE" />
 				<category android:name="android.intent.category.DEFAULT" />
+			</intent-filter>
+		</activity>
+		<activity
+			android:name="com.microsoft.identity.client.BrowserTabActivity"
+			android:exported="true">
+			<intent-filter>
+				<action android:name="android.intent.action.VIEW" />
+				<category android:name="android.intent.category.DEFAULT" />
+				<category android:name="android.intent.category.BROWSABLE" />
+				<data
+					android:scheme="msauth"
+					android:host="com.stevenfrew.beatprompter"
+					android:path="/fmfC60AhlFJ+2c6uecPT9vbSl2E=" />
 			</intent-filter>
 		</activity>
 	</application>
