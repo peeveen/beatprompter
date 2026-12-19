@@ -534,4 +534,17 @@ text och [Em]ackord i takt med musiken.\n
 	<string name="pref_useDisplayCutoutArea_summary">Utöka låtvisningen in i kamerautskärningen för att utnyttja hela skärmen.</string>
 	<string name="pref_showMidiCommandConfirmation_title">Visa bekräftelse av MIDI-kommando</string>
 	<string name="pref_showMidiCommandConfirmation_summary">Visa ett popup-meddelande när ett MIDI-kommando körs från listan med MIDI-kommandon.</string>
+	<string name="midi_command_palettes">Kommandopaletter</string>
+	<string name="midi_command_palette_file_errors">Fel i MIDI-kommandopalettfil</string>
+	<string name="midi_command_palette_list_options">Kommandopaletter</string>
+	<string name="force_refresh_midi_command_palette">Tvinga uppdatering av MIDI-kommandopalettfil</string>
+	<string name="show_midi_command_palette_errors">Visa fel i MIDI-kommandopalettfil</string>
+	<string name="no_midi_command_palette_name_defined">Inget namn angivet för MIDI-kommandopaletten.</string>
+	<string name="midi_command_palette_too_many_parameters">För många parametrar i taggen {midi_command_palette}.</string>
+	<string name="palette_button_without_command_name">Palettknappen måste ange ett MIDI-kommandonamn.</string>
+	<string name="palette_button_too_many_parameters">För många parametrar i taggen {button}.</string>
+	<string name="midi_command_palette_too_many_buttons">En MIDI-kommandopalett kan innehålla högst %1$d knappar.</string>
+	<string name="midi_command_palette_no_buttons">Inga knappar definierade i MIDI-kommandopaletten.</string>
+	<string name="midi_command_palette_unknown_command">Okänt MIDI-kommando \'%1$s\'.</string>
+	<string name="midi_command_palette_alias_has_parameters">MIDI-aliaset \'%1$s\' kräver parametrar och kan inte användas på en palettknapp.</string>
 </resources>

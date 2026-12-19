@@ -534,4 +534,17 @@ Texte und [Em]Akkorde im Takt anzeigt.\n
 	<string name="pref_useDisplayCutoutArea_summary">Songanzeige in den Bereich der Kamera-Aussparung erweitern, um den gesamten Bildschirm zu nutzen.</string>
 	<string name="pref_showMidiCommandConfirmation_title">MIDI-Befehlsbestätigung anzeigen</string>
 	<string name="pref_showMidiCommandConfirmation_summary">Ein Pop-up anzeigen, wenn ein MIDI-Befehl aus der MIDI-Befehlsliste ausgeführt wird.</string>
+	<string name="midi_command_palettes">Befehlspaletten</string>
+	<string name="midi_command_palette_file_errors">Fehler in MIDI-Befehlspalettendatei</string>
+	<string name="midi_command_palette_list_options">Befehlspaletten</string>
+	<string name="force_refresh_midi_command_palette">MIDI-Befehlspalettendatei neu laden</string>
+	<string name="show_midi_command_palette_errors">Fehler in MIDI-Befehlspalettendatei anzeigen</string>
+	<string name="no_midi_command_palette_name_defined">Kein Name für die MIDI-Befehlspalette definiert.</string>
+	<string name="midi_command_palette_too_many_parameters">Zu viele Parameter im {midi_command_palette}-Tag.</string>
+	<string name="palette_button_without_command_name">Palettentaste muss einen MIDI-Befehlsnamen angeben.</string>
+	<string name="palette_button_too_many_parameters">Zu viele Parameter im {button}-Tag.</string>
+	<string name="midi_command_palette_too_many_buttons">Eine MIDI-Befehlspalette kann höchstens %1$d Tasten enthalten.</string>
+	<string name="midi_command_palette_no_buttons">Keine Tasten in der MIDI-Befehlspalette definiert.</string>
+	<string name="midi_command_palette_unknown_command">Unbekannter MIDI-Befehl \'%1$s\'.</string>
+	<string name="midi_command_palette_alias_has_parameters">MIDI-Alias \'%1$s\' erfordert Parameter und kann nicht auf einer Palettentaste verwendet werden.</string>
 </resources>

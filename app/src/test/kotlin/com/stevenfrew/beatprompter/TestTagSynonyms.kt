@@ -3,6 +3,7 @@ package com.stevenfrew.beatprompter
 import com.stevenfrew.beatprompter.cache.CachedFile
 import com.stevenfrew.beatprompter.cache.parse.IgnoreTags
 import com.stevenfrew.beatprompter.cache.parse.MidiAliasFileParser
+import com.stevenfrew.beatprompter.cache.parse.MidiCommandPaletteFileParser
 import com.stevenfrew.beatprompter.cache.parse.ParseTags
 import com.stevenfrew.beatprompter.cache.parse.SetListFileParser
 import com.stevenfrew.beatprompter.cache.parse.SongInfoParser
@@ -31,6 +32,7 @@ class TestTagSynonyms {
 			SongParser::class,
 			SongInfoParser::class,
 			MidiAliasFileParser::class,
+			MidiCommandPaletteFileParser::class,
 			SetListFileParser::class
 		)
 

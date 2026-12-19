@@ -534,4 +534,17 @@
 	<string name="pref_useDisplayCutoutArea_summary">Расширить отображение песни на область выреза камеры, чтобы использовать весь экран.</string>
 	<string name="pref_showMidiCommandConfirmation_title">Показывать подтверждение MIDI-команды</string>
 	<string name="pref_showMidiCommandConfirmation_summary">Показывать всплывающее сообщение при выполнении MIDI-команды из списка MIDI-команд.</string>
+	<string name="midi_command_palettes">Палитры команд</string>
+	<string name="midi_command_palette_file_errors">Ошибки файла палитры MIDI-команд</string>
+	<string name="midi_command_palette_list_options">Палитры команд</string>
+	<string name="force_refresh_midi_command_palette">Принудительно обновить файл палитры MIDI-команд</string>
+	<string name="show_midi_command_palette_errors">Показать ошибки файла палитры MIDI-команд</string>
+	<string name="no_midi_command_palette_name_defined">Не задано имя палитры MIDI-команд.</string>
+	<string name="midi_command_palette_too_many_parameters">Слишком много параметров в теге {midi_command_palette}.</string>
+	<string name="palette_button_without_command_name">Кнопка палитры должна указывать имя MIDI-команды.</string>
+	<string name="palette_button_too_many_parameters">Слишком много параметров в теге {button}.</string>
+	<string name="midi_command_palette_too_many_buttons">Палитра MIDI-команд может содержать не более %1$d кнопок.</string>
+	<string name="midi_command_palette_no_buttons">В палитре MIDI-команд не задано ни одной кнопки.</string>
+	<string name="midi_command_palette_unknown_command">Неизвестная MIDI-команда \'%1$s\'.</string>
+	<string name="midi_command_palette_alias_has_parameters">MIDI-псевдоним \'%1$s\' требует параметры и не может использоваться на кнопке палитры.</string>
 </resources>

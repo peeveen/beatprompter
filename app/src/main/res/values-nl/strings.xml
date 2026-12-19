@@ -534,4 +534,17 @@ songteksten en [Em]akkoorden op de maat toont.\n
 	<string name="pref_useDisplayCutoutArea_summary">Breid de songweergave uit tot in het gebied van de camera-uitsparing om het volledige scherm te benutten.</string>
 	<string name="pref_showMidiCommandConfirmation_title">Bevestiging van MIDI-opdracht weergeven</string>
 	<string name="pref_showMidiCommandConfirmation_summary">Een pop-upbericht weergeven wanneer een MIDI-opdracht wordt uitgevoerd vanuit de lijst met MIDI-opdrachten.</string>
+	<string name="midi_command_palettes">Opdrachtpaletten</string>
+	<string name="midi_command_palette_file_errors">Fouten in MIDI-opdrachtpaletbestand</string>
+	<string name="midi_command_palette_list_options">Opdrachtpaletten</string>
+	<string name="force_refresh_midi_command_palette">MIDI-opdrachtpaletbestand geforceerd vernieuwen</string>
+	<string name="show_midi_command_palette_errors">Fouten in MIDI-opdrachtpaletbestand weergeven</string>
+	<string name="no_midi_command_palette_name_defined">Geen naam voor MIDI-opdrachtpalet opgegeven.</string>
+	<string name="midi_command_palette_too_many_parameters">Te veel parameters in de tag {midi_command_palette}.</string>
+	<string name="palette_button_without_command_name">Paletknop moet een MIDI-opdrachtnaam opgeven.</string>
+	<string name="palette_button_too_many_parameters">Te veel parameters in de tag {button}.</string>
+	<string name="midi_command_palette_too_many_buttons">Een MIDI-opdrachtpalet kan maximaal %1$d knoppen bevatten.</string>
+	<string name="midi_command_palette_no_buttons">Geen knoppen gedefinieerd in MIDI-opdrachtpalet.</string>
+	<string name="midi_command_palette_unknown_command">Onbekende MIDI-opdracht \'%1$s\'.</string>
+	<string name="midi_command_palette_alias_has_parameters">MIDI-alias \'%1$s\' vereist parameters en kan niet op een paletknop worden gebruikt.</string>
 </resources>

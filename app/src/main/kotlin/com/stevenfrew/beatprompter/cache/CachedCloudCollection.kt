@@ -57,6 +57,15 @@ class CachedCloudCollection {
 	internal val midiCommands: List<Alias>
 		get() = midiAliasSets.flatMap { it.aliases.filter { alias -> alias.commandName != null } }
 
+	val midiCommandPaletteFiles: List<MidiCommandPaletteFile>
+		get() = items.values.filterIsInstance<MidiCommandPaletteFile>()
+
+	val sortedMidiCommandPalettes: List<MidiCommandPaletteEntry>
+		get() = midiCommandPaletteFiles.flatMap { it.entries }.sortedBy { it.palette }
+
+	val activeMidiCommandPalettes: List<MidiCommandPaletteEntry>
+		get() = sortedMidiCommandPalettes.filter { it.palette.buttons.isNotEmpty() }
+
 	private val audioFiles: List<AudioFile>
 		get() =
 			items.values.filterIsInstance<AudioFile>()

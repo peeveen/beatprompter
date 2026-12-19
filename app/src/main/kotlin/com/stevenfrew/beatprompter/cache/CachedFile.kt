@@ -9,6 +9,7 @@ import com.stevenfrew.beatprompter.cache.parse.IncludeException
 import com.stevenfrew.beatprompter.cache.parse.InlineIncludeException
 import com.stevenfrew.beatprompter.cache.parse.InvalidBeatPrompterFileException
 import com.stevenfrew.beatprompter.cache.parse.MidiAliasFileParser
+import com.stevenfrew.beatprompter.cache.parse.MidiCommandPaletteFileParser
 import com.stevenfrew.beatprompter.cache.parse.SetListFileParser
 import com.stevenfrew.beatprompter.cache.parse.SongInfoParser
 import com.stevenfrew.beatprompter.cache.parse.TextContentProvider
@@ -101,12 +102,16 @@ open class CachedFile : CachedItem, TextContentProvider {
 							MidiAliasFileParser(result.cachedCloudFile).parse()
 						} catch (_: InvalidBeatPrompterFileException) {
 							try {
-								SongInfoParser(result.cachedCloudFile).parse()
+								MidiCommandPaletteFileParser(result.cachedCloudFile).parse()
 							} catch (_: InvalidBeatPrompterFileException) {
 								try {
-									SetListFileParser(result.cachedCloudFile).parse()
+									SongInfoParser(result.cachedCloudFile).parse()
 								} catch (_: InvalidBeatPrompterFileException) {
-									IrrelevantFile(result.cachedCloudFile)
+									try {
+										SetListFileParser(result.cachedCloudFile).parse()
+									} catch (_: InvalidBeatPrompterFileException) {
+										IrrelevantFile(result.cachedCloudFile)
+									}
 								}
 							}
 						}

@@ -534,4 +534,17 @@ teksty i [Em]akordy w rytmie muzyki.\n
 	<string name="pref_useDisplayCutoutArea_summary">Rozszerz wyświetlanie utworu na obszar wycięcia aparatu, aby wykorzystać cały ekran.</string>
 	<string name="pref_showMidiCommandConfirmation_title">Pokaż potwierdzenie polecenia MIDI</string>
 	<string name="pref_showMidiCommandConfirmation_summary">Wyświetlaj wyskakujący komunikat po wykonaniu polecenia MIDI z listy poleceń MIDI.</string>
+	<string name="midi_command_palettes">Palety poleceń</string>
+	<string name="midi_command_palette_file_errors">Błędy pliku palety poleceń MIDI</string>
+	<string name="midi_command_palette_list_options">Palety poleceń</string>
+	<string name="force_refresh_midi_command_palette">Wymuś odświeżenie pliku palety poleceń MIDI</string>
+	<string name="show_midi_command_palette_errors">Pokaż błędy pliku palety poleceń MIDI</string>
+	<string name="no_midi_command_palette_name_defined">Nie zdefiniowano nazwy palety poleceń MIDI.</string>
+	<string name="midi_command_palette_too_many_parameters">Zbyt wiele parametrów w tagu {midi_command_palette}.</string>
+	<string name="palette_button_without_command_name">Przycisk palety musi określać nazwę polecenia MIDI.</string>
+	<string name="palette_button_too_many_parameters">Zbyt wiele parametrów w tagu {button}.</string>
+	<string name="midi_command_palette_too_many_buttons">Paleta poleceń MIDI może zawierać maksymalnie %1$d przycisków.</string>
+	<string name="midi_command_palette_no_buttons">Nie zdefiniowano żadnych przycisków w palecie poleceń MIDI.</string>
+	<string name="midi_command_palette_unknown_command">Nieznane polecenie MIDI \'%1$s\'.</string>
+	<string name="midi_command_palette_alias_has_parameters">Alias MIDI \'%1$s\' wymaga parametrów i nie może być użyty na przycisku palety.</string>
 </resources>

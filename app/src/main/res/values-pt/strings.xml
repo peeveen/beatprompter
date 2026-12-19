@@ -534,4 +534,17 @@ letras e [Em]acordes no ritmo da batida.\n
 	<string name="pref_useDisplayCutoutArea_summary">Estender a exibição da música para a área de recorte / entalhe da câmera para usar a tela inteira.</string>
 	<string name="pref_showMidiCommandConfirmation_title">Mostrar confirmação de comando MIDI</string>
 	<string name="pref_showMidiCommandConfirmation_summary">Exibir uma mensagem pop-up quando um comando MIDI for executado na lista de comandos MIDI.</string>
+	<string name="midi_command_palettes">Paletas de comandos</string>
+	<string name="midi_command_palette_file_errors">Erros no arquivo de paleta de comandos MIDI</string>
+	<string name="midi_command_palette_list_options">Paletas de comandos</string>
+	<string name="force_refresh_midi_command_palette">Forçar atualização do arquivo de paleta de comandos MIDI</string>
+	<string name="show_midi_command_palette_errors">Mostrar erros do arquivo de paleta de comandos MIDI</string>
+	<string name="no_midi_command_palette_name_defined">Nenhum nome de paleta de comandos MIDI definido.</string>
+	<string name="midi_command_palette_too_many_parameters">Parâmetros demais na tag {midi_command_palette}.</string>
+	<string name="palette_button_without_command_name">O botão da paleta deve especificar um nome de comando MIDI.</string>
+	<string name="palette_button_too_many_parameters">Parâmetros demais na tag {button}.</string>
+	<string name="midi_command_palette_too_many_buttons">Uma paleta de comandos MIDI pode conter no máximo %1$d botões.</string>
+	<string name="midi_command_palette_no_buttons">Nenhum botão definido na paleta de comandos MIDI.</string>
+	<string name="midi_command_palette_unknown_command">Comando MIDI desconhecido \'%1$s\'.</string>
+	<string name="midi_command_palette_alias_has_parameters">O alias MIDI \'%1$s\' requer parâmetros e não pode ser usado em um botão de paleta.</string>
 </resources>

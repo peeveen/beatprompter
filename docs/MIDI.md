@@ -212,6 +212,47 @@ MIDI commands will be shown in the main list under the "MIDI Commands" filter. Y
 on these list items to send the MIDI commands. This is useful for triggering MIDI events manually,
 such as changing lighting, BGM, whatever.
 
+### MIDI command palettes
+
+In addition to triggering MIDI commands from the "MIDI Commands" filter list, you can define
+**MIDI command palettes** — full-screen boards of large, coloured buttons that can be accessed by
+swiping from the main song list.
+
+To create one or more palettes, add a text file to your song folder containing
+`{midi_command_palette:...}` headers, each followed by up to 16 `{button:...}` directives
+(a new `{midi_command_palette:...}` directive starts a new board in the same file):
+
+```custom
+{midi_command_palette:Lighting, 1}
+{button:lights_blackout, Blackout, #222222}
+{button:lights_warm, Warm Wash, #E67E22}
+{button:lights_strobe, #9B59B6}
+{button:lights_reset}
+
+{midi_command_palette:Stage FX, 2}
+{button:fx_smoke, Smoke, #336699}
+{button:fx_haze, Haze}
+```
+
+- `{midi_command_palette:name[,order]}`: Starts a new palette and sets its name shown in the title
+  bar. An optional integer `order` parameter controls the order of palettes in the carousel (lowest
+  numbers first). Palettes without an `order` appear after ordered palettes, sorted alphabetically
+  by name.
+- `{button:command_name[,label][,colour]}`: Adds a button to the current palette (up to 16
+  buttons per palette, displayed in the order they are defined in the file):
+  - `command_name` must match the name (or display name) of a parameterless MIDI alias.
+  - If one optional parameter is provided and it starts with `#`, it is treated as a hex colour
+    (e.g. `#RRGGBB` or `#AARRGGBB`) and the button uses the alias's default label; otherwise it is
+    treated as a custom button label with the default button colour.
+  - If two optional parameters are provided, the first is the custom label (which may be left blank,
+    e.g. `{button:lights_strobe,,#9B59B6}`) and the second is the colour.
+
+Tapping a palette button executes the MIDI command in the same way as tapping it in the "MIDI
+Commands" filter. Long-pressing a palette button opens the palette options menu (force refresh,
+show errors, or edit). Pressing Back on a palette returns to the song list. All loaded palette
+files are also listed under the **Command Palettes** filter, where you can jump directly to a
+palette, inspect any parsing errors, or long-press for the same options.
+
 ### Triggering MIDI commands via incoming Control Change messages
 
 You can configure a parameterless MIDI alias to be triggered when BeatPrompter receives a

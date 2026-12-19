@@ -9,12 +9,15 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.os.Message
 import android.os.ParcelUuid
+import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuInflater
@@ -36,15 +39,19 @@ import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import android.widget.ToggleButton
+import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.ActionBar
+import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SearchView
 import androidx.core.content.ContextCompat.getSystemService
 import androidx.core.net.toUri
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
+import androidx.viewpager2.widget.ViewPager2
 import com.stevenfrew.beatprompter.BeatPrompter
 import com.stevenfrew.beatprompter.BuildConfig
 import com.stevenfrew.beatprompter.Logger
@@ -56,6 +63,7 @@ import com.stevenfrew.beatprompter.cache.Cache
 import com.stevenfrew.beatprompter.cache.CachedCloudCollection
 import com.stevenfrew.beatprompter.cache.FragmentFile
 import com.stevenfrew.beatprompter.cache.MidiAliasFile
+import com.stevenfrew.beatprompter.cache.MidiCommandPaletteEntry
 import com.stevenfrew.beatprompter.cache.ReadCacheTask
 import com.stevenfrew.beatprompter.cache.SongFile
 import com.stevenfrew.beatprompter.cache.parse.ContentParsingError
@@ -100,6 +108,7 @@ import com.stevenfrew.beatprompter.ui.filter.FilterComparator
 import com.stevenfrew.beatprompter.ui.filter.FolderFilter
 import com.stevenfrew.beatprompter.ui.filter.FragmentFilesFilter
 import com.stevenfrew.beatprompter.ui.filter.MidiAliasFilesFilter
+import com.stevenfrew.beatprompter.ui.filter.MidiCommandPalettesFilter
 import com.stevenfrew.beatprompter.ui.filter.MidiCommandsFilter
 import com.stevenfrew.beatprompter.ui.filter.SetListFileFilter
 import com.stevenfrew.beatprompter.ui.filter.SetListFilter
@@ -150,6 +159,16 @@ class SongListFragment
 	private var selectedFilter: Filter = AllSongsFilter(mutableListOf())
 	private var imageDictionary: Map<String, Bitmap> = mapOf()
 	private var missingIconBitmap: android.graphics.Bitmap? = null
+	private lateinit var songListView: ListView
+	private lateinit var songListPager: ViewPager2
+	private lateinit var carouselIndicator: LinearLayout
+	private lateinit var carouselAdapter: SongListCarouselAdapter
+	private var currentPaletteKey: String? = null
+	private val backToSongListCallback = object : OnBackPressedCallback(false) {
+		override fun handleOnBackPressed() {
+			songListPager.setCurrentItem(0, true)
+		}
+	}
 
 	private var pendingGoogleDriveAuthCallback: ((ActivityResult) -> Unit)? = null
 	private val googleDriveAuthLauncher =
@@ -184,16 +203,17 @@ class SongListFragment
 			// Fragment files cannot be played directly; long-press for options.
 		} else if (selectedFilter is MidiCommandsFilter) {
 			val alias = adapter.getItem(position) as Alias
-			Midi.executeMidiCommand(alias)
-			if (BeatPrompter.preferences.showMidiCommandConfirmation)
-				Toast.makeText(
-					context,
-					BeatPrompter.appResources.getString(
-						R.string.executed_midi_command,
-						alias.commandName ?: alias.name
-					),
-					Toast.LENGTH_SHORT
-				).show()
+			executeMidiCommandAlias(alias)
+		} else if (selectedFilter is MidiCommandPalettesFilter) {
+			val entry = adapter.getItem(position) as MidiCommandPaletteEntry
+			val entryErrors = entry.getErrors(Cache.cachedCloudItems.midiAliasSets)
+			if (entryErrors.isNotEmpty())
+				showParseErrors(entryErrors, R.string.midi_command_palette_file_errors)
+			else {
+				val paletteIndex = carouselAdapter.palettes.indexOfFirst { it.key == entry.key }
+				if (paletteIndex >= 0)
+					songListPager.setCurrentItem(paletteIndex + 1, true)
+			}
 		} else if (selectedFilter is UltimateGuitarFilter) {
 			val songToLoad = adapter.getItem(position) as PlaylistNode
 			if (songToLoad.songInfo is UltimateGuitarSongInfo && !SongLoadQueueWatcherTask.isAlreadyLoadingSong(
@@ -422,8 +442,7 @@ class SongListFragment
 		}
 		applyFileFilter(filters[position])
 		maintainedListPositions?.also {
-			val listView = requireView().findViewById<ListView>(R.id.listView)
-			listView.setSelectionFromTop(it.first, it.second)
+			songListView.setSelectionFromTop(it.first, it.second)
 		}
 		maintainedListPositions = null
 	}
@@ -472,15 +491,20 @@ class SongListFragment
 		}
 	}
 
-	override fun onConfigurationChanged(newConfig: Configuration) =
+	override fun onConfigurationChanged(newConfig: Configuration) {
 		maintainListPosition {
 			super.onConfigurationChanged(newConfig)
 			registerEventHandler()
 			buildListAdapter()
 		}
+		updateCarousel(Cache.cachedCloudItems)
+		(menu?.findItem(R.id.tagspinnerlayout)?.actionView as? LinearLayout)
+			?.findViewById<Spinner>(R.id.tagspinner)
+			?.let(::updateFilterSpinnerDropDownWidth)
+	}
 
 	private fun updateListView(baseAdapter: BaseAdapter): ListView =
-		requireView().findViewById<ListView>(R.id.listView).apply {
+		songListView.apply {
 			onItemClickListener = this@SongListFragment
 			onItemLongClickListener = this@SongListFragment
 			adapter = baseAdapter
@@ -500,7 +524,29 @@ class SongListFragment
 			) {
 				applyFileFilter(selectedFilter)
 			}
+			updateFilterSpinnerDropDownWidth(this)
 			setSelection(initialSelection)
+		}
+	}
+
+	private fun updateFilterSpinnerDropDownWidth(spinner: Spinner) {
+		val spinnerAdapter = spinner.adapter ?: return
+		val unspecified = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+		var maxWidth = 0
+		for (i in 0 until spinnerAdapter.count) {
+			val itemView = spinnerAdapter.getDropDownView(i, null, spinner)
+			itemView.measure(unspecified, unspecified)
+			if (itemView.measuredWidth > maxWidth)
+				maxWidth = itemView.measuredWidth
+		}
+		if (maxWidth > 0) {
+			val extra = TypedValue.applyDimension(
+				TypedValue.COMPLEX_UNIT_DIP,
+				8f,
+				resources.displayMetrics
+			).toInt()
+			val maxScreenWidth = (resources.displayMetrics.widthPixels - extra * 4).coerceAtLeast(1)
+			spinner.dropDownWidth = (maxWidth + extra).coerceAtMost(maxScreenWidth)
 		}
 	}
 
@@ -1114,6 +1160,36 @@ class SongListFragment
 		}
 	}
 
+	private fun onMidiCommandPaletteListLongClick(position: Int, parentAdapterView: AdapterView<*>) =
+		showMidiCommandPaletteOptions(parentAdapterView.adapter.getItem(position) as MidiCommandPaletteEntry)
+
+	private fun showMidiCommandPaletteOptions(entry: MidiCommandPaletteEntry) {
+		val paletteFile = entry.file
+		val allErrors = paletteFile.getAllErrors(Cache.cachedCloudItems.midiAliasSets)
+
+		val options = mutableListOf<Pair<Int, () -> Unit>>()
+		options.add(R.string.force_refresh_midi_command_palette to {
+			Cache.performCloudSync(paletteFile, false, this@SongListFragment)
+		})
+		if (allErrors.isNotEmpty())
+			options.add(R.string.show_midi_command_palette_errors to {
+				showParseErrors(allErrors, R.string.midi_command_palette_file_errors)
+			})
+		val storage = Storage.getInstance(BeatPrompter.preferences.storageSystem, this)
+		if (storage is EditableStorage)
+			options.add(R.string.edit_file to { startActivity(storage.getEditIntent(paletteFile.id)) })
+
+		val optionStrings = options.map { BeatPrompter.appResources.getString(it.first) }
+		AlertDialog.Builder(context).apply {
+			setTitle(R.string.midi_command_palette_list_options)
+			setItems(optionStrings.toTypedArray()) { _, which -> options[which].second() }
+			create().apply {
+				setCanceledOnTouchOutside(true)
+				show()
+			}
+		}
+	}
+
 	override fun onItemLongClick(
 		parent: AdapterView<*>,
 		view: View,
@@ -1122,11 +1198,26 @@ class SongListFragment
 	): Boolean {
 		if (selectedFilter is MidiAliasFilesFilter)
 			onMIDIAliasListLongClick(position, parent)
+		else if (selectedFilter is MidiCommandPalettesFilter)
+			onMidiCommandPaletteListLongClick(position, parent)
 		else if (selectedFilter is FragmentFilesFilter)
 			onFragmentListLongClick(position, parent)
 		else if (selectedFilter !is MidiCommandsFilter)
 			onSongListLongClick(position, parent)
 		return true
+	}
+
+	private fun executeMidiCommandAlias(alias: Alias) {
+		Midi.executeMidiCommand(alias)
+		if (BeatPrompter.preferences.showMidiCommandConfirmation)
+			Toast.makeText(
+				context,
+				BeatPrompter.appResources.getString(
+					R.string.executed_midi_command,
+					alias.commandName ?: alias.name
+				),
+				Toast.LENGTH_SHORT
+			).show()
 	}
 
 	private fun registerEventHandler() {
@@ -1140,10 +1231,130 @@ class SongListFragment
 		super.onViewCreated(view, savedInstanceState)
 		val activity = requireActivity()
 		activity.addMenuProvider(MenuProvider())
+		activity.onBackPressedDispatcher.addCallback(viewLifecycleOwner, backToSongListCallback)
 		missingIconBitmap = BitmapFactory.decodeResource(
 			activity.resources,
 			R.drawable.ic_missing
 		)
+		val sidePad = TypedValue.applyDimension(
+			TypedValue.COMPLEX_UNIT_DIP,
+			8f,
+			resources.displayMetrics
+		).toInt()
+		songListView = object : ListView(activity) {
+			override fun onAttachedToWindow() {
+				super.onAttachedToWindow()
+				// AbsListView.onAttachedToWindow() sets mDataChanged = true without requesting a
+				// layout pass, which causes clicks to be ignored until a scroll triggers layout.
+				requestLayout()
+				post { requestLayout() }
+			}
+		}.apply {
+			setPadding(sidePad, 0, sidePad, 0)
+			clipToPadding = false
+		}
+		carouselIndicator = view.findViewById(R.id.carouselIndicator)
+		carouselAdapter = SongListCarouselAdapter(
+			songListView,
+			::executeMidiCommandAlias,
+			::showMidiCommandPaletteOptions
+		)
+		songListPager = view.findViewById<ViewPager2>(R.id.songListPager).apply {
+			adapter = carouselAdapter
+			isUserInputEnabled = false
+			registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+				override fun onPageSelected(position: Int) {
+					val entry = carouselAdapter.paletteForPosition(position)
+					currentPaletteKey = entry?.key
+					updateChromeForCurrentPage(entry)
+					updateCarouselIndicator(position)
+				}
+			})
+		}
+	}
+
+	private fun updateCarousel(cache: CachedCloudCollection) {
+		if (!::carouselAdapter.isInitialized)
+			return
+		val palettes = cache.activeMidiCommandPalettes
+		val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+		val previousPaletteKey = currentPaletteKey
+		carouselAdapter.updateData(palettes, cache.midiAliasSets, isLandscape)
+		songListPager.isUserInputEnabled = carouselAdapter.isCarouselEnabled
+		val targetPosition = previousPaletteKey?.let { key ->
+			palettes.indexOfFirst { it.key == key }.takeIf { it >= 0 }?.plus(1)
+		} ?: 0
+		songListPager.setCurrentItem(targetPosition, false)
+		val activePalette = carouselAdapter.paletteForPosition(targetPosition)
+		currentPaletteKey = activePalette?.key
+		updateChromeForCurrentPage(activePalette)
+		updateCarouselIndicator(targetPosition)
+	}
+
+	private fun updateChromeForCurrentPage(entry: MidiCommandPaletteEntry?) {
+		val onSongList = entry == null
+		backToSongListCallback.isEnabled = !onSongList
+		(activity as? AppCompatActivity)?.supportActionBar?.apply {
+			displayOptions = if (onSongList)
+				ActionBar.DISPLAY_SHOW_HOME
+			else
+				ActionBar.DISPLAY_SHOW_HOME or ActionBar.DISPLAY_SHOW_TITLE
+			setIcon(R.drawable.ic_beatprompter)
+			title = entry?.palette?.name ?: ""
+		}
+		menu?.let { m ->
+			m.findItem(R.id.tagspinnerlayout)?.isVisible = onSongList
+			m.findItem(R.id.search)?.let { searchItem ->
+				searchItem.isVisible = onSongList
+				if (!onSongList)
+					(searchItem.actionView as? SearchView)?.apply {
+						if (!isIconified) {
+							setQuery("", false)
+							isIconified = true
+						}
+					}
+			}
+			m.findItem(R.id.sort_songs)?.isVisible = onSongList
+			m.findItem(R.id.shuffle)?.isVisible = onSongList
+		}
+	}
+
+	private fun updateCarouselIndicator(activeIndex: Int) {
+		val total = carouselAdapter.itemCount
+		if (total <= 1) {
+			carouselIndicator.visibility = View.GONE
+			carouselIndicator.removeAllViews()
+			return
+		}
+		carouselIndicator.visibility = View.VISIBLE
+		val dotSize = TypedValue.applyDimension(
+			TypedValue.COMPLEX_UNIT_DIP,
+			7f,
+			resources.displayMetrics
+		).toInt()
+		val dotMargin = TypedValue.applyDimension(
+			TypedValue.COMPLEX_UNIT_DIP,
+			4f,
+			resources.displayMetrics
+		).toInt()
+		carouselIndicator.removeAllViews()
+		for (i in 0 until total) {
+			val dot = View(requireContext()).apply {
+				layoutParams = LinearLayout.LayoutParams(dotSize, dotSize).apply {
+					setMargins(dotMargin, 0, dotMargin, 0)
+				}
+				background = GradientDrawable().apply {
+					shape = GradientDrawable.OVAL
+					setColor(
+						if (i == activeIndex)
+							Color.rgb(0x4F, 0xC3, 0xF7)
+						else
+							Color.argb(0x66, 0x88, 0x88, 0x88)
+					)
+				}
+			}
+			carouselIndicator.addView(dot)
+		}
 	}
 
 	override fun onCreate(savedInstanceState: Bundle?) {
@@ -1186,6 +1397,7 @@ class SongListFragment
 		imageDictionary = buildImageDictionary(cache)
 		playlist = Playlist()
 		buildFilterList(cache)
+		updateCarousel(cache)
 	}
 
 	override fun onDestroy() {
@@ -1199,8 +1411,7 @@ class SongListFragment
 
 		updateBluetoothIcon()
 
-		val listView = requireView().findViewById<ListView>(R.id.listView)
-		(listView?.adapter as? BaseAdapter)?.notifyDataSetChanged()
+		(songListView.adapter as? BaseAdapter)?.notifyDataSetChanged()
 
 		SongLoadQueueWatcherTask.onResume()
 	}
@@ -1276,6 +1487,17 @@ class SongListFragment
 						Cache.cachedCloudItems.midiCommands.filter {
 							searchText.isBlank() || it.commandName?.contains(searchText) == true
 						}.sortedBy { it.name },
+						context
+					)
+
+				is MidiCommandPalettesFilter ->
+					MidiCommandPaletteListAdapter(
+						Cache.cachedCloudItems.sortedMidiCommandPalettes.filter {
+							searchText.isBlank() ||
+								it.normalizedPaletteName.contains(searchText) ||
+								it.file.normalizedName.contains(searchText)
+						},
+						Cache.cachedCloudItems.midiAliasSets,
 						context
 					)
 
@@ -1397,6 +1619,15 @@ class SongListFragment
 			else
 				null
 
+		// Same thing for MIDI command palettes ... if there aren't any, don't bother creating a filter.
+		val midiCommandPalettesFilter =
+			if (cache.midiCommandPaletteFiles.isNotEmpty())
+				MidiCommandPalettesFilter(
+					cache.midiCommandPaletteFiles.any { it.getAllErrors(cache.midiAliasSets).isNotEmpty() }
+				)
+			else
+				null
+
 		// Add the UG filter.
 		val ultimateGuitarFilter = UltimateGuitarFilter()
 
@@ -1408,6 +1639,7 @@ class SongListFragment
 			fragmentFilesFilter,
 			midiAliasFilesFilter,
 			midiCommandsFilter,
+			midiCommandPalettesFilter,
 			ultimateGuitarFilter
 		)
 			.flattenAll()
@@ -1594,16 +1826,16 @@ class SongListFragment
 		}
 
 	private fun getListPositions(): Pair<Int, Int> {
-		val listView = requireView().findViewById<ListView>(R.id.listView)
-		val index = listView.firstVisiblePosition
-		val v = listView.getChildAt(0)
-		val offset = if (v == null) 0 else v.top - listView.paddingTop
+		val index = songListView.firstVisiblePosition
+		val v = songListView.getChildAt(0)
+		val offset = if (v == null) 0 else v.top - songListView.paddingTop
 		return index to offset
 	}
 
 	internal fun onCacheCleared(report: Boolean) {
 		playlist = Playlist()
 		buildFilterList(Cache.cachedCloudItems)
+		updateCarousel(Cache.cachedCloudItems)
 		val context = requireContext()
 		if (report)
 			Toast.makeText(
@@ -1687,12 +1919,16 @@ class SongListFragment
 			this@SongListFragment.menu = menu
 			setFilters()
 			updateBluetoothIcon()
+			if (::carouselAdapter.isInitialized)
+				updateChromeForCurrentPage(carouselAdapter.paletteForPosition(songListPager.currentItem))
 		}
 
 		override fun onPrepareMenu(menu: Menu) {
 			menu.findItem(R.id.sort_songs)?.isEnabled = selectedFilter.canSort
 			menu.findItem(R.id.shuffle)?.isEnabled = selectedFilter.canSort
 			menu.findItem(R.id.synchronize)?.isEnabled = Cache.canPerformCloudSync()
+			if (::carouselAdapter.isInitialized)
+				updateChromeForCurrentPage(carouselAdapter.paletteForPosition(songListPager.currentItem))
 		}
 
 		override fun onMenuItemSelected(menuItem: MenuItem): Boolean {

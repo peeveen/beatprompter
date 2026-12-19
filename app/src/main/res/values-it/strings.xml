@@ -534,4 +534,17 @@ testi e [Em]accordi a tempo con il ritmo.\n
 	<string name="pref_useDisplayCutoutArea_summary">Estendi la visualizzazione del brano nell\'area del ritaglio / notch della fotocamera per utilizzare l\'intero schermo.</string>
 	<string name="pref_showMidiCommandConfirmation_title">Mostra conferma comando MIDI</string>
 	<string name="pref_showMidiCommandConfirmation_summary">Mostra un messaggio pop-up quando viene eseguito un comando MIDI dall\'elenco dei comandi MIDI.</string>
+	<string name="midi_command_palettes">Tavolozze comandi</string>
+	<string name="midi_command_palette_file_errors">Errori file tavolozza comandi MIDI</string>
+	<string name="midi_command_palette_list_options">Tavolozze comandi</string>
+	<string name="force_refresh_midi_command_palette">Forza aggiornamento file tavolozza comandi MIDI</string>
+	<string name="show_midi_command_palette_errors">Mostra errori file tavolozza comandi MIDI</string>
+	<string name="no_midi_command_palette_name_defined">Nessun nome definito per la tavolozza comandi MIDI.</string>
+	<string name="midi_command_palette_too_many_parameters">Troppi parametri nel tag {midi_command_palette}.</string>
+	<string name="palette_button_without_command_name">Il pulsante della tavolozza deve specificare un nome di comando MIDI.</string>
+	<string name="palette_button_too_many_parameters">Troppi parametri nel tag {button}.</string>
+	<string name="midi_command_palette_too_many_buttons">Una tavolozza comandi MIDI può contenere al massimo %1$d pulsanti.</string>
+	<string name="midi_command_palette_no_buttons">Nessun pulsante definito nella tavolozza comandi MIDI.</string>
+	<string name="midi_command_palette_unknown_command">Comando MIDI sconosciuto \'%1$s\'.</string>
+	<string name="midi_command_palette_alias_has_parameters">L\'alias MIDI \'%1$s\' richiede parametri e non può essere usato su un pulsante della tavolozza.</string>
 </resources>

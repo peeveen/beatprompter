@@ -125,6 +125,7 @@ Versions prior to 1.70 are not listed.
 	- Fixed Dropbox authentication error.
 - The MIDI command "sent" confirmation popup will no longer appear by default. It can be re-enabled
 	via a new preference.
+- Added MIDI command palettes.
 - Now targets Android SDK 37 (hopefully no ill-effects)
 
 ## 1.84

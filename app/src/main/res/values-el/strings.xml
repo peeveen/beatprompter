@@ -534,4 +534,17 @@
 	<string name="pref_useDisplayCutoutArea_summary">Επέκταση της προβολής τραγουδιού στην περιοχή της κάμερας / εγκοπής για χρήση ολόκληρης της οθόνης.</string>
 	<string name="pref_showMidiCommandConfirmation_title">Εμφάνιση επιβεβαίωσης εντολής MIDI</string>
 	<string name="pref_showMidiCommandConfirmation_summary">Εμφάνιση αναδυόμενου μηνύματος όταν εκτελείται μια εντολή MIDI από τη λίστα εντολών MIDI.</string>
+	<string name="midi_command_palettes">Παλέτες εντολών</string>
+	<string name="midi_command_palette_file_errors">Σφάλματα αρχείου παλέτας εντολών MIDI</string>
+	<string name="midi_command_palette_list_options">Παλέτες εντολών</string>
+	<string name="force_refresh_midi_command_palette">Αναγκαστική ανανέωση αρχείου παλέτας εντολών MIDI</string>
+	<string name="show_midi_command_palette_errors">Εμφάνιση σφαλμάτων αρχείου παλέτας εντολών MIDI</string>
+	<string name="no_midi_command_palette_name_defined">Δεν έχει οριστεί όνομα παλέτας εντολών MIDI.</string>
+	<string name="midi_command_palette_too_many_parameters">Πάρα πολλές παράμετροι στην ετικέτα {midi_command_palette}.</string>
+	<string name="palette_button_without_command_name">Το κουμπί παλέτας πρέπει να καθορίζει ένα όνομα εντολής MIDI.</string>
+	<string name="palette_button_too_many_parameters">Πάρα πολλές παράμετροι στην ετικέτα {button}.</string>
+	<string name="midi_command_palette_too_many_buttons">Μια παλέτα εντολών MIDI μπορεί να περιέχει έως %1$d κουμπιά.</string>
+	<string name="midi_command_palette_no_buttons">Δεν έχουν οριστεί κουμπιά στην παλέτα εντολών MIDI.</string>
+	<string name="midi_command_palette_unknown_command">Άγνωστη εντολή MIDI \'%1$s\'.</string>
+	<string name="midi_command_palette_alias_has_parameters">Το ψευδώνυμο MIDI \'%1$s\' απαιτεί παραμέτρους και δεν μπορεί να χρησιμοποιηθεί σε κουμπί παλέτας.</string>
 </resources>

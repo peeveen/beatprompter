@@ -31,6 +31,7 @@ rxjava = "2.2.21"
 junitJupiter = "6.1.3"
 junitVersion = "1.3.0"
 ultimateGuitar = "1.2.0"
+viewpager2 = "1.1.0"
 
 [libraries]
 androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat" }
@@ -41,6 +42,7 @@ androidx-media = { module = "androidx.media:media", version.ref = "media" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
 androidx-media3-exoplayer = { module = "androidx.media3:media3-exoplayer", version.ref = "media3Exoplayer" }
 androidx-preference-ktx = { module = "androidx.preference:preference-ktx", version.ref = "preferenceKtx" }
+androidx-viewpager2 = { module = "androidx.viewpager2:viewpager2", version.ref = "viewpager2" }
 appintro = { module = "com.github.apl-devs:appintro", version.ref = "appintro" }
 commons-io = { module = "commons-io:commons-io", version.ref = "commonsIo" }
 dropbox-core-sdk = { module = "com.dropbox.core:dropbox-core-sdk", version.ref = "dropboxCoreSdk" }

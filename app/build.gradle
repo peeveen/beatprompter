@@ -115,6 +115,7 @@ dependencies {
 	implementation libs.listenablefuture
 	implementation libs.androidx.media3.exoplayer
 	implementation libs.androidx.preference.ktx
+	implementation libs.androidx.viewpager2
 	implementation libs.androidx.lifecycle.viewmodel.android
 	implementation libs.ultimateguitar
 
