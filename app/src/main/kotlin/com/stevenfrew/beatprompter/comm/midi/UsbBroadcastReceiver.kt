@@ -40,7 +40,7 @@ internal class UsbBroadcastReceiver(
 				synchronized(this) {
 					getDeviceFromIntent(intent)?.apply {
 						val displayName =
-							if (productName.isNullOrBlank()) deviceName else productName!!
+							productName?.trim()?.takeIf { it.isNotEmpty() } ?: deviceName.trim()
 						val usbDeviceNames = getDeviceNames(this)
 						if (intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false)) {
 							val midiInterface = getUsbDeviceMidiInterface()
@@ -93,9 +93,9 @@ internal class UsbBroadcastReceiver(
 
 	companion object {
 		internal fun getDeviceNames(device: UsbDevice): Set<String> = buildSet {
-			device.deviceName.takeIf { it.isNotBlank() }?.let { add(it) }
-			val product = device.productName?.takeIf { it.isNotBlank() }
-			val manufacturer = device.manufacturerName?.takeIf { it.isNotBlank() }
+			device.deviceName.trim().takeIf { it.isNotEmpty() }?.let { add(it) }
+			val product = device.productName?.trim()?.takeIf { it.isNotEmpty() }
+			val manufacturer = device.manufacturerName?.trim()?.takeIf { it.isNotEmpty() }
 			product?.let { add(it) }
 			if (manufacturer != null && product != null)
 				add("$manufacturer $product")

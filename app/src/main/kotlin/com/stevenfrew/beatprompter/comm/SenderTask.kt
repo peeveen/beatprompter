@@ -90,6 +90,6 @@ class SenderTask<T>(private val messageQueue: MessageQueue<T>) : Task(false) whe
 
 	val connectedDeviceNames: Set<String>
 		get() = synchronized(sendersLock) {
-			senders.flatMap { it.deviceNames }.toSet()
+			senders.flatMap { it.deviceNames }.map { it.trim() }.filter { it.isNotEmpty() }.toSet()
 		}
 }
