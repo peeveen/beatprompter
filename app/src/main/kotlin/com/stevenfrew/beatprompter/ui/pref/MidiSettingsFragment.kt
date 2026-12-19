@@ -6,11 +6,11 @@ import com.stevenfrew.beatprompter.R
 class MidiSettingsFragment : BaseSettingsFragment(R.xml.midipreferences) {
 
 	override fun onDisplayPreferenceDialog(preference: Preference) =
-		if (preference is MidiChannelPreference) {
-			val f: MidiChannelPreferenceDialog =
-				MidiChannelPreferenceDialog.newInstance(preference.key, preference.singleSelect)
-			f.setTargetFragment(this, 0)
-			f.show(parentFragmentManager, "seekBarDialog")
-		} else
+		if (preference is MidiChannelPreference)
+			showPreferenceDialog(
+				MidiChannelPreferenceDialog.newInstance(preference.key),
+				"midiChannelDialog"
+			)
+		else
 			super.onDisplayPreferenceDialog(preference)
 }

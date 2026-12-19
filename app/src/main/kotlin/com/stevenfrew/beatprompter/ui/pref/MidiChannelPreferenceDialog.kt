@@ -5,46 +5,53 @@ import android.view.View
 import android.widget.CompoundButton
 import android.widget.GridLayout
 import android.widget.ToggleButton
-import androidx.preference.PreferenceDialogFragmentCompat
 import com.stevenfrew.beatprompter.R
 
-class MidiChannelPreferenceDialog(private val singleSelect: Boolean) :
-	PreferenceDialogFragmentCompat(), CompoundButton.OnCheckedChangeListener {
+class MidiChannelPreferenceDialog :
+	BasePreferenceDialogFragment(), CompoundButton.OnCheckedChangeListener {
 	private var currentValue: Int = 0
 	private var gridLayoutView: GridLayout? = null
-	override fun onBindDialogView(view: View) {
+
+	private val midiChannelPreference: MidiChannelPreference
+		get() = preference as MidiChannelPreference
+
+	override fun onBindDialogView(view: View, savedInstanceState: Bundle?) {
+		val pref = midiChannelPreference
 		gridLayoutView = view.findViewById(R.id.midiGrid)
 		gridLayoutView!!.apply {
 			useDefaultMargins = false
 			alignmentMode = GridLayout.ALIGN_BOUNDS
 			isRowOrderPreserved = false
 		}
-		currentValue = (preference as MidiChannelPreference).channelMask
+		currentValue = savedInstanceState?.getInt(SAVE_STATE_VALUE, pref.channelMask)
+			?: pref.channelMask
 		repeat(16) {
 			val tb = view.findViewById<ToggleButton>(toggleIDs[it])
 			val set = currentValue and (1 shl it) != 0
 			tb.isChecked = set
-			if (singleSelect && set)
+			if (pref.singleSelect && set)
 				tb.isEnabled = false
 			tb.setOnCheckedChangeListener(this)
 		}
-		super.onBindDialogView(view)
+	}
+
+	override fun onSaveInstanceState(outState: Bundle) {
+		super.onSaveInstanceState(outState)
+		outState.putInt(SAVE_STATE_VALUE, currentValue)
 	}
 
 	override fun onDialogClosed(positiveResult: Boolean) {
 		if (positiveResult)
-			(preference as MidiChannelPreference).channelMask = currentValue
+			midiChannelPreference.channelMask = currentValue
 	}
 
 	override fun onCheckedChanged(buttonView: CompoundButton, isNowChecked: Boolean) {
-		if (singleSelect && isNowChecked) {
+		if (midiChannelPreference.singleSelect && isNowChecked) {
 			repeat(16) {
 				gridLayoutView!!.findViewById<ToggleButton>(toggleIDs[it]).apply {
-					if (this !== buttonView) {
-						if (isChecked && !isEnabled) {
-							isChecked = false
-							isEnabled = true
-						}
+					if (this !== buttonView && isChecked && !isEnabled) {
+						isChecked = false
+						isEnabled = true
 					}
 				}
 			}
@@ -62,6 +69,8 @@ class MidiChannelPreferenceDialog(private val singleSelect: Boolean) :
 	}
 
 	companion object {
+		private const val SAVE_STATE_VALUE = "MidiChannelPreferenceDialog.value"
+
 		private val toggleIDs = intArrayOf(
 			R.id.midiChannel1Button,
 			R.id.midiChannel2Button,
@@ -81,15 +90,7 @@ class MidiChannelPreferenceDialog(private val singleSelect: Boolean) :
 			R.id.midiChannel16Button
 		)
 
-		fun newInstance(
-			key: String?,
-			singleSelect: Boolean
-		): MidiChannelPreferenceDialog {
-			val fragment = MidiChannelPreferenceDialog(singleSelect)
-			val b = Bundle(1)
-			b.putString(ARG_KEY, key)
-			fragment.arguments = b
-			return fragment
-		}
+		fun newInstance(key: String?): MidiChannelPreferenceDialog =
+			MidiChannelPreferenceDialog().withPreferenceKey(key)
 	}
 }

@@ -22,11 +22,13 @@ class FilterComparatorTest {
 		val fragmentFiles = FragmentFilesFilter()
 		val midiAlias = MidiAliasFilesFilter()
 		val midiCmd = MidiCommandsFilter()
+		val midiPalettes = MidiCommandPalettesFilter()
 		val ug = UltimateGuitarFilter()
 
 		val filters = listOf(
 			ug,
 			setList2,
+			midiPalettes,
 			midiCmd,
 			folderFilter,
 			fragmentFiles,
@@ -47,6 +49,7 @@ class FilterComparatorTest {
 			fragmentFiles,
 			midiAlias,
 			midiCmd,
+			midiPalettes,
 			ug,
 		)
 
@@ -59,6 +62,7 @@ class FilterComparatorTest {
 		val fragmentFiles = FragmentFilesFilter()
 		val midiAlias = MidiAliasFilesFilter()
 		val midiCmd = MidiCommandsFilter()
+		val midiPalettes = MidiCommandPalettesFilter()
 		val ug = UltimateGuitarFilter()
 
 		val comparator = FilterComparator.instance
@@ -82,8 +86,25 @@ class FilterComparatorTest {
 		assertTrue(comparator.compare(midiAlias, midiCmd) < 0)
 		assertTrue(comparator.compare(midiCmd, midiAlias) > 0)
 
+		assertTrue(comparator.compare(midiCmd, midiPalettes) < 0)
+		assertTrue(comparator.compare(midiPalettes, midiCmd) > 0)
+
+		assertTrue(comparator.compare(midiPalettes, ug) < 0)
+		assertTrue(comparator.compare(ug, midiPalettes) > 0)
+
 		assertTrue(comparator.compare(midiCmd, ug) < 0)
 		assertTrue(comparator.compare(ug, midiCmd) > 0)
+	}
+
+	@Test
+	fun testMidiCommandPalettesFilterPropertiesAndEquality() {
+		val first = MidiCommandPalettesFilter()
+		val second = MidiCommandPalettesFilter()
+		assertFalse(first.canSort)
+		assertFalse(first.hasErrors)
+		assertEquals(first, second)
+		assertEquals(first.hashCode(), second.hashCode())
+		assertNotEquals<Filter>(first, MidiCommandsFilter())
 	}
 
 	@Test

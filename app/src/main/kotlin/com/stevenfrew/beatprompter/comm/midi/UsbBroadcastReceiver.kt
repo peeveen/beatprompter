@@ -7,7 +7,7 @@ import android.content.Intent
 import android.hardware.usb.UsbConstants
 import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
-import android.os.Build
+import androidx.core.content.IntentCompat
 import com.stevenfrew.beatprompter.comm.CommunicationType
 import com.stevenfrew.beatprompter.comm.ConnectionDescriptor
 import com.stevenfrew.beatprompter.comm.ConnectionNotificationTask
@@ -102,15 +102,7 @@ internal class UsbBroadcastReceiver(
 		}
 
 		private fun getDeviceFromIntent(intent: Intent): UsbDevice? =
-			if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU)
-				intent.getParcelableExtra(
-					UsbManager.EXTRA_DEVICE
-				)
-			else
-				intent.getParcelableExtra(
-					UsbManager.EXTRA_DEVICE,
-					UsbDevice::class.java
-				)
+			IntentCompat.getParcelableExtra(intent, UsbManager.EXTRA_DEVICE, UsbDevice::class.java)
 	}
 }
 

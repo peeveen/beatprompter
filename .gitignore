@@ -81,3 +81,9 @@ fastlane/readme.md
 # Release mapping and release build folders
 app/release/
 mapping.txt
+
+# .NET tooling & agent traces
+obj/
+.vs/
+*.trace.jsonl
+

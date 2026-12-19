@@ -9,17 +9,22 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.graphics.BitmapFactory
-import android.graphics.Point
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
+import android.os.Build
 import android.os.Bundle
 import android.os.Handler
+import android.os.Looper
 import android.os.Message
 import android.os.ParcelUuid
+import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsets
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.BaseAdapter
@@ -34,22 +39,31 @@ import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import android.widget.ToggleButton
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.ActivityResult
 import androidx.activity.result.ActivityResultLauncher
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.ActionBar
+import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SearchView
 import androidx.core.content.ContextCompat.getSystemService
 import androidx.core.net.toUri
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
+import androidx.viewpager2.widget.ViewPager2
 import com.stevenfrew.beatprompter.BeatPrompter
 import com.stevenfrew.beatprompter.BuildConfig
 import com.stevenfrew.beatprompter.Logger
 import com.stevenfrew.beatprompter.R
 import com.stevenfrew.beatprompter.Task
+import com.stevenfrew.beatprompter.audio.tempo.AutoSyncAnalyzer
+import com.stevenfrew.beatprompter.audio.tempo.AutoSyncResult
 import com.stevenfrew.beatprompter.cache.Cache
 import com.stevenfrew.beatprompter.cache.CachedCloudCollection
 import com.stevenfrew.beatprompter.cache.FragmentFile
 import com.stevenfrew.beatprompter.cache.MidiAliasFile
+import com.stevenfrew.beatprompter.cache.MidiCommandPaletteEntry
 import com.stevenfrew.beatprompter.cache.ReadCacheTask
 import com.stevenfrew.beatprompter.cache.SongFile
 import com.stevenfrew.beatprompter.cache.parse.ContentParsingError
@@ -78,12 +92,15 @@ import com.stevenfrew.beatprompter.song.SongInfo
 import com.stevenfrew.beatprompter.song.UltimateGuitarSongInfo
 import com.stevenfrew.beatprompter.song.load.SongChoiceInfo
 import com.stevenfrew.beatprompter.song.load.SongInterruptResult
+import com.stevenfrew.beatprompter.song.load.SongLoadCancelEvent
+import com.stevenfrew.beatprompter.song.load.SongLoadCancelledException
 import com.stevenfrew.beatprompter.song.load.SongLoadInfo
 import com.stevenfrew.beatprompter.song.load.SongLoadJob
 import com.stevenfrew.beatprompter.song.load.SongLoadQueueWatcherTask
 import com.stevenfrew.beatprompter.storage.EditableStorage
 import com.stevenfrew.beatprompter.storage.Storage
 import com.stevenfrew.beatprompter.storage.StorageType
+import com.stevenfrew.beatprompter.storage.googledrive.GoogleDriveAuthHost
 import com.stevenfrew.beatprompter.ui.filter.AllSongsFilter
 import java.util.Locale
 import com.stevenfrew.beatprompter.ui.filter.Filter
@@ -91,6 +108,7 @@ import com.stevenfrew.beatprompter.ui.filter.FilterComparator
 import com.stevenfrew.beatprompter.ui.filter.FolderFilter
 import com.stevenfrew.beatprompter.ui.filter.FragmentFilesFilter
 import com.stevenfrew.beatprompter.ui.filter.MidiAliasFilesFilter
+import com.stevenfrew.beatprompter.ui.filter.MidiCommandPalettesFilter
 import com.stevenfrew.beatprompter.ui.filter.MidiCommandsFilter
 import com.stevenfrew.beatprompter.ui.filter.SetListFileFilter
 import com.stevenfrew.beatprompter.ui.filter.SetListFilter
@@ -110,6 +128,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.util.UUID
 import kotlin.coroutines.CoroutineContext
@@ -122,6 +141,7 @@ class SongListFragment
 	SearchView.OnQueryTextListener,
 	AdapterView.OnItemLongClickListener,
 	SharedPreferences.OnSharedPreferenceChangeListener,
+	GoogleDriveAuthHost,
 	CoroutineScope {
 	private val coroutineJob = Job()
 	override val coroutineContext: CoroutineContext
@@ -139,6 +159,32 @@ class SongListFragment
 	private var selectedFilter: Filter = AllSongsFilter(mutableListOf())
 	private var imageDictionary: Map<String, Bitmap> = mapOf()
 	private var missingIconBitmap: android.graphics.Bitmap? = null
+	private lateinit var songListView: ListView
+	private lateinit var songListPager: ViewPager2
+	private lateinit var carouselIndicator: LinearLayout
+	private lateinit var carouselAdapter: SongListCarouselAdapter
+	private var currentPaletteKey: String? = null
+	private val backToSongListCallback = object : OnBackPressedCallback(false) {
+		override fun handleOnBackPressed() {
+			songListPager.setCurrentItem(0, true)
+		}
+	}
+
+	private var pendingGoogleDriveAuthCallback: ((ActivityResult) -> Unit)? = null
+	private val googleDriveAuthLauncher =
+		registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+			val callback = pendingGoogleDriveAuthCallback
+			pendingGoogleDriveAuthCallback = null
+			callback?.invoke(result)
+		}
+
+	override fun launchGoogleDriveAuthorization(
+		request: IntentSenderRequest,
+		onResult: (ActivityResult) -> Unit
+	) {
+		pendingGoogleDriveAuthCallback = onResult
+		googleDriveAuthLauncher.launch(request)
+	}
 
 	private val songLauncher: ActivityResultLauncher<Intent> =
 		registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -157,15 +203,17 @@ class SongListFragment
 			// Fragment files cannot be played directly; long-press for options.
 		} else if (selectedFilter is MidiCommandsFilter) {
 			val alias = adapter.getItem(position) as Alias
-			Midi.executeMidiCommand(alias)
-			Toast.makeText(
-				context,
-				BeatPrompter.appResources.getString(
-					R.string.executed_midi_command,
-					alias.commandName ?: alias.name
-				),
-				Toast.LENGTH_SHORT
-			).show()
+			executeMidiCommandAlias(alias)
+		} else if (selectedFilter is MidiCommandPalettesFilter) {
+			val entry = adapter.getItem(position) as MidiCommandPaletteEntry
+			val entryErrors = entry.getErrors(Cache.cachedCloudItems.midiAliasSets)
+			if (entryErrors.isNotEmpty())
+				showParseErrors(entryErrors, R.string.midi_command_palette_file_errors)
+			else {
+				val paletteIndex = carouselAdapter.palettes.indexOfFirst { it.key == entry.key }
+				if (paletteIndex >= 0)
+					songListPager.setCurrentItem(paletteIndex + 1, true)
+			}
 		} else if (selectedFilter is UltimateGuitarFilter) {
 			val songToLoad = adapter.getItem(position) as PlaylistNode
 			if (songToLoad.songInfo is UltimateGuitarSongInfo && !SongLoadQueueWatcherTask.isAlreadyLoadingSong(
@@ -186,6 +234,147 @@ class SongListFragment
 		intent.putExtra("loadID", ParcelUuid(loadID))
 		Logger.logLoader({ "Starting SongDisplayActivity for $loadID!" })
 		songLauncher.launch(intent)
+	}
+
+	private fun copySyncedSongToClipboard(content: String) {
+		try {
+			val clipboardManager = getSystemService(requireContext(), ClipboardManager::class.java)
+			if (clipboardManager != null) {
+				clipboardManager.setPrimaryClip(ClipData.newPlainText("BeatPrompter-Synced", content))
+				Toast.makeText(
+					context,
+					BeatPrompter.appResources.getString(R.string.auto_sync_copied_to_clipboard),
+					Toast.LENGTH_LONG
+				).show()
+			}
+		} catch (e: Exception) {
+			Logger.logLoader({ "Failed to copy synced song to clipboard: ${e.message}" })
+		}
+	}
+
+	private fun promptAutoSyncVariation(songFile: SongFile, audioVariations: List<String>) {
+		if (songFile.variations.size == 1 && audioVariations.size == 1) {
+			runAutoSync(songFile, audioVariations.first())
+			return
+		}
+		AlertDialog.Builder(context).apply {
+			setTitle(R.string.auto_sync_select_variation)
+			setItems(audioVariations.toTypedArray()) { _, which ->
+				runAutoSync(songFile, audioVariations[which])
+			}
+			setNegativeButton(R.string.cancel) { dialog, _ -> dialog.dismiss() }
+			create().apply {
+				setCanceledOnTouchOutside(true)
+				show()
+			}
+		}
+	}
+
+	private fun runAutoSync(songFile: SongFile, variation: String) {
+		showLoadingProgressUI(true)
+		val displaySettings = getSongDisplaySettings(ScrollingMode.Beat)
+		val cancelEvent = SongLoadCancelEvent(songFile.title)
+		val progressHandler = object : Handler(Looper.getMainLooper()) {
+			override fun handleMessage(msg: Message) {
+				if (msg.what == Events.SONG_LOAD_LINE_PROCESSED && view != null)
+					updateLoadingProgress(msg.arg1, msg.arg2)
+			}
+		}
+		launch {
+			try {
+				val result = withContext(Dispatchers.Default) {
+					AutoSyncAnalyzer.analyze(
+						songInfo = songFile,
+						variation = variation,
+						displaySettings = displaySettings,
+						supportFileResolver = Cache.supportFileResolver,
+						connectedMidiDevices = Midi.connectedDeviceNames,
+						cancelEvent = cancelEvent,
+						progressHandler = progressHandler
+					)
+				}
+				if (view == null || !isAdded)
+					return@launch
+				showLoadingProgressUI(false)
+				when (result) {
+					is AutoSyncResult.ParseErrors -> showAutoSyncParseErrorsDialog(result.errors)
+					is AutoSyncResult.NoAudioSynced -> showAutoSyncNoAudioDialog()
+					is AutoSyncResult.Success -> showAutoSyncResultsDialog(songFile, result)
+				}
+			} catch (_: SongLoadCancelledException) {
+				if (view != null)
+					showLoadingProgressUI(false)
+			} catch (e: Exception) {
+				if (view != null)
+					showLoadingProgressUI(false)
+				Toast.makeText(context, e.message ?: e.toString(), Toast.LENGTH_LONG).show()
+			}
+		}
+	}
+
+	private fun showAutoSyncParseErrorsDialog(errors: List<ContentParsingError>) {
+		@SuppressLint("InflateParams")
+		val view = layoutInflater.inflate(R.layout.parse_errors_dialog, null)
+		val tv = view.findViewById<TextView>(R.id.errors)
+		tv.text = buildString {
+			appendLine(getString(R.string.auto_sync_song_has_errors))
+			appendLine()
+			for (error in errors)
+				appendLine(error.toString())
+		}.trim()
+		AlertDialog.Builder(context).apply {
+			setTitle(R.string.auto_sync_title)
+			setView(view)
+			setNeutralButton("OK") { dialog, _ -> dialog.dismiss() }
+			create().apply {
+				setCanceledOnTouchOutside(true)
+				show()
+			}
+		}
+	}
+
+	private fun showAutoSyncNoAudioDialog() {
+		AlertDialog.Builder(context).apply {
+			setTitle(R.string.auto_sync_title)
+			setMessage(R.string.auto_sync_no_audio_synced)
+			setNeutralButton("OK") { dialog, _ -> dialog.dismiss() }
+			create().apply {
+				setCanceledOnTouchOutside(true)
+				show()
+			}
+		}
+	}
+
+	private fun showAutoSyncResultsDialog(songFile: SongFile, result: AutoSyncResult.Success) {
+		val title = if (songFile.variations.size > 1)
+			getString(R.string.auto_sync_results_title_variation, result.variation)
+		else
+			getString(R.string.auto_sync_results_title)
+		AlertDialog.Builder(context).apply {
+			setTitle(title)
+			if (result.warnings.isNotEmpty()) {
+				@SuppressLint("InflateParams")
+				val view = layoutInflater.inflate(R.layout.parse_errors_dialog, null)
+				val tv = view.findViewById<TextView>(R.id.errors)
+				tv.text = buildString {
+					appendLine(getString(R.string.auto_sync_completed_with_warnings))
+					appendLine()
+					for (warning in result.warnings)
+						appendLine(warning.toString())
+				}.trim()
+				setView(view)
+			} else
+				setMessage(R.string.auto_sync_completed_no_warnings)
+			setPositiveButton(R.string.copy_to_clipboard) { dialog, _ ->
+				copySyncedSongToClipboard(result.syncedSongContent)
+				dialog.dismiss()
+			}
+			setNegativeButton(R.string.cancel) { dialog, _ -> dialog.dismiss() }
+			create().apply {
+				setCanceledOnTouchOutside(true)
+				show()
+			}
+		}
 	}
 
 	internal fun startSongViaMidiProgramChange(
@@ -253,8 +442,7 @@ class SongListFragment
 		}
 		applyFileFilter(filters[position])
 		maintainedListPositions?.also {
-			val listView = requireView().findViewById<ListView>(R.id.listView)
-			listView.setSelectionFromTop(it.first, it.second)
+			songListView.setSelectionFromTop(it.first, it.second)
 		}
 		maintainedListPositions = null
 	}
@@ -303,15 +491,20 @@ class SongListFragment
 		}
 	}
 
-	override fun onConfigurationChanged(newConfig: Configuration) =
+	override fun onConfigurationChanged(newConfig: Configuration) {
 		maintainListPosition {
 			super.onConfigurationChanged(newConfig)
 			registerEventHandler()
 			buildListAdapter()
 		}
+		updateCarousel(Cache.cachedCloudItems)
+		(menu?.findItem(R.id.tagspinnerlayout)?.actionView as? LinearLayout)
+			?.findViewById<Spinner>(R.id.tagspinner)
+			?.let(::updateFilterSpinnerDropDownWidth)
+	}
 
 	private fun updateListView(baseAdapter: BaseAdapter): ListView =
-		requireView().findViewById<ListView>(R.id.listView).apply {
+		songListView.apply {
 			onItemClickListener = this@SongListFragment
 			onItemLongClickListener = this@SongListFragment
 			adapter = baseAdapter
@@ -331,7 +524,29 @@ class SongListFragment
 			) {
 				applyFileFilter(selectedFilter)
 			}
+			updateFilterSpinnerDropDownWidth(this)
 			setSelection(initialSelection)
+		}
+	}
+
+	private fun updateFilterSpinnerDropDownWidth(spinner: Spinner) {
+		val spinnerAdapter = spinner.adapter ?: return
+		val unspecified = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+		var maxWidth = 0
+		for (i in 0 until spinnerAdapter.count) {
+			val itemView = spinnerAdapter.getDropDownView(i, null, spinner)
+			itemView.measure(unspecified, unspecified)
+			if (itemView.measuredWidth > maxWidth)
+				maxWidth = itemView.measuredWidth
+		}
+		if (maxWidth > 0) {
+			val extra = TypedValue.applyDimension(
+				TypedValue.COMPLEX_UNIT_DIP,
+				8f,
+				resources.displayMetrics
+			).toInt()
+			val maxScreenWidth = (resources.displayMetrics.widthPixels - extra * 4).coerceAtLeast(1)
+			spinner.dropDownWidth = (maxWidth + extra).coerceAtMost(maxScreenWidth)
 		}
 	}
 
@@ -371,6 +586,16 @@ class SongListFragment
 	private fun resolveVariation(node: PlaylistNode): String =
 		resolveVariation(node.songInfo, node.variation)
 
+	private fun isAutoSyncCompatible(
+		song: SongInfo,
+		variation: String,
+		mode: ScrollingMode,
+		noAudio: Boolean
+	): Boolean =
+		mode == ScrollingMode.Beat &&
+			!noAudio &&
+			song.getAudioFiles(variation).any { !AudioTag.isNoneFilename(it) }
+
 	private fun playSong(
 		selectedSong: SongInfo,
 		node: PlaylistNode,
@@ -386,6 +611,9 @@ class SongListFragment
 				selectedSong.bestScrollingMode(variation)
 		val sds = getSongDisplaySettings(mode)
 		val noAudioWhatsoever = manualMode || mute
+		val autoSyncBpm =
+			(BeatPrompter.preferences.alwaysUseAutoSync || selectedSong.isAutoSync(variation)) &&
+				isAutoSyncCompatible(selectedSong, variation, mode, noAudioWhatsoever)
 		playSong(
 			node,
 			mode,
@@ -393,7 +621,8 @@ class SongListFragment
 			sds,
 			sds,
 			noAudioWhatsoever,
-			0
+			0,
+			autoSyncBpm = autoSyncBpm
 		)
 	}
 
@@ -437,14 +666,21 @@ class SongListFragment
 			}
 		}
 
-		val display = requireActivity().windowManager.defaultDisplay
-		val size = Point()
-		display.getSize(size)
+		val screenRect = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+			val wm = requireActivity().windowManager.currentWindowMetrics
+			val insetTypes = if (BeatPrompter.preferences.useDisplayCutoutArea)
+				WindowInsets.Type.navigationBars()
+			else
+				WindowInsets.Type.navigationBars() or WindowInsets.Type.displayCutout()
+			val insets = wm.windowInsets.getInsetsIgnoringVisibility(insetTypes)
+			Rect(0, 0, wm.bounds.width() - insets.left - insets.right, wm.bounds.height() - insets.top - insets.bottom)
+		} else
+			resources.displayMetrics.let { Rect(0, 0, it.widthPixels, it.heightPixels) }
 		return DisplaySettings(
 			resources.configuration.orientation,
 			minimumFontSize.toFloat(),
 			maximumFontSize.toFloat(),
-			Rect(0, 0, size.x, size.y),
+			screenRect,
 			songScrollMode != ScrollingMode.Manual
 		)
 	}
@@ -457,7 +693,8 @@ class SongListFragment
 		sourceSettings: DisplaySettings,
 		noAudio: Boolean,
 		transposeShift: Int,
-		customTime: Long = 0L
+		customTime: Long = 0L,
+		autoSyncBpm: Boolean = false
 	) {
 		showLoadingProgressUI(true)
 		nowPlayingNode = selectedNode
@@ -476,7 +713,8 @@ class SongListFragment
 			noAudio,
 			BeatPrompter.preferences.audioLatency,
 			transposeShift,
-			customTime
+			customTime,
+			autoSyncBpm
 		)
 		val songLoadJob = SongLoadJob(songLoadInfo)
 		SongLoadQueueWatcherTask.loadSong(songLoadJob)
@@ -554,6 +792,14 @@ class SongListFragment
 				if (selectedSet != null)
 					options.add(R.string.edit_set_file to { startActivity(storage.getEditIntent(selectedSet.id)) })
 			}
+			val audioVariations = selectedSongInfo.variations.filter { v ->
+				selectedSongInfo.getAudioFiles(v).any { !AudioTag.isNoneFilename(it) }
+			}
+			if (audioVariations.isNotEmpty())
+				options.add(
+					(options.size - 1).coerceAtLeast(0),
+					R.string.attempt_auto_sync to { promptAutoSyncVariation(selectedSongInfo, audioVariations) }
+				)
 		}
 
 		if (options.any()) {
@@ -619,6 +865,9 @@ class SongListFragment
 		}
 
 		val noAudioCheckbox = view.findViewById<CheckBox>(R.id.noAudioCheckbox)
+		val alwaysUseAutoSync = BeatPrompter.preferences.alwaysUseAutoSync
+		val autoSyncBpmCheckbox = view.findViewById<CheckBox>(R.id.autoSyncBpmCheckbox)
+		autoSyncBpmCheckbox.visibility = if (alwaysUseAutoSync) View.GONE else View.VISIBLE
 		variationSpinnerAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
 		variationSpinner.adapter = variationSpinnerAdapter
 		val initialVariation = resolveVariation(selectedNode)
@@ -673,6 +922,20 @@ class SongListFragment
 			.findViewById<ToggleButton>(R.id.toggleButton_manual)
 
 		var isUpdatingModeProgrammatically = false
+		fun updateAutoSyncBpmState() {
+			if (alwaysUseAutoSync)
+				return
+			val selectedVar = variationSpinner.selectedItem as? String ?: initialVariation
+			val mode =
+				when {
+					beatButton.isChecked -> ScrollingMode.Beat
+					smoothButton.isChecked -> ScrollingMode.Smooth
+					else -> ScrollingMode.Manual
+				}
+			autoSyncBpmCheckbox.isEnabled =
+				isAutoSyncCompatible(selectedSong, selectedVar, mode, noAudioCheckbox.isChecked)
+		}
+
 		fun selectScrollMode(mode: ScrollingMode) {
 			isUpdatingModeProgrammatically = true
 			beatButton.isChecked = mode == ScrollingMode.Beat
@@ -682,6 +945,7 @@ class SongListFragment
 			smoothButton.isEnabled = mode != ScrollingMode.Smooth
 			manualButton.isEnabled = mode != ScrollingMode.Manual
 			updateSmoothControlsEnabledState(mode == ScrollingMode.Smooth)
+			updateAutoSyncBpmState()
 			isUpdatingModeProgrammatically = false
 		}
 
@@ -713,6 +977,8 @@ class SongListFragment
 		}
 
 		updateScrollModeForVariation(initialVariation)
+		if (!alwaysUseAutoSync)
+			autoSyncBpmCheckbox.isChecked = selectedSong.isAutoSync(initialVariation)
 		updateTimeSliderState()
 
 		smoothTimeMinMinus.setOnClickListener {
@@ -747,6 +1013,8 @@ class SongListFragment
 			override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
 				val selectedVar = variationSpinner.selectedItem as String
 				updateScrollModeForVariation(selectedVar)
+				if (!alwaysUseAutoSync)
+					autoSyncBpmCheckbox.isChecked = selectedSong.isAutoSync(selectedVar)
 				updateTransposeSpinnerForVariation(selectedVar)
 				val newTime = calculateDefaultTimeInSeconds(selectedSong, selectedVar)
 				updateTimeSliderState(newTime)
@@ -754,6 +1022,8 @@ class SongListFragment
 
 			override fun onNothingSelected(parent: AdapterView<*>?) {}
 		}
+
+		noAudioCheckbox.setOnCheckedChangeListener { _, _ -> updateAutoSyncBpmState() }
 
 		beatButton.setOnCheckedChangeListener { _, isChecked ->
 			if (isChecked && !isUpdatingModeProgrammatically)
@@ -787,6 +1057,11 @@ class SongListFragment
 						smoothButton.isChecked -> ScrollingMode.Smooth
 						else -> ScrollingMode.Manual
 					}
+				val autoSyncBpm =
+					if (alwaysUseAutoSync)
+						isAutoSyncCompatible(selectedSong, selectedVariation, mode, noAudio)
+					else
+						autoSyncBpmCheckbox.isEnabled && autoSyncBpmCheckbox.isChecked
 				val sds = getSongDisplaySettings(mode)
 				val customTime =
 					if (mode == ScrollingMode.Smooth)
@@ -801,7 +1076,8 @@ class SongListFragment
 					sds,
 					noAudio,
 					selectedTranspose?.offset ?: 0,
-					customTime
+					customTime,
+					autoSyncBpm
 				)
 			}
 			setNegativeButton(R.string.cancel) { _, _ -> }
@@ -884,6 +1160,36 @@ class SongListFragment
 		}
 	}
 
+	private fun onMidiCommandPaletteListLongClick(position: Int, parentAdapterView: AdapterView<*>) =
+		showMidiCommandPaletteOptions(parentAdapterView.adapter.getItem(position) as MidiCommandPaletteEntry)
+
+	private fun showMidiCommandPaletteOptions(entry: MidiCommandPaletteEntry) {
+		val paletteFile = entry.file
+		val allErrors = paletteFile.getAllErrors(Cache.cachedCloudItems.midiAliasSets)
+
+		val options = mutableListOf<Pair<Int, () -> Unit>>()
+		options.add(R.string.force_refresh_midi_command_palette to {
+			Cache.performCloudSync(paletteFile, false, this@SongListFragment)
+		})
+		if (allErrors.isNotEmpty())
+			options.add(R.string.show_midi_command_palette_errors to {
+				showParseErrors(allErrors, R.string.midi_command_palette_file_errors)
+			})
+		val storage = Storage.getInstance(BeatPrompter.preferences.storageSystem, this)
+		if (storage is EditableStorage)
+			options.add(R.string.edit_file to { startActivity(storage.getEditIntent(paletteFile.id)) })
+
+		val optionStrings = options.map { BeatPrompter.appResources.getString(it.first) }
+		AlertDialog.Builder(context).apply {
+			setTitle(R.string.midi_command_palette_list_options)
+			setItems(optionStrings.toTypedArray()) { _, which -> options[which].second() }
+			create().apply {
+				setCanceledOnTouchOutside(true)
+				show()
+			}
+		}
+	}
+
 	override fun onItemLongClick(
 		parent: AdapterView<*>,
 		view: View,
@@ -892,11 +1198,26 @@ class SongListFragment
 	): Boolean {
 		if (selectedFilter is MidiAliasFilesFilter)
 			onMIDIAliasListLongClick(position, parent)
+		else if (selectedFilter is MidiCommandPalettesFilter)
+			onMidiCommandPaletteListLongClick(position, parent)
 		else if (selectedFilter is FragmentFilesFilter)
 			onFragmentListLongClick(position, parent)
 		else if (selectedFilter !is MidiCommandsFilter)
 			onSongListLongClick(position, parent)
 		return true
+	}
+
+	private fun executeMidiCommandAlias(alias: Alias) {
+		Midi.executeMidiCommand(alias)
+		if (BeatPrompter.preferences.showMidiCommandConfirmation)
+			Toast.makeText(
+				context,
+				BeatPrompter.appResources.getString(
+					R.string.executed_midi_command,
+					alias.commandName ?: alias.name
+				),
+				Toast.LENGTH_SHORT
+			).show()
 	}
 
 	private fun registerEventHandler() {
@@ -910,10 +1231,130 @@ class SongListFragment
 		super.onViewCreated(view, savedInstanceState)
 		val activity = requireActivity()
 		activity.addMenuProvider(MenuProvider())
+		activity.onBackPressedDispatcher.addCallback(viewLifecycleOwner, backToSongListCallback)
 		missingIconBitmap = BitmapFactory.decodeResource(
 			activity.resources,
 			R.drawable.ic_missing
 		)
+		val sidePad = TypedValue.applyDimension(
+			TypedValue.COMPLEX_UNIT_DIP,
+			8f,
+			resources.displayMetrics
+		).toInt()
+		songListView = object : ListView(activity) {
+			override fun onAttachedToWindow() {
+				super.onAttachedToWindow()
+				// AbsListView.onAttachedToWindow() sets mDataChanged = true without requesting a
+				// layout pass, which causes clicks to be ignored until a scroll triggers layout.
+				requestLayout()
+				post { requestLayout() }
+			}
+		}.apply {
+			setPadding(sidePad, 0, sidePad, 0)
+			clipToPadding = false
+		}
+		carouselIndicator = view.findViewById(R.id.carouselIndicator)
+		carouselAdapter = SongListCarouselAdapter(
+			songListView,
+			::executeMidiCommandAlias,
+			::showMidiCommandPaletteOptions
+		)
+		songListPager = view.findViewById<ViewPager2>(R.id.songListPager).apply {
+			adapter = carouselAdapter
+			isUserInputEnabled = false
+			registerOnPageChangeCallback(object : ViewPager2.OnPageChangeCallback() {
+				override fun onPageSelected(position: Int) {
+					val entry = carouselAdapter.paletteForPosition(position)
+					currentPaletteKey = entry?.key
+					updateChromeForCurrentPage(entry)
+					updateCarouselIndicator(position)
+				}
+			})
+		}
+	}
+
+	private fun updateCarousel(cache: CachedCloudCollection) {
+		if (!::carouselAdapter.isInitialized)
+			return
+		val palettes = cache.activeMidiCommandPalettes
+		val isLandscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+		val previousPaletteKey = currentPaletteKey
+		carouselAdapter.updateData(palettes, cache.midiAliasSets, isLandscape)
+		songListPager.isUserInputEnabled = carouselAdapter.isCarouselEnabled
+		val targetPosition = previousPaletteKey?.let { key ->
+			palettes.indexOfFirst { it.key == key }.takeIf { it >= 0 }?.plus(1)
+		} ?: 0
+		songListPager.setCurrentItem(targetPosition, false)
+		val activePalette = carouselAdapter.paletteForPosition(targetPosition)
+		currentPaletteKey = activePalette?.key
+		updateChromeForCurrentPage(activePalette)
+		updateCarouselIndicator(targetPosition)
+	}
+
+	private fun updateChromeForCurrentPage(entry: MidiCommandPaletteEntry?) {
+		val onSongList = entry == null
+		backToSongListCallback.isEnabled = !onSongList
+		(activity as? AppCompatActivity)?.supportActionBar?.apply {
+			displayOptions = if (onSongList)
+				ActionBar.DISPLAY_SHOW_HOME
+			else
+				ActionBar.DISPLAY_SHOW_HOME or ActionBar.DISPLAY_SHOW_TITLE
+			setIcon(R.drawable.ic_beatprompter)
+			title = entry?.palette?.name ?: ""
+		}
+		menu?.let { m ->
+			m.findItem(R.id.tagspinnerlayout)?.isVisible = onSongList
+			m.findItem(R.id.search)?.let { searchItem ->
+				searchItem.isVisible = onSongList
+				if (!onSongList)
+					(searchItem.actionView as? SearchView)?.apply {
+						if (!isIconified) {
+							setQuery("", false)
+							isIconified = true
+						}
+					}
+			}
+			m.findItem(R.id.sort_songs)?.isVisible = onSongList
+			m.findItem(R.id.shuffle)?.isVisible = onSongList
+		}
+	}
+
+	private fun updateCarouselIndicator(activeIndex: Int) {
+		val total = carouselAdapter.itemCount
+		if (total <= 1) {
+			carouselIndicator.visibility = View.GONE
+			carouselIndicator.removeAllViews()
+			return
+		}
+		carouselIndicator.visibility = View.VISIBLE
+		val dotSize = TypedValue.applyDimension(
+			TypedValue.COMPLEX_UNIT_DIP,
+			7f,
+			resources.displayMetrics
+		).toInt()
+		val dotMargin = TypedValue.applyDimension(
+			TypedValue.COMPLEX_UNIT_DIP,
+			4f,
+			resources.displayMetrics
+		).toInt()
+		carouselIndicator.removeAllViews()
+		for (i in 0 until total) {
+			val dot = View(requireContext()).apply {
+				layoutParams = LinearLayout.LayoutParams(dotSize, dotSize).apply {
+					setMargins(dotMargin, 0, dotMargin, 0)
+				}
+				background = GradientDrawable().apply {
+					shape = GradientDrawable.OVAL
+					setColor(
+						if (i == activeIndex)
+							Color.rgb(0x4F, 0xC3, 0xF7)
+						else
+							Color.argb(0x66, 0x88, 0x88, 0x88)
+					)
+				}
+			}
+			carouselIndicator.addView(dot)
+		}
 	}
 
 	override fun onCreate(savedInstanceState: Bundle?) {
@@ -956,6 +1397,7 @@ class SongListFragment
 		imageDictionary = buildImageDictionary(cache)
 		playlist = Playlist()
 		buildFilterList(cache)
+		updateCarousel(cache)
 	}
 
 	override fun onDestroy() {
@@ -969,8 +1411,7 @@ class SongListFragment
 
 		updateBluetoothIcon()
 
-		val listView = requireView().findViewById<ListView>(R.id.listView)
-		(listView?.adapter as? BaseAdapter)?.notifyDataSetChanged()
+		(songListView.adapter as? BaseAdapter)?.notifyDataSetChanged()
 
 		SongLoadQueueWatcherTask.onResume()
 	}
@@ -1046,6 +1487,17 @@ class SongListFragment
 						Cache.cachedCloudItems.midiCommands.filter {
 							searchText.isBlank() || it.commandName?.contains(searchText) == true
 						}.sortedBy { it.name },
+						context
+					)
+
+				is MidiCommandPalettesFilter ->
+					MidiCommandPaletteListAdapter(
+						Cache.cachedCloudItems.sortedMidiCommandPalettes.filter {
+							searchText.isBlank() ||
+								it.normalizedPaletteName.contains(searchText) ||
+								it.file.normalizedName.contains(searchText)
+						},
+						Cache.cachedCloudItems.midiAliasSets,
 						context
 					)
 
@@ -1167,6 +1619,15 @@ class SongListFragment
 			else
 				null
 
+		// Same thing for MIDI command palettes ... if there aren't any, don't bother creating a filter.
+		val midiCommandPalettesFilter =
+			if (cache.midiCommandPaletteFiles.isNotEmpty())
+				MidiCommandPalettesFilter(
+					cache.midiCommandPaletteFiles.any { it.getAllErrors(cache.midiAliasSets).isNotEmpty() }
+				)
+			else
+				null
+
 		// Add the UG filter.
 		val ultimateGuitarFilter = UltimateGuitarFilter()
 
@@ -1178,6 +1639,7 @@ class SongListFragment
 			fragmentFilesFilter,
 			midiAliasFilesFilter,
 			midiCommandsFilter,
+			midiCommandPalettesFilter,
 			ultimateGuitarFilter
 		)
 			.flattenAll()
@@ -1318,6 +1780,9 @@ class SongListFragment
 
 		for (sf in Cache.cachedCloudItems.songFiles)
 			if (sf.normalizedTitle == choiceInfo.normalizedTitle && sf.normalizedArtist == choiceInfo.normalizedArtist) {
+				val autoSyncBpm =
+					(BeatPrompter.preferences.alwaysUseAutoSync || sf.isAutoSync(choiceInfo.variation)) &&
+						isAutoSyncCompatible(sf, choiceInfo.variation, scrollingMode, choiceInfo.noAudio)
 				val songLoadInfo = SongLoadInfo(
 					sf,
 					choiceInfo.variation,
@@ -1330,7 +1795,8 @@ class SongListFragment
 					choiceInfo.noAudio,
 					choiceInfo.audioLatency,
 					choiceInfo.transposeShift,
-					choiceInfo.customTime
+					choiceInfo.customTime,
+					autoSyncBpm
 				)
 				val songLoadJob = SongLoadJob(songLoadInfo)
 				if (SongDisplayActivity.interruptCurrentSong(songLoadJob) == SongInterruptResult.NoSongToInterrupt)
@@ -1341,7 +1807,8 @@ class SongListFragment
 						nativeSettings,
 						sourceSettings,
 						choiceInfo.noAudio,
-						choiceInfo.transposeShift
+						choiceInfo.transposeShift,
+						autoSyncBpm = autoSyncBpm
 					)
 				break
 			}
@@ -1359,16 +1826,16 @@ class SongListFragment
 		}
 
 	private fun getListPositions(): Pair<Int, Int> {
-		val listView = requireView().findViewById<ListView>(R.id.listView)
-		val index = listView.firstVisiblePosition
-		val v = listView.getChildAt(0)
-		val offset = if (v == null) 0 else v.top - listView.paddingTop
+		val index = songListView.firstVisiblePosition
+		val v = songListView.getChildAt(0)
+		val offset = if (v == null) 0 else v.top - songListView.paddingTop
 		return index to offset
 	}
 
 	internal fun onCacheCleared(report: Boolean) {
 		playlist = Playlist()
 		buildFilterList(Cache.cachedCloudItems)
+		updateCarousel(Cache.cachedCloudItems)
 		val context = requireContext()
 		if (report)
 			Toast.makeText(
@@ -1452,12 +1919,16 @@ class SongListFragment
 			this@SongListFragment.menu = menu
 			setFilters()
 			updateBluetoothIcon()
+			if (::carouselAdapter.isInitialized)
+				updateChromeForCurrentPage(carouselAdapter.paletteForPosition(songListPager.currentItem))
 		}
 
 		override fun onPrepareMenu(menu: Menu) {
 			menu.findItem(R.id.sort_songs)?.isEnabled = selectedFilter.canSort
 			menu.findItem(R.id.shuffle)?.isEnabled = selectedFilter.canSort
 			menu.findItem(R.id.synchronize)?.isEnabled = Cache.canPerformCloudSync()
+			if (::carouselAdapter.isInitialized)
+				updateChromeForCurrentPage(carouselAdapter.paletteForPosition(songListPager.currentItem))
 		}
 
 		override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
@@ -1518,7 +1989,7 @@ class SongListFragment
 	}
 
 	class SongListEventHandler internal constructor(private val songList: SongListFragment) :
-		Handler() {
+		Handler(Looper.getMainLooper()) {
 		override fun handleMessage(msg: Message) {
 			when (msg.what) {
 				Events.BLUETOOTH_CHOOSE_SONG -> songList.processBluetoothChooseSongMessage(msg.obj as SongChoiceInfo)

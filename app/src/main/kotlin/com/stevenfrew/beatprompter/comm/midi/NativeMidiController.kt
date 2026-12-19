@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.media.midi.MidiDeviceInfo
 import android.media.midi.MidiManager
+import android.os.Build
 import com.stevenfrew.beatprompter.BeatPrompter
 import com.stevenfrew.beatprompter.comm.CommunicationType
 import com.stevenfrew.beatprompter.comm.ReceiverTasks
@@ -29,9 +30,22 @@ object NativeMidiController {
 					receiverTasks
 				) { deviceInfo, midiManager -> addNativeDevice(deviceInfo, midiManager) }
 			manager.apply {
-				registerDeviceCallback(deviceListener, null)
-				devices?.forEach {
-					addNativeDevice(it, manager)
+				if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+					registerDeviceCallback(
+						MidiManager.TRANSPORT_MIDI_BYTE_STREAM,
+						context.mainExecutor,
+						deviceListener!!
+					)
+					getDevicesForTransport(MidiManager.TRANSPORT_MIDI_BYTE_STREAM).forEach {
+						addNativeDevice(it, manager)
+					}
+				} else {
+					@Suppress("DEPRECATION")
+					registerDeviceCallback(deviceListener, null)
+					@Suppress("DEPRECATION")
+					devices?.forEach {
+						addNativeDevice(it, manager)
+					}
 				}
 			}
 		}

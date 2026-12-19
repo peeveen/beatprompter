@@ -16,6 +16,7 @@ menu.
 | Start/stop/continue on MIDI signals | If a MIDI input is connected to the app, then any MIDI start/stop/continue signals that it receives will cause the song to start/stop/continue.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Output MIDI Trigger                 | If a song contains a MIDI trigger (either a ProgramChange or SongSelect message that instructs BeatPrompter to automatically load that song), then it can optionally send that message back out once it has loaded. The value of this setting will determine whether that happens:<br/><br/>**Always** = trigger message is sent out<br/>**Never** = trigger message is not sent out<br/>**When Started Manually** = trigger message will be sent only if the song was started manually, i.e. not by an incoming MIDI message.<br/><br/>Note that if the MIDI trigger data contained in the song has wildcards in it, it will not be sent, regardless of the value of this setting. |
 | Trigger safety catch                | BeatPrompter is always listening to the MIDI messages that are coming in. This setting controls whether the app should obey a MIDI trigger if a song is already loaded. The available options are:<br/><br/>• Never<br/>• When at title screen<br/>• When at title screen, or paused<br/>• When at title screen, or paused, or on last line of song<br/>• Always                                                                                                                                                                                                                                                                                                                    |
+| Show MIDI command confirmation      | Display a pop-up confirmation message when you execute a MIDI command from the “MIDI Commands” list (off by default).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 ## MIDI Trigger tags
 
@@ -210,6 +211,47 @@ provide a value for the display name on an alias that accept parameters, you wil
 MIDI commands will be shown in the main list under the "MIDI Commands" filter. You can then click
 on these list items to send the MIDI commands. This is useful for triggering MIDI events manually,
 such as changing lighting, BGM, whatever.
+
+### MIDI command palettes
+
+In addition to triggering MIDI commands from the "MIDI Commands" filter list, you can define
+**MIDI command palettes** — full-screen boards of large, coloured buttons that can be accessed by
+swiping from the main song list.
+
+To create one or more palettes, add a text file to your song folder containing
+`{midi_command_palette:...}` headers, each followed by up to 16 `{button:...}` directives
+(a new `{midi_command_palette:...}` directive starts a new board in the same file):
+
+```custom
+{midi_command_palette:Lighting, 1}
+{button:lights_blackout, Blackout, #222222}
+{button:lights_warm, Warm Wash, #E67E22}
+{button:lights_strobe, #9B59B6}
+{button:lights_reset}
+
+{midi_command_palette:Stage FX, 2}
+{button:fx_smoke, Smoke, #336699}
+{button:fx_haze, Haze}
+```
+
+- `{midi_command_palette:name[,order]}`: Starts a new palette and sets its name shown in the title
+  bar. An optional integer `order` parameter controls the order of palettes in the carousel (lowest
+  numbers first). Palettes without an `order` appear after ordered palettes, sorted alphabetically
+  by name.
+- `{button:command_name[,label][,colour]}`: Adds a button to the current palette (up to 16
+  buttons per palette, displayed in the order they are defined in the file):
+  - `command_name` must match the name (or display name) of a parameterless MIDI alias.
+  - If one optional parameter is provided and it starts with `#`, it is treated as a hex colour
+    (e.g. `#RRGGBB` or `#AARRGGBB`) and the button uses the alias's default label; otherwise it is
+    treated as a custom button label with the default button colour.
+  - If two optional parameters are provided, the first is the custom label (which may be left blank,
+    e.g. `{button:lights_strobe,,#9B59B6}`) and the second is the colour.
+
+Tapping a palette button executes the MIDI command in the same way as tapping it in the "MIDI
+Commands" filter. Long-pressing a palette button opens the palette options menu (force refresh,
+show errors, or edit). Pressing Back on a palette returns to the song list. All loaded palette
+files are also listed under the **Command Palettes** filter, where you can jump directly to a
+palette, inspect any parsing errors, or long-press for the same options.
 
 ### Triggering MIDI commands via incoming Control Change messages
 

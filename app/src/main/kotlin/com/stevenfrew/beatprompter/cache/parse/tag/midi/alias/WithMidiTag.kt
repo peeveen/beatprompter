@@ -11,10 +11,3 @@ abstract class WithMidiTag internal constructor(
 	position: Int,
 	internal val with: WithMidi
 ) : Tag(name, lineNumber, position)
-
-enum class WithMidi {
-	SongLoad,
-	Start,
-	Stop,
-	Continue
-}

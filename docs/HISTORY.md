@@ -116,6 +116,16 @@ Versions prior to 1.70 are not listed.
 - **BREAKING CHANGE**: `{image}` tags will now report a parsing error if any other visible content
 	(lyrics, chords, or another visual tag) appears on the same line (timing and metadata tags are
 	still allowed).
+- Added "auto-sync" functionality.
+- Added a "Use display cutout area" song display preference (off by default) to extend the song
+	display into the camera cutout / notch area and use the full screen.
+- Cloud storage modifications:
+	- Migrated from deprecated OneDrive SDK to Microsoft Graph SDK.
+	- Migrated to latest Google Drive authentication system.
+	- Fixed Dropbox authentication error.
+- The MIDI command "sent" confirmation popup will no longer appear by default. It can be re-enabled
+	via a new preference.
+- Added MIDI command palettes.
 - Now targets Android SDK 37 (hopefully no ill-effects)
 
 ## 1.84

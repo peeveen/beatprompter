@@ -6,8 +6,10 @@ import com.stevenfrew.beatprompter.cache.parse.tag.StartedBy
 import com.stevenfrew.beatprompter.cache.parse.tag.Tag
 import com.stevenfrew.beatprompter.cache.parse.tag.TagName
 import com.stevenfrew.beatprompter.cache.parse.tag.TagType
+import com.stevenfrew.beatprompter.cache.parse.tag.Timing
 import com.stevenfrew.beatprompter.cache.parse.tag.find.Type
 
+@Timing
 @OncePerLine
 @StartedBy(BeatStartTag::class)
 @LineExclusive(BeatStartTag::class)

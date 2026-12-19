@@ -4,10 +4,12 @@ import com.stevenfrew.beatprompter.R
 import com.stevenfrew.beatprompter.cache.parse.tag.MalformedTagException
 import com.stevenfrew.beatprompter.cache.parse.tag.TagName
 import com.stevenfrew.beatprompter.cache.parse.tag.TagType
+import com.stevenfrew.beatprompter.cache.parse.tag.Timing
 import com.stevenfrew.beatprompter.cache.parse.tag.ValueTag
 import com.stevenfrew.beatprompter.cache.parse.tag.find.Type
 import com.stevenfrew.beatprompter.util.splitAndTrim
 
+@Timing
 @TagName("var", "variable")
 @TagType(Type.Directive)
 /**
@@ -30,7 +32,17 @@ class VariableTag internal constructor(
 		val rawVarName = bits[0]
 		if (!rawVarName[0].isLetter() || rawVarName.endsWith("?"))
 			throw MalformedTagException(R.string.invalid_variable_tag_name)
+		if (rawVarName.lowercase() in RESERVED_NAMES)
+			throw MalformedTagException(R.string.reserved_variable_name, rawVarName)
 		variableName = rawVarName
 		variableValue = if (bits.size > 1) bits.subList(1, bits.size).joinToString(",") else ""
+	}
+
+	companion object {
+		const val TITLE_VARIABLE = "title"
+		const val SYMTITLE_VARIABLE = "symtitle"
+		const val USER_VARIABLE = "user"
+		const val VARIATION_VARIABLE = "variation"
+		val RESERVED_NAMES = setOf(TITLE_VARIABLE, USER_VARIABLE, VARIATION_VARIABLE)
 	}
 }

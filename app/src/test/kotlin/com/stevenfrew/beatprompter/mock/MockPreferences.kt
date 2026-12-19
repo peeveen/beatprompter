@@ -35,6 +35,7 @@ class MockPreferences(
 	override var firstRun: Boolean = false,
 	override val manualMode: Boolean = false,
 	override val mute: Boolean = false,
+	override val alwaysUseAutoSync: Boolean = false,
 	override var sorting: Array<out SortingPreference> = arrayOf(SortingPreference.Title),
 	override val defaultCountIn: Int = 0,
 	override val audioLatency: Int = 0,
@@ -65,6 +66,7 @@ class MockPreferences(
 	override val maximumManualFontSize: Int = 80,
 	override val tabTextSize: Int = 28,
 	override val fullWidthTabs: Boolean = true,
+	override val useDisplayCutoutArea: Boolean = false,
 	override val useExternalStorage: Boolean = false,
 	override val mimicBandLeaderDisplay: Boolean = true,
 	override val playNextSong: String = "",
@@ -100,7 +102,8 @@ class MockPreferences(
 	override val useUnicodeEllipsis: Boolean = false,
 	override val beatCounterHeight: Int = 4,
 	override val includeVariationsInFilterList: Boolean = false,
-	override val sendInitialMidiMessagesEvent: SendInitialMidiMessagesEvent = SendInitialMidiMessagesEvent.AtTitleScreen
+	override val sendInitialMidiMessagesEvent: SendInitialMidiMessagesEvent = SendInitialMidiMessagesEvent.AtTitleScreen,
+	override val showMidiCommandConfirmation: Boolean = false
 ) : Preferences {
 	override fun getStringPreference(key: String, default: String): String =
 		TODO("Not yet implemented")
