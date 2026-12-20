@@ -32,6 +32,7 @@
 	<string name="missing_audio_file_warning">No se pudo encontrar el archivo de audio.</string>
 	<string name="crap_audio_file_warning">No se pudo cargar el archivo de audio. ¿Falta o está dañado?</string>
 	<string name="colorValueUnreadable">No se pudo analizar "%1$s" como un color.</string>
+	<string name="booleanValueUnreadable">No se pudo analizar "%1$s" como un valor booleano (use true o false).</string>
 	<string name="durationValueUnreadable">No se pudo analizar "%1$s" como un valor de duración (usa mm:ss o solo segundos).</string>
 	<string name="intValueUnreadable">No se pudo analizar "%1$s" como un valor entero.</string>
 	<string name="doubleValueUnreadable">No se pudo analizar "%1$s" como un valor numérico.</string>
@@ -516,6 +517,9 @@ letras y [Em]acordes al compás del ritmo.\n
 	<string name="pref_alwaysUseAutoSync_title">Usar siempre sincronización automática</string>
 	<string name="pref_alwaysUseAutoSync_summary">Sincronizar automáticamente el BPM con la pista de acompañamiento al reproducir una canción compatible.</string>
 	<string name="auto_sync_bpm">Sincronizar BPM con el audio</string>
+	<string name="send_midi_clock">¿Enviar reloj MIDI?</string>
+	<string name="midi_clock_bpm">BPM del reloj MIDI</string>
+	<string name="tap_tempo">Marcar</string>
 	<string name="auto_sync_copied_to_clipboard">Canción sincronizada copiada al portapapeles</string>
 	<string name="auto_sync_unsynced_lines">Sincronización automática: %1$d línea(s) de la canción superan el final de \'%2$s\' y no se pudieron sincronizar.</string>
 	<string name="auto_sync_song_longer_than_audio">Sincronización automática: la canción se extiende unos %1$d pulso(s) más allá del final de \'%2$s\'.</string>

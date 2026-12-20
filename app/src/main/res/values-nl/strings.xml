@@ -14,6 +14,7 @@
 	<string name="chooseSyncFolder">Synchronisatiemap kiezen</string>
 	<string name="clear_cache_string">Cache wissen</string>
 	<string name="colorValueUnreadable">Kon \"%1$s\" niet interpreteren als een kleur.</string>
+	<string name="booleanValueUnreadable">Kon \"%1$s\" niet interpreteren als een booleaanse waarde (gebruik true of false).</string>
 	<string name="colours">Kleuren</string>
 	<string name="deleting">Verwijderen van %1$s</string>
 	<string name="docs_at">Documentatie is te vinden op</string>
@@ -516,6 +517,9 @@ songteksten en [Em]akkoorden op de maat toont.\n
 	<string name="pref_alwaysUseAutoSync_title">Altijd auto-sync gebruiken</string>
 	<string name="pref_alwaysUseAutoSync_summary">BPM automatisch synchroniseren met de begeleidingstrack bij het afspelen van een compatibel nummer.</string>
 	<string name="auto_sync_bpm">BPM synchroniseren met audio</string>
+	<string name="send_midi_clock">MIDI-klok verzenden?</string>
+	<string name="midi_clock_bpm">MIDI-klok BPM</string>
+	<string name="tap_tempo">Tik</string>
 	<string name="auto_sync_copied_to_clipboard">Gesynchroniseerd nummer gekopieerd naar klembord</string>
 	<string name="auto_sync_unsynced_lines">Auto-sync: %1$d nummerregel(s) lopen door na het einde van \'%2$s\' en konden niet worden gesynchroniseerd.</string>
 	<string name="auto_sync_song_longer_than_audio">Auto-sync: het nummer loopt ongeveer %1$d tel(len) door na het einde van \'%2$s\'.</string>

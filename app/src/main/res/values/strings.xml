@@ -218,6 +218,7 @@
     <string name="doubleValueTooHigh">Maximum value is %1$d, value found was %2$.2f.</string>
     <string name="doubleValueUnreadable">Could not parse "%1$s" as a numeric value.</string>
     <string name="colorValueUnreadable">Could not parse "%1$s" as a color.</string>
+    <string name="booleanValueUnreadable">Could not parse "%1$s" as a boolean value (use true or false).</string>
     <string name="fontSizesAllMessedUp">The minimum font size preference is larger than the maximum font size. Using minimum for all.</string>
     <string name="cannotFindAudioFile">Cannot find audio file: %1$s</string>
     <string name="cannotFindImageFile">Cannot find image file: %1$s</string>
@@ -851,6 +852,10 @@ lyrics and [Em]chords in time with a beat.\n
     <string name="pref_alwaysUseAutoSync_title">Always use auto-sync</string>
     <string name="pref_alwaysUseAutoSync_summary">Automatically sync BPM to backing track audio whenever playing a compatible song.</string>
     <string name="auto_sync_bpm">Sync BPM to audio</string>
+    <string name="send_midi_clock">Send MIDI clock?</string>
+    <string name="midi_clock_bpm">MIDI Clock BPM</string>
+    <string name="tap_tempo">Tap</string>
+    <string name="bpm_value_format" translatable="false">%1$d BPM</string>
     <string name="auto_sync_copied_to_clipboard">Synced song copied to clipboard</string>
     <string name="auto_sync_unsynced_lines">Auto-sync: %1$d song line(s) extend past the end of \'%2$s\' and could not be synced.</string>
     <string name="auto_sync_song_longer_than_audio">Auto-sync: song extends about %1$d beat(s) past the end of \'%2$s\'.</string>

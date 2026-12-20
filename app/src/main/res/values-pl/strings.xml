@@ -14,6 +14,7 @@
 	<string name="chooseSyncFolder">Wybierz folder synchronizacji</string>
 	<string name="clear_cache_string">Wyczyść pamięć podręczną</string>
 	<string name="colorValueUnreadable">Nie udało się odczytać \"%1$s\" jako koloru.</string>
+	<string name="booleanValueUnreadable">Nie udało się odczytać \"%1$s\" jako wartości logicznej (użyj true lub false).</string>
 	<string name="colours">Kolory</string>
 	<string name="deleting">Usuwanie %1$s</string>
 	<string name="docs_at">Dokumentację można znaleźć pod adresem</string>
@@ -516,6 +517,9 @@ teksty i [Em]akordy w rytmie muzyki.\n
 	<string name="pref_alwaysUseAutoSync_title">Zawsze używaj auto-sync</string>
 	<string name="pref_alwaysUseAutoSync_summary">Automatycznie synchronizuj BPM ze ścieżką dźwiękową podczas odtwarzania zgodnego utworu.</string>
 	<string name="auto_sync_bpm">Synchronizuj BPM z dźwiękiem</string>
+	<string name="send_midi_clock">Wysyłać zegar MIDI?</string>
+	<string name="midi_clock_bpm">BPM zegara MIDI</string>
+	<string name="tap_tempo">Stuknij</string>
 	<string name="auto_sync_copied_to_clipboard">Zsynchronizowany utwór skopiowano do schowka</string>
 	<string name="auto_sync_unsynced_lines">Auto-sync: %1$d wiersz(y) utworu wykracza poza koniec \'%2$s\' i nie mogło zostać zsynchronizowanych.</string>
 	<string name="auto_sync_song_longer_than_audio">Auto-sync: utwór wykracza o około %1$d uderzeń poza koniec \'%2$s\'.</string>

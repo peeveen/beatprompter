@@ -18,7 +18,9 @@ data class SongLoadInfo(
 	val audioLatency: Int = 0,
 	val transposeShift: Int = 0,
 	val customTime: Long = 0L,
-	val autoSyncBpm: Boolean = false
+	val autoSyncBpm: Boolean = false,
+	val sendMidiClockOverride: Boolean? = null,
+	val manualClockBpm: Double = 0.0
 ) {
 	val loadId = UUID.randomUUID()!!
 	val initialScrollMode

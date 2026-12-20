@@ -241,7 +241,7 @@ class SongParser(
 	private var beatsToAdjust: Int = 0
 	private var currentBeat: Int = 0
 	private var countIn: Int
-	private var sendMidiClock = false
+	private var sendMidiClock: Boolean? = null
 	private var songTime: Long = 0
 	private var defaultMidiOutputChannel: Byte
 	private var isInChorusSection = false
@@ -272,7 +272,6 @@ class SongParser(
 		// All songFile info parsing errors count as our errors too.
 		songLoadInfo.songInfo.errors.forEach { addError(it) }
 
-		sendMidiClock = BeatPrompter.preferences.sendMIDIClock
 		countIn = BeatPrompter.preferences.defaultCountIn
 		beatCounterTextOverlay = BeatPrompter.preferences.beatCounterTextOverlay
 		metronomeContext = BeatPrompter.preferences.metronomeContext
@@ -481,8 +480,9 @@ class SongParser(
 			} else
 				startOfChorusTag != null || isInChorusSection
 
-		if (!sendMidiClock)
-			sendMidiClock = tags.any { it is SendMIDIClockTag }
+		tags.filterIsInstance<SendMIDIClockTag>().firstOrNull()?.also {
+			sendMidiClock = it.send
+		}
 
 		if (!stopAddingStartupItems)
 			countIn = tags.filterIsInstance<CountTag>().firstOrNull()?.count ?: countIn
@@ -1005,6 +1005,12 @@ class SongParser(
 			)
 		}
 
+		val effectiveSendMidiClock =
+			if (songLoadInfo.songLoadMode === ScrollingMode.Smooth)
+				false
+			else
+				songLoadInfo.sendMidiClockOverride ?: sendMidiClock ?: BeatPrompter.preferences.sendMIDIClock
+
 		return Song(
 			songLoadInfo.songInfo,
 			nativeDeviceSettings,
@@ -1013,7 +1019,7 @@ class SongParser(
 			audioEvents,
 			initialMidiMessages,
 			beatBlocks,
-			sendMidiClock,
+			effectiveSendMidiClock,
 			startScreenStrings.first,
 			startScreenStrings.second,
 			totalStartScreenTextHeight,
@@ -1031,7 +1037,8 @@ class SongParser(
 			activeMidiAliasSets,
 			mutedFromStart,
 			variationBpm,
-			syncedSongContent
+			syncedSongContent,
+			songLoadInfo.manualClockBpm
 		)
 	}
 

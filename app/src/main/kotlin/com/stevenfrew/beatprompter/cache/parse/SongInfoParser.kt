@@ -109,6 +109,7 @@ import kotlin.reflect.KClass
 	BeatStopTag::class,
 	AudioTag::class,
 	AutoSyncTag::class,
+	SendMIDIClockTag::class,
 	VariationsTag::class,
 	ChordTag::class,
 	YearTag::class,
@@ -119,7 +120,6 @@ import kotlin.reflect.KClass
 @IgnoreTags(
 	LegacyTag::class,
 	AudioLatencyTag::class,
-	SendMIDIClockTag::class,
 	CommentTag::class,
 	CountTag::class,
 	StartOfHighlightTag::class,
@@ -173,6 +173,7 @@ class SongInfoParser private constructor(
 	private var midiSongSelectTrigger: MidiTrigger? = null
 	private var isMixedMode = false
 	private var autoSync = false
+	private var sendMidiClock: Boolean? = null
 	private var lines = 0
 	private var rating = 0
 	private var year: Int? = null
@@ -256,6 +257,7 @@ class SongInfoParser private constructor(
 		val bpmTag = tagSequence.filterIsInstance<BeatsPerMinuteTag>().firstOrNull()
 		val filterOnlyTag = tagSequence.filterIsInstance<FilterOnlyTag>().firstOrNull()
 		val autoSyncTag = tagSequence.filterIsInstance<AutoSyncTag>().firstOrNull()
+		val sendMidiClockTag = tagSequence.filterIsInstance<SendMIDIClockTag>().firstOrNull()
 		val beatStartTag = tagSequence.filterIsInstance<BeatStartTag>().firstOrNull()
 		val beatStopTag = tagSequence.filterIsInstance<BeatStopTag>().firstOrNull()
 		val timeTag = tagSequence.filterIsInstance<TimeTag>().firstOrNull()
@@ -279,6 +281,9 @@ class SongInfoParser private constructor(
 
 		if (autoSyncTag != null)
 			autoSync = true
+
+		if (sendMidiClockTag != null)
+			sendMidiClock = sendMidiClockTag.send
 
 		chords.addAll(chordTags.map { it.name })
 		if (firstChord == null)
@@ -389,7 +394,8 @@ class SongInfoParser private constructor(
 			firstChord = firstChord,
 			totalPauseDuration = totalPauseDuration,
 			bars = bars,
-			autoSync = autoSync
+			autoSync = autoSync,
+			sendMidiClock = sendMidiClock
 		)
 		return SongFile(
 			cachedCloudFile,

@@ -14,6 +14,7 @@
 	<string name="chooseSyncFolder">Välj synkroniseringsmapp</string>
 	<string name="clear_cache_string">Rensa cache</string>
 	<string name="colorValueUnreadable">Kunde inte tolka \"%1$s\" som en färg.</string>
+	<string name="booleanValueUnreadable">Kunde inte tolka \"%1$s\" som ett booleskt värde (använd true eller false).</string>
 	<string name="colours">Färger</string>
 	<string name="deleting">Tar bort %1$s</string>
 	<string name="docs_at">Dokumentation finns på</string>
@@ -516,6 +517,9 @@ text och [Em]ackord i takt med musiken.\n
 	<string name="pref_alwaysUseAutoSync_title">Använd alltid autosynk</string>
 	<string name="pref_alwaysUseAutoSync_summary">Synkronisera automatiskt BPM med bakgrundsljudet när en kompatibel låt spelas upp.</string>
 	<string name="auto_sync_bpm">Synkronisera BPM med ljud</string>
+	<string name="send_midi_clock">Skicka MIDI-klocka?</string>
+	<string name="midi_clock_bpm">MIDI-klocka BPM</string>
+	<string name="tap_tempo">Tryck</string>
 	<string name="auto_sync_copied_to_clipboard">Synkroniserad låt kopierad till urklipp</string>
 	<string name="auto_sync_unsynced_lines">Autosynk: %1$d låtrad(er) sträcker sig förbi slutet av \'%2$s\' och kunde inte synkroniseras.</string>
 	<string name="auto_sync_song_longer_than_audio">Autosynk: låten sträcker sig cirka %1$d slag förbi slutet av \'%2$s\'.</string>

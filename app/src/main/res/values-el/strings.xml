@@ -14,6 +14,7 @@
 	<string name="chooseSyncFolder">Επιλογή φακέλου συγχρονισμού</string>
 	<string name="clear_cache_string">Εκκαθάριση προσωρινής μνήμης</string>
 	<string name="colorValueUnreadable">Δεν ήταν δυνατή η ανάλυση του \"%1$s\" ως χρώματος.</string>
+	<string name="booleanValueUnreadable">Δεν ήταν δυνατή η ανάλυση του \"%1$s\" ως λογικής τιμής (χρησιμοποιήστε true ή false).</string>
 	<string name="colours">Χρώματα</string>
 	<string name="deleting">Διαγραφή %1$s</string>
 	<string name="docs_at">Η τεκμηρίωση βρίσκεται στη διεύθυνση</string>
@@ -516,6 +517,9 @@
 	<string name="pref_alwaysUseAutoSync_title">Πάντα χρήση αυτόματου συγχρονισμού</string>
 	<string name="pref_alwaysUseAutoSync_summary">Αυτόματος συγχρονισμός του BPM με τον ήχο συνοδείας κατά την αναπαραγωγή συμβατού τραγουδιού.</string>
 	<string name="auto_sync_bpm">Συγχρονισμός BPM με ήχο</string>
+	<string name="send_midi_clock">Αποστολή ρολογιού MIDI;</string>
+	<string name="midi_clock_bpm">BPM ρολογιού MIDI</string>
+	<string name="tap_tempo">Χτύπημα</string>
 	<string name="auto_sync_copied_to_clipboard">Το συγχρονισμένο τραγούδι αντιγράφηκε στο πρόχειρο</string>
 	<string name="auto_sync_unsynced_lines">Αυτόματος συγχρονισμός: %1$d γραμμή(-ές) τραγουδιού εκτείνονται πέρα από το τέλος του \'%2$s\' και δεν συγχρονίστηκαν.</string>
 	<string name="auto_sync_song_longer_than_audio">Αυτόματος συγχρονισμός: το τραγούδι εκτείνεται περίπου %1$d χτύπο(-ους) πέρα από το τέλος του \'%2$s\'.</string>
