@@ -513,6 +513,9 @@ letras e [Em]acordes no ritmo da batida.\n
 	<string name="tag_value_cannot_contain_braces">O valor de uma tag {%1$s} não pode conter os caracteres \'{\' ou \'}\'.</string>
 	<string name="variation_placeholder_not_allowed_in_tag">O marcador de posição [[variation]] não pode ser usado em uma tag {%1$s}.</string>
 	<string name="midi_alias_name_cannot_end_with_question_mark">Os nomes de alias MIDI definidos na tag {midi_alias} não podem terminar com \'?\'.</string>
+	<string name="midi_alias_name_cannot_be_only_wildcards">Os nomes de alias MIDI não podem consistir apenas em curingas \'*\'.</string>
+	<string name="cannot_use_wildcard_midi_alias_as_command">Aliases MIDI com curingas não podem ser usados como comandos MIDI.</string>
+	<string name="circular_midi_alias_reference">Referência circular de alias MIDI detectada para \'%1$s\'.</string>
 	<string name="reserved_variable_name">A variável integrada \'%1$s\' não pode ser redefinida na tag {var} ou {variable}.</string>
 	<string name="pref_alwaysUseAutoSync_title">Usar sempre sincronização automática</string>
 	<string name="pref_alwaysUseAutoSync_summary">Sincronizar automaticamente o BPM com a faixa de acompanhamento ao reproduzir uma música compatível.</string>

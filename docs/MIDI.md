@@ -83,6 +83,14 @@ to save you having to remember the numeric values all the time.
 	 as the first line (see below for meaning of the `active_by_default` argument).
 2. In the following lines, create a tag `{midi_alias:alias_name}`, putting the name of your choice
 	 in place of `alias_name` (alias names cannot end with `?`).
+	- Alias names can contain `*` wildcards to match zero or more characters (e.g.
+		`{midi_alias:SongName_*}` will match `{SongName_Live}`, `{SongName_Acoustic}`, etc.).
+		Wildcard alias names must contain at least one non-`*` character and cannot be flagged as MIDI
+		commands.
+	- An exact alias match always takes precedence over any wildcard match (so you can define
+		`{midi_alias:SongName_*}` for most variations alongside a specific override such as
+		`{midi_alias:SongName_Acoustic}`). If no exact match exists and multiple wildcard aliases match,
+		all matching wildcard aliases are resolved and all of their MIDI messages are sent.
 3. On the next lines, enter some MIDI message tags as usual (the usual hashtag comments are also
 	 allowed). You can parameterize your aliases using `?1`, `?2`, and `?3` to identify parameters.
 	 Also, any hexadecimal values that contain an underscore character will have this replaced by the

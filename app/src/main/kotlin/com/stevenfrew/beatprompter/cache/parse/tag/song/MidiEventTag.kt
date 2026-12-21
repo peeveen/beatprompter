@@ -11,6 +11,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.find.Type
 import com.stevenfrew.beatprompter.comm.midi.message.MidiMessage
 import com.stevenfrew.beatprompter.midi.EventOffset
 import com.stevenfrew.beatprompter.midi.EventOffsetType
+import com.stevenfrew.beatprompter.midi.alias.Alias
 import com.stevenfrew.beatprompter.midi.alias.AliasSet
 import com.stevenfrew.beatprompter.midi.alias.ChannelValue
 import com.stevenfrew.beatprompter.midi.alias.ResolutionException
@@ -29,21 +30,29 @@ class MidiEventTag internal constructor(
 	position: Int,
 	value: String
 ) : Tag(name, lineNumber, position) {
+	data class ResolvedMessages(val messages: List<MidiMessage>, val aliasSetsUsed: Set<AliasSet>)
+
+	val resolvedMessages: List<ResolvedMessages>
 	val messages: List<MidiMessage>
+		get() = resolvedMessages.flatMap { it.messages }
 	val offset: EventOffset
-	val aliasSetsUsed: Set<AliasSet>
 
 	init {
-		val parsedEvent = parseMIDIEvent(
+		val [resolved, parsedOffset] = parseMIDIEvent(
 			name,
 			value, lineNumber, Cache.cachedCloudItems.midiAliasSets
 		)
-		messages = parsedEvent.first.first
-		offset = parsedEvent.second
-		aliasSetsUsed = parsedEvent.first.second
+		resolvedMessages = resolved
+		offset = parsedOffset
 	}
 
-	fun toMIDIEvent(time: Long): MidiEvent = MidiEvent(time, messages, offset.copy(sourceFile = sourceFile))
+	fun activeMessages(activeMidiAliasSets: Set<AliasSet>): List<MidiMessage> =
+		resolvedMessages
+			.filter { activeMidiAliasSets.containsAll(it.aliasSetsUsed) }
+			.flatMap { it.messages }
+
+	fun toMIDIEvent(time: Long, messages: List<MidiMessage> = this.messages): MidiEvent =
+		MidiEvent(time, messages, offset.copy(sourceFile = sourceFile))
 
 	companion object {
 		const val MIDI_SEND_TAG = "midi_send"
@@ -57,7 +66,7 @@ class MidiEventTag internal constructor(
 			value: String,
 			lineNumber: Int,
 			aliasSets: List<AliasSet>
-		): Pair<Pair<List<MidiMessage>, Set<AliasSet>>, EventOffset> =
+		): Pair<List<ResolvedMessages>, EventOffset> =
 			normalizeMIDIValues(name, value, lineNumber).let { [rawTagName, tagValue, eventOffset] ->
 				val isOptional = rawTagName.endsWith("?")
 				val tagName = if (isOptional) rawTagName.dropLast(1).trim() else rawTagName
@@ -80,23 +89,24 @@ class MidiEventTag internal constructor(
 						.map { it.resolve() }
 						.toByteArray()
 					val normalizedTagName = tagName.normalize()
-					val matchedAliasAndSet = aliasSets.firstNotNullOfOrNull { set ->
-						set.aliases.firstOrNull {
-							it.normalizedName == normalizedTagName && it.parameterCount == resolvedBytes.size
-						}?.let {
-							it to set
-						}
-					}
+					val matchedAliases = Alias.findMatches(aliasSets, normalizedTagName, resolvedBytes.size)
 					when {
-						isMidiSendTag(tagName) -> listOf(MidiMessage(resolvedBytes)) to setOf(Cache.cachedCloudItems.defaultMidiAliasSet)
-						matchedAliasAndSet != null -> matchedAliasAndSet.first.resolve(
-							matchedAliasAndSet.second,
-							aliasSets,
-							resolvedBytes,
-							channelValue.resolve()
+						isMidiSendTag(tagName) -> listOf(
+							ResolvedMessages(
+								listOf(MidiMessage(resolvedBytes)),
+								setOf(Cache.cachedCloudItems.defaultMidiAliasSet)
+							)
 						)
 
-						isOptional -> emptyList<MidiMessage>() to emptySet()
+						matchedAliases.isNotEmpty() -> {
+							val channel = channelValue.resolve()
+							matchedAliases.map { [alias, set] ->
+								val [msgs, usedSets] = alias.resolve(set, aliasSets, resolvedBytes, channel)
+								ResolvedMessages(msgs, usedSets)
+							}
+						}
+
+						isOptional -> emptyList()
 						else -> throw MalformedTagException(R.string.unknown_midi_directive, tagName)
 					} to eventOffset
 				} catch (re: ResolutionException) {

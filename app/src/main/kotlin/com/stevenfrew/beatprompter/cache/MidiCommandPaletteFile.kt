@@ -74,8 +74,8 @@ class MidiCommandPaletteFile internal constructor(
 
 		private fun resolveFromAliases(commandName: String, allAliases: List<Alias>): Alias? {
 			val normalized = commandName.normalize()
-			return allAliases.firstOrNull { it.normalizedName == normalized && it.parameterCount == 0 }
-				?: allAliases.firstOrNull { it.commandName?.normalize() == normalized && it.parameterCount == 0 }
+			return allAliases.firstOrNull { !it.isWildcard && it.normalizedName == normalized && it.parameterCount == 0 }
+				?: allAliases.firstOrNull { !it.isWildcard && it.commandName?.normalize() == normalized && it.parameterCount == 0 }
 		}
 	}
 }

@@ -16,7 +16,8 @@ class SimpleAliasComponent(
 		sourceAliasSet: AliasSet,
 		aliases: List<AliasSet>,
 		parameters: ByteArray,
-		channel: Byte
+		channel: Byte,
+		resolving: Set<Alias>
 	): Pair<List<MidiMessage>, Set<AliasSet>> =
 		listOf(MidiMessage(values.map {
 			it.resolve(parameters, channelValue?.value ?: channel)

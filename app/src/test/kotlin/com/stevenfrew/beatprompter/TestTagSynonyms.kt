@@ -248,8 +248,8 @@ class TestTagSynonyms {
 		)
 
 		for ([underscored, nonUnderscored, value] in pairsToVerify) {
-			val expected = MidiEventTag.parseMIDIEvent(underscored, value, 1, aliasSets).first.first
-			val actual = MidiEventTag.parseMIDIEvent(nonUnderscored, value, 1, aliasSets).first.first
+			val expected = MidiEventTag.parseMIDIEvent(underscored, value, 1, aliasSets).first.flatMap { it.messages }
+			val actual = MidiEventTag.parseMIDIEvent(nonUnderscored, value, 1, aliasSets).first.flatMap { it.messages }
 			assertEquals(
 				expected.map { it.bytes.toList() },
 				actual.map { it.bytes.toList() },

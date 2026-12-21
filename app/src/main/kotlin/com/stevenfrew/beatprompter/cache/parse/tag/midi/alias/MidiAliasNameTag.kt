@@ -29,6 +29,8 @@ class MidiAliasNameTag internal constructor(
 		aliasName = bits[0]
 		if (aliasName.endsWith("?"))
 			throw MalformedTagException(R.string.midi_alias_name_cannot_end_with_question_mark)
+		if (aliasName.contains('*') && aliasName.all { it == '*' })
+			throw MalformedTagException(R.string.midi_alias_name_cannot_be_only_wildcards)
 		commandName = if (bits.size > 1 && bits[1].isNotEmpty())
 			bits[1]
 		else
