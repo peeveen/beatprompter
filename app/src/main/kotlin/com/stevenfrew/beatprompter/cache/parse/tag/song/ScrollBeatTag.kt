@@ -10,7 +10,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.find.Type
 
 @Timing
 @OncePerLine
-@TagName("scrollbeat", "scroll_beat")
+@TagName("scrollbeat", "scroll_beat", "sb")
 @TagType(Type.Directive)
 /**
  * Tag that defines (or redefines) the scrollbeat that should be used from this line onwards.

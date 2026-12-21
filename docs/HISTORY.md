@@ -126,6 +126,7 @@ Versions prior to 1.70 are not listed.
 - The MIDI command "sent" confirmation popup will no longer appear by default. It can be re-enabled
 	via a new preference.
 - Can now configure MIDI clock for manual-mode song performance via "Play Song" dialog.
+- Added `{sb}` synonym for the `{scrollbeat}` tag.
 - Added MIDI command palettes.
 - Now targets Android SDK 37 (hopefully no ill-effects)
 

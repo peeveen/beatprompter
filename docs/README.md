@@ -182,6 +182,10 @@ to an empty string when no user name is set, as `[[user]]` triggers a parser err
 cannot be used inside `{variations}` or in an `{audio}` tag that implicitly defines variations).
 Ad-hoc placeholders can be defined with `{var:name,value}`.
 
+> ⚠️ Each line in a song file is limited to **256 characters** (measured after `[[...]]`
+> placeholder substitution and before tags and chords are parsed). Any line exceeding 256 characters
+> will be truncated and reported as a parsing error.
+
 ## Supported Song File Tags
 
 Below are the tags and symbols that BeatPrompter interprets from a song file.
