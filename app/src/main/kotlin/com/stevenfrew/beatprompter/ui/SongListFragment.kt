@@ -17,6 +17,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.Message
 import android.os.ParcelUuid
+import android.os.SystemClock
 import android.util.TypedValue
 import android.view.LayoutInflater
 import android.view.Menu
@@ -78,6 +79,7 @@ import com.stevenfrew.beatprompter.events.EventRouter
 import com.stevenfrew.beatprompter.events.Events
 import com.stevenfrew.beatprompter.graphics.DisplaySettings
 import com.stevenfrew.beatprompter.graphics.Rect
+import com.stevenfrew.beatprompter.midi.TapTempoCalculator
 import com.stevenfrew.beatprompter.graphics.bitmaps.Bitmap
 import com.stevenfrew.beatprompter.midi.AppEventMidiCommandNames
 import com.stevenfrew.beatprompter.midi.CommandTrigger
@@ -694,7 +696,9 @@ class SongListFragment
 		noAudio: Boolean,
 		transposeShift: Int,
 		customTime: Long = 0L,
-		autoSyncBpm: Boolean = false
+		autoSyncBpm: Boolean = false,
+		sendMidiClockOverride: Boolean? = null,
+		manualClockBpm: Double = 0.0
 	) {
 		showLoadingProgressUI(true)
 		nowPlayingNode = selectedNode
@@ -714,7 +718,9 @@ class SongListFragment
 			BeatPrompter.preferences.audioLatency,
 			transposeShift,
 			customTime,
-			autoSyncBpm
+			autoSyncBpm,
+			sendMidiClockOverride,
+			manualClockBpm
 		)
 		val songLoadJob = SongLoadJob(songLoadInfo)
 		SongLoadQueueWatcherTask.loadSong(songLoadJob)
@@ -868,6 +874,11 @@ class SongListFragment
 		val alwaysUseAutoSync = BeatPrompter.preferences.alwaysUseAutoSync
 		val autoSyncBpmCheckbox = view.findViewById<CheckBox>(R.id.autoSyncBpmCheckbox)
 		autoSyncBpmCheckbox.visibility = if (alwaysUseAutoSync) View.GONE else View.VISIBLE
+		val sendMidiClockCheckbox = view.findViewById<CheckBox>(R.id.sendMidiClockCheckbox)
+		val manualMidiClockBpmLayout = view.findViewById<LinearLayout>(R.id.manualMidiClockBpmLayout)
+		val manualMidiClockBpmValueLabel = view.findViewById<TextView>(R.id.manualMidiClockBpmValueLabel)
+		val manualMidiClockBpmSeekBar = view.findViewById<SeekBar>(R.id.manualMidiClockBpmSeekBar)
+		val manualMidiClockTapButton = view.findViewById<Button>(R.id.manualMidiClockTapButton)
 		variationSpinnerAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
 		variationSpinner.adapter = variationSpinnerAdapter
 		val initialVariation = resolveVariation(selectedNode)
@@ -905,6 +916,9 @@ class SongListFragment
 
 		var currentValSec = calculateDefaultTimeInSeconds(selectedSong, initialVariation)
 		var isUpdatingSeekBarProgrammatically = false
+		var currentManualBpm = TapTempoCalculator.DEFAULT_BPM
+		var isUpdatingManualBpmSeekBarProgrammatically = false
+		val tapTempoCalculator = TapTempoCalculator()
 
 		fun updateSmoothControlsEnabledState(enabled: Boolean) {
 			smoothTimeHeaderLabel.isEnabled = enabled
@@ -914,6 +928,15 @@ class SongListFragment
 			smoothTimeMaxPlus.isEnabled = enabled && (currentMaxSec < 1800)
 		}
 
+		fun updateManualBpmDisplay() {
+			isUpdatingManualBpmSeekBarProgrammatically = true
+			manualMidiClockBpmSeekBar.max = TapTempoCalculator.MAX_BPM - TapTempoCalculator.MIN_BPM
+			manualMidiClockBpmSeekBar.progress =
+				(currentManualBpm - TapTempoCalculator.MIN_BPM).coerceIn(0, manualMidiClockBpmSeekBar.max)
+			isUpdatingManualBpmSeekBarProgrammatically = false
+			manualMidiClockBpmValueLabel.text = getString(R.string.bpm_value_format, currentManualBpm)
+		}
+
 		val beatButton = view
 			.findViewById<ToggleButton>(R.id.toggleButton_beat)
 		val smoothButton = view
@@ -921,19 +944,33 @@ class SongListFragment
 		val manualButton = view
 			.findViewById<ToggleButton>(R.id.toggleButton_manual)
 
+		fun currentSelectedMode(): ScrollingMode =
+			when {
+				beatButton.isChecked -> ScrollingMode.Beat
+				smoothButton.isChecked -> ScrollingMode.Smooth
+				else -> ScrollingMode.Manual
+			}
+
 		var isUpdatingModeProgrammatically = false
 		fun updateAutoSyncBpmState() {
 			if (alwaysUseAutoSync)
 				return
 			val selectedVar = variationSpinner.selectedItem as? String ?: initialVariation
-			val mode =
-				when {
-					beatButton.isChecked -> ScrollingMode.Beat
-					smoothButton.isChecked -> ScrollingMode.Smooth
-					else -> ScrollingMode.Manual
-				}
 			autoSyncBpmCheckbox.isEnabled =
-				isAutoSyncCompatible(selectedSong, selectedVar, mode, noAudioCheckbox.isChecked)
+				isAutoSyncCompatible(selectedSong, selectedVar, currentSelectedMode(), noAudioCheckbox.isChecked)
+		}
+
+		fun updateMidiClockControlsState() {
+			val selectedVar = variationSpinner.selectedItem as? String ?: initialVariation
+			val mode = currentSelectedMode()
+			sendMidiClockCheckbox.visibility =
+				if (mode == ScrollingMode.Smooth) View.GONE else View.VISIBLE
+			val showManualBpmControls =
+				mode == ScrollingMode.Manual &&
+					sendMidiClockCheckbox.isChecked &&
+					selectedSong.getBpm(selectedVar) <= 0.0
+			manualMidiClockBpmLayout.visibility =
+				if (showManualBpmControls) View.VISIBLE else View.GONE
 		}
 
 		fun selectScrollMode(mode: ScrollingMode) {
@@ -946,6 +983,7 @@ class SongListFragment
 			manualButton.isEnabled = mode != ScrollingMode.Manual
 			updateSmoothControlsEnabledState(mode == ScrollingMode.Smooth)
 			updateAutoSyncBpmState()
+			updateMidiClockControlsState()
 			isUpdatingModeProgrammatically = false
 		}
 
@@ -976,6 +1014,9 @@ class SongListFragment
 			updateSmoothControlsEnabledState(smoothButton.isChecked)
 		}
 
+		sendMidiClockCheckbox.isChecked =
+			selectedSong.getSendMidiClock(initialVariation) ?: BeatPrompter.preferences.sendMIDIClock
+		updateManualBpmDisplay()
 		updateScrollModeForVariation(initialVariation)
 		if (!alwaysUseAutoSync)
 			autoSyncBpmCheckbox.isChecked = selectedSong.isAutoSync(initialVariation)
@@ -1009,9 +1050,32 @@ class SongListFragment
 			override fun onStopTrackingTouch(seekBar: SeekBar?) {}
 		})
 
+		manualMidiClockBpmSeekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+			override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+				if (fromUser || !isUpdatingManualBpmSeekBarProgrammatically) {
+					currentManualBpm = TapTempoCalculator.MIN_BPM + progress
+					manualMidiClockBpmValueLabel.text = getString(R.string.bpm_value_format, currentManualBpm)
+					if (fromUser)
+						tapTempoCalculator.reset()
+				}
+			}
+
+			override fun onStartTrackingTouch(seekBar: SeekBar?) {}
+			override fun onStopTrackingTouch(seekBar: SeekBar?) {}
+		})
+
+		manualMidiClockTapButton.setOnClickListener {
+			tapTempoCalculator.tap(SystemClock.elapsedRealtime())?.let { tappedBpm ->
+				currentManualBpm = tappedBpm
+				updateManualBpmDisplay()
+			}
+		}
+
 		variationSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
 			override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
 				val selectedVar = variationSpinner.selectedItem as String
+				sendMidiClockCheckbox.isChecked =
+					selectedSong.getSendMidiClock(selectedVar) ?: BeatPrompter.preferences.sendMIDIClock
 				updateScrollModeForVariation(selectedVar)
 				if (!alwaysUseAutoSync)
 					autoSyncBpmCheckbox.isChecked = selectedSong.isAutoSync(selectedVar)
@@ -1024,6 +1088,7 @@ class SongListFragment
 		}
 
 		noAudioCheckbox.setOnCheckedChangeListener { _, _ -> updateAutoSyncBpmState() }
+		sendMidiClockCheckbox.setOnCheckedChangeListener { _, _ -> updateMidiClockControlsState() }
 
 		beatButton.setOnCheckedChangeListener { _, isChecked ->
 			if (isChecked && !isUpdatingModeProgrammatically)
@@ -1051,17 +1116,19 @@ class SongListFragment
 				val selectedTranspose =
 					if (noTranspose) null else transposeSpinner.selectedItem as TransposeOption
 				val noAudio = noAudioCheckbox.isChecked
-				val mode =
-					when {
-						beatButton.isChecked -> ScrollingMode.Beat
-						smoothButton.isChecked -> ScrollingMode.Smooth
-						else -> ScrollingMode.Manual
-					}
+				val mode = currentSelectedMode()
 				val autoSyncBpm =
 					if (alwaysUseAutoSync)
 						isAutoSyncCompatible(selectedSong, selectedVariation, mode, noAudio)
 					else
 						autoSyncBpmCheckbox.isEnabled && autoSyncBpmCheckbox.isChecked
+				val sendMidiClockOverride =
+					if (mode == ScrollingMode.Smooth) false else sendMidiClockCheckbox.isChecked
+				val manualClockBpm =
+					if (mode == ScrollingMode.Manual && sendMidiClockOverride && selectedSong.getBpm(selectedVariation) <= 0.0)
+						currentManualBpm.toDouble()
+					else
+						0.0
 				val sds = getSongDisplaySettings(mode)
 				val customTime =
 					if (mode == ScrollingMode.Smooth)
@@ -1077,7 +1144,9 @@ class SongListFragment
 					noAudio,
 					selectedTranspose?.offset ?: 0,
 					customTime,
-					autoSyncBpm
+					autoSyncBpm,
+					sendMidiClockOverride,
+					manualClockBpm
 				)
 			}
 			setNegativeButton(R.string.cancel) { _, _ -> }

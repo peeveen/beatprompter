@@ -241,7 +241,7 @@ class SongParser(
 	private var beatsToAdjust: Int = 0
 	private var currentBeat: Int = 0
 	private var countIn: Int
-	private var sendMidiClock = false
+	private var sendMidiClock: Boolean? = null
 	private var songTime: Long = 0
 	private var defaultMidiOutputChannel: Byte
 	private var isInChorusSection = false
@@ -272,7 +272,6 @@ class SongParser(
 		// All songFile info parsing errors count as our errors too.
 		songLoadInfo.songInfo.errors.forEach { addError(it) }
 
-		sendMidiClock = BeatPrompter.preferences.sendMIDIClock
 		countIn = BeatPrompter.preferences.defaultCountIn
 		beatCounterTextOverlay = BeatPrompter.preferences.beatCounterTextOverlay
 		metronomeContext = BeatPrompter.preferences.metronomeContext
@@ -481,8 +480,9 @@ class SongParser(
 			} else
 				startOfChorusTag != null || isInChorusSection
 
-		if (!sendMidiClock)
-			sendMidiClock = tags.any { it is SendMIDIClockTag }
+		tags.filterIsInstance<SendMIDIClockTag>().firstOrNull()?.also {
+			sendMidiClock = it.send
+		}
 
 		if (!stopAddingStartupItems)
 			countIn = tags.filterIsInstance<CountTag>().firstOrNull()?.count ?: countIn
@@ -551,11 +551,11 @@ class SongParser(
 				// Only use MIDI events generated from alias sets that are ALL active.
 				// We could have a recursive chain of aliases between sets, but if even
 				// one set is inactive, the whole thing is invalid.
-				is MidiEventTag -> if (it.messages.isNotEmpty() && activeMidiAliasSets.containsAll(it.aliasSetsUsed)) {
+				is MidiEventTag -> it.activeMessages(activeMidiAliasSets).takeIf { msgs -> msgs.isNotEmpty() }?.let { activeMessages ->
 					if (stopAddingStartupItems || isLineContent || isPause)
-						events.add(it.toMIDIEvent(songTime))
+						events.add(it.toMIDIEvent(songTime, activeMessages))
 					else {
-						initialMidiMessages.addAll(it.messages)
+						initialMidiMessages.addAll(activeMessages)
 						if (it.offset.amount != 0)
 							addError(ContentParsingError(it, R.string.midi_offset_before_first_line, blocksAutoSync = false))
 					}
@@ -1005,6 +1005,12 @@ class SongParser(
 			)
 		}
 
+		val effectiveSendMidiClock =
+			if (songLoadInfo.songLoadMode === ScrollingMode.Smooth)
+				false
+			else
+				songLoadInfo.sendMidiClockOverride ?: sendMidiClock ?: BeatPrompter.preferences.sendMIDIClock
+
 		return Song(
 			songLoadInfo.songInfo,
 			nativeDeviceSettings,
@@ -1013,7 +1019,7 @@ class SongParser(
 			audioEvents,
 			initialMidiMessages,
 			beatBlocks,
-			sendMidiClock,
+			effectiveSendMidiClock,
 			startScreenStrings.first,
 			startScreenStrings.second,
 			totalStartScreenTextHeight,
@@ -1031,7 +1037,8 @@ class SongParser(
 			activeMidiAliasSets,
 			mutedFromStart,
 			variationBpm,
-			syncedSongContent
+			syncedSongContent,
+			songLoadInfo.manualClockBpm
 		)
 	}
 

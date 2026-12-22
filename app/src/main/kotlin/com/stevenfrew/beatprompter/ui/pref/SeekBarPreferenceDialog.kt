@@ -21,9 +21,9 @@ class SeekBarPreferenceDialog : BasePreferenceDialogFragment(), SeekBar.OnSeekBa
 			?: pref.preferenceValue
 		seekBar = view.findViewById(R.id.seekBarPreferenceSeekBar)
 		valueLabel = view.findViewById(R.id.seekBarPreferenceValueLabel)
-		seekBar!!.setOnSeekBarChangeListener(this)
 		seekBar!!.max = pref.max
 		seekBar!!.progress = currentValue
+		seekBar!!.setOnSeekBarChangeListener(this)
 		updateLabel(currentValue)
 	}
 

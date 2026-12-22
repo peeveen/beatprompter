@@ -21,9 +21,9 @@ class FontSizePreferenceDialog : BasePreferenceDialogFragment(), SeekBar.OnSeekB
 		currentValue = savedInstanceState?.getInt(SAVE_STATE_VALUE, pref.fontSize) ?: pref.fontSize
 		seekBar = view.findViewById(R.id.fontSizeSeekBar)
 		textView = view.findViewById(R.id.fontSizeTextView)
-		seekBar!!.setOnSeekBarChangeListener(this)
 		seekBar!!.max = FontSizePreference.FONT_SIZE_MAX
 		seekBar!!.progress = currentValue
+		seekBar!!.setOnSeekBarChangeListener(this)
 		updatePreview(currentValue)
 	}
 

@@ -105,6 +105,7 @@ class SongFile(
 		private const val FIRST_CHORD_ATTRIBUTE = "firstChord"
 		private const val MIXED_MODE_ATTRIBUTE = "mixedMode"
 		private const val AUTO_SYNC_ATTRIBUTE = "autoSync"
+		private const val SEND_MIDI_CLOCK_ATTRIBUTE = "sendMidiClock"
 		private const val PARSED_FOR_USER_ATTRIBUTE = "parsedForUser"
 
 		private const val IMAGE_FILES_TAG = "imageFiles"
@@ -196,6 +197,7 @@ class SongFile(
 						val capo = tagElement.getAttribute(CAPO_ATTRIBUTE).takeIf { s -> s.isNotBlank() }?.toInt() ?: 0
 						val isMixedMode = tagElement.getAttribute(MIXED_MODE_ATTRIBUTE).toBoolean()
 						val autoSync = tagElement.getAttribute(AUTO_SYNC_ATTRIBUTE).toBoolean()
+						val sendMidiClock = tagElement.getAttribute(SEND_MIDI_CLOCK_ATTRIBUTE).takeIf { s -> s.isNotBlank() }?.toBooleanStrictOrNull()
 						val firstChord = tagElement.getAttribute(FIRST_CHORD_ATTRIBUTE).takeIf { s -> s.isNotBlank() }
 						val totalPauseDuration = tagElement.getAttribute(TOTAL_PAUSES_ATTRIBUTE).takeIf { s -> s.isNotBlank() }?.toLong() ?: 0L
 						val bars = tagElement.getAttribute(BARS_ATTRIBUTE).takeIf { s -> s.isNotBlank() }?.toInt() ?: 0
@@ -212,7 +214,8 @@ class SongFile(
 							firstChord,
 							totalPauseDuration,
 							bars,
-							autoSync
+							autoSync,
+							sendMidiClock
 						)
 					}
 				}
@@ -300,6 +303,7 @@ class SongFile(
 					setAttribute(MIXED_MODE_ATTRIBUTE, "true")
 				if (info.autoSync)
 					setAttribute(AUTO_SYNC_ATTRIBUTE, "true")
+				info.sendMidiClock?.also { setAttribute(SEND_MIDI_CLOCK_ATTRIBUTE, it.toString()) }
 				info.firstChord?.takeIf { it.isNotBlank() }?.also { setAttribute(FIRST_CHORD_ATTRIBUTE, it) }
 				if (info.totalPauseDuration != 0L)
 					setAttribute(TOTAL_PAUSES_ATTRIBUTE, info.totalPauseDuration.toString())

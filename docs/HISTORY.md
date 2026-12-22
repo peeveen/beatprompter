@@ -125,6 +125,11 @@ Versions prior to 1.70 are not listed.
 	- Fixed Dropbox authentication error.
 - The MIDI command "sent" confirmation popup will no longer appear by default. It can be re-enabled
 	via a new preference.
+- Can now configure MIDI clock for manual-mode song performance via "Play Song" dialog.
+- Added `{sb}` synonym for the `{scrollbeat}` tag.
+- **BREAKING CHANGE**: MIDI alias names defined with `{midi_alias:...}` can now include `*`
+  wildcards (e.g. `{midi_alias:SongName_*}`), with exact matches taking precedence and multiple
+  matching wildcards all sending their MIDI messages.
 - Added MIDI command palettes.
 - Now targets Android SDK 37 (hopefully no ill-effects)
 

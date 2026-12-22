@@ -63,6 +63,6 @@ class ReceiverTasks {
 
 	val connectedDeviceNames: Set<String>
 		get() = synchronized(receiverThreadsLock) {
-			receiverTasks.values.flatMap { it.deviceNames }.toSet()
+			receiverTasks.values.flatMap { it.deviceNames }.map { it.trim() }.filter { it.isNotEmpty() }.toSet()
 		}
 }

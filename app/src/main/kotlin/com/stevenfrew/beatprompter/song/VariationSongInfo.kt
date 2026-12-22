@@ -15,6 +15,7 @@ data class VariationSongInfo(
 	val totalPauseDuration: Long = 0L,
 	val bars: Int = 0,
 	val autoSync: Boolean = false,
+	val sendMidiClock: Boolean? = null,
 ) {
 	val hasAudio: Boolean
 		get() = audioFiles.any { !AudioTag.isNoneFilename(it) }

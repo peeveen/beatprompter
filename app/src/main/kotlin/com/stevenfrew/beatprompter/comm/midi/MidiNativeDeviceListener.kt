@@ -93,7 +93,7 @@ internal class MidiNativeDeviceListener(
 
 		private fun getBluetoothDeviceName(device: BluetoothDevice): String? =
 			try {
-				device.name?.takeIf { it.isNotBlank() }
+				device.name?.trim()?.takeIf { it.isNotEmpty() }
 			} catch (se: SecurityException) {
 				Logger.logComms(
 					"A Bluetooth security exception was thrown while querying for a Bluetooth device name.",
@@ -105,7 +105,7 @@ internal class MidiNativeDeviceListener(
 		private fun getBluetoothDeviceAlias(device: BluetoothDevice): String? =
 			if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
 				try {
-					device.alias?.takeIf { it.isNotBlank() }
+					device.alias?.trim()?.takeIf { it.isNotEmpty() }
 				} catch (se: SecurityException) {
 					Logger.logComms(
 						"A Bluetooth security exception was thrown while querying for a Bluetooth device alias.",
@@ -119,7 +119,8 @@ internal class MidiNativeDeviceListener(
 		fun getDisplayName(deviceInfo: MidiDeviceInfo): String? {
 			val btDevice = getBluetoothDevice(deviceInfo)
 			val btName = btDevice?.let { getBluetoothDeviceAlias(it) ?: getBluetoothDeviceName(it) }
-			return btName ?: deviceInfo.properties.getString(MidiDeviceInfo.PROPERTY_NAME)
+			return btName ?: deviceInfo.properties.getString(MidiDeviceInfo.PROPERTY_NAME)?.trim()
+				?.takeIf { it.isNotEmpty() }
 		}
 
 		fun getDeviceNames(deviceInfo: MidiDeviceInfo): Set<String> = buildSet {
@@ -128,10 +129,12 @@ internal class MidiNativeDeviceListener(
 				getBluetoothDeviceName(btDevice)?.let { add(it) }
 			}
 			deviceInfo.properties.getString(MidiDeviceInfo.PROPERTY_NAME)
-				?.takeIf { it.isNotBlank() }
+				?.trim()
+				?.takeIf { it.isNotEmpty() }
 				?.let { add(it) }
 			deviceInfo.properties.getString(MidiDeviceInfo.PROPERTY_PRODUCT)
-				?.takeIf { it.isNotBlank() }
+				?.trim()
+				?.takeIf { it.isNotEmpty() }
 				?.let { add(it) }
 		}
 	}

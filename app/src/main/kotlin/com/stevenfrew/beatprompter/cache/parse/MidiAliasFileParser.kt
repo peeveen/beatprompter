@@ -167,6 +167,10 @@ class MidiAliasFileParser(private val cachedCloudFile: CachedFile) :
 					addError(ContentParsingError(R.string.cannot_use_midi_command_with_parameters))
 					commandName = null
 				}
+				if (it.contains('*') && commandName != null) {
+					addError(ContentParsingError(R.string.cannot_use_wildcard_midi_alias_as_command))
+					commandName = null
+				}
 				if (triggers.any() && hasArguments) {
 					addError(ContentParsingError(R.string.cannot_use_triggers_in_non_command_aliases))
 					triggers.clear()

@@ -14,6 +14,7 @@
 	<string name="chooseSyncFolder">Sync-Ordner auswählen</string>
 	<string name="clear_cache_string">Cache leeren</string>
 	<string name="colorValueUnreadable">"%1$s" konnte nicht als Farbe analysiert werden.</string>
+	<string name="booleanValueUnreadable">"%1$s" konnte nicht als Wahrheitswert analysiert werden (true oder false verwenden).</string>
 	<string name="colours">Farben</string>
 	<string name="deleting">Lösche %1$s</string>
 	<string name="docs_at">Dokumentation finden Sie unter</string>
@@ -512,10 +513,16 @@ Texte und [Em]Akkorde im Takt anzeigt.\n
 	<string name="tag_value_cannot_contain_braces">Der Wert eines {%1$s}-Tags darf keine \'{\'- oder \'}\'-Zeichen enthalten.</string>
 	<string name="variation_placeholder_not_allowed_in_tag">Der Platzhalter [[variation]] kann nicht in einem {%1$s}-Tag verwendet werden.</string>
 	<string name="midi_alias_name_cannot_end_with_question_mark">Im {midi_alias}-Tag definierte MIDI-Alias-Namen dürfen nicht mit \'?\' enden.</string>
+	<string name="midi_alias_name_cannot_be_only_wildcards">MIDI-Alias-Namen dürfen nicht nur aus \'*\'-Platzhaltern bestehen.</string>
+	<string name="cannot_use_wildcard_midi_alias_as_command">MIDI-Aliase mit Platzhaltern können nicht als MIDI-Befehle verwendet werden.</string>
+	<string name="circular_midi_alias_reference">Zirkuläre MIDI-Alias-Referenz für \'%1$s\' erkannt.</string>
 	<string name="reserved_variable_name">Die integrierte Variable \'%1$s\' kann im {var}- oder {variable}-Tag nicht neu definiert werden.</string>
 	<string name="pref_alwaysUseAutoSync_title">Immer Auto-Sync verwenden</string>
 	<string name="pref_alwaysUseAutoSync_summary">BPM beim Abspielen eines kompatiblen Songs automatisch mit dem Backing-Track synchronisieren.</string>
 	<string name="auto_sync_bpm">BPM mit Audio synchronisieren</string>
+	<string name="send_midi_clock">MIDI-Clock senden?</string>
+	<string name="midi_clock_bpm">MIDI-Clock-BPM</string>
+	<string name="tap_tempo">Tippen</string>
 	<string name="auto_sync_copied_to_clipboard">Synchronisierter Song in die Zwischenablage kopiert</string>
 	<string name="auto_sync_unsynced_lines">Auto-Sync: %1$d Songzeile(n) liegen hinter dem Ende von \'%2$s\' und konnten nicht synchronisiert werden.</string>
 	<string name="auto_sync_song_longer_than_audio">Auto-Sync: Der Song geht etwa %1$d Schlag/Schläge über das Ende von \'%2$s\' hinaus.</string>

@@ -32,6 +32,7 @@
 	<string name="missing_audio_file_warning">No se pudo encontrar el archivo de audio.</string>
 	<string name="crap_audio_file_warning">No se pudo cargar el archivo de audio. ¿Falta o está dañado?</string>
 	<string name="colorValueUnreadable">No se pudo analizar "%1$s" como un color.</string>
+	<string name="booleanValueUnreadable">No se pudo analizar "%1$s" como un valor booleano (use true o false).</string>
 	<string name="durationValueUnreadable">No se pudo analizar "%1$s" como un valor de duración (usa mm:ss o solo segundos).</string>
 	<string name="intValueUnreadable">No se pudo analizar "%1$s" como un valor entero.</string>
 	<string name="doubleValueUnreadable">No se pudo analizar "%1$s" como un valor numérico.</string>
@@ -512,10 +513,16 @@ letras y [Em]acordes al compás del ritmo.\n
 	<string name="tag_value_cannot_contain_braces">El valor de una etiqueta {%1$s} no puede contener los caracteres \'{\' ni \'}\'.</string>
 	<string name="variation_placeholder_not_allowed_in_tag">El marcador de posición [[variation]] no se puede usar en una etiqueta {%1$s}.</string>
 	<string name="midi_alias_name_cannot_end_with_question_mark">Los nombres de alias MIDI definidos en la etiqueta {midi_alias} no pueden terminar con \'?\'.</string>
+	<string name="midi_alias_name_cannot_be_only_wildcards">Los nombres de alias MIDI no pueden consistir únicamente en comodines \'*\'.</string>
+	<string name="cannot_use_wildcard_midi_alias_as_command">Los alias MIDI con comodines no se pueden usar como comandos MIDI.</string>
+	<string name="circular_midi_alias_reference">Se detectó una referencia circular de alias MIDI para \'%1$s\'.</string>
 	<string name="reserved_variable_name">La variable integrada \'%1$s\' no se puede redefinir en la etiqueta {var} o {variable}.</string>
 	<string name="pref_alwaysUseAutoSync_title">Usar siempre sincronización automática</string>
 	<string name="pref_alwaysUseAutoSync_summary">Sincronizar automáticamente el BPM con la pista de acompañamiento al reproducir una canción compatible.</string>
 	<string name="auto_sync_bpm">Sincronizar BPM con el audio</string>
+	<string name="send_midi_clock">¿Enviar reloj MIDI?</string>
+	<string name="midi_clock_bpm">BPM del reloj MIDI</string>
+	<string name="tap_tempo">Marcar</string>
 	<string name="auto_sync_copied_to_clipboard">Canción sincronizada copiada al portapapeles</string>
 	<string name="auto_sync_unsynced_lines">Sincronización automática: %1$d línea(s) de la canción superan el final de \'%2$s\' y no se pudieron sincronizar.</string>
 	<string name="auto_sync_song_longer_than_audio">Sincronización automática: la canción se extiende unos %1$d pulso(s) más allá del final de \'%2$s\'.</string>

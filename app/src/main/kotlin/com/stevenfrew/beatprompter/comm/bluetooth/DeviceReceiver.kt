@@ -27,9 +27,9 @@ class DeviceReceiver<T>(
 				val identifiers = buildSet {
 					add(address)
 					try {
-						name?.takeIf { it.isNotBlank() }?.let { add(it) }
+						name?.trim()?.takeIf { it.isNotEmpty() }?.let { add(it) }
 						if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
-							alias?.takeIf { it.isNotBlank() }?.let { add(it) }
+							alias?.trim()?.takeIf { it.isNotEmpty() }?.let { add(it) }
 					} catch (se: SecurityException) {
 						Logger.logComms(
 							"A Bluetooth security exception was thrown while querying for a disconnected Bluetooth device name.",

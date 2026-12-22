@@ -218,6 +218,7 @@
     <string name="doubleValueTooHigh">Maximum value is %1$d, value found was %2$.2f.</string>
     <string name="doubleValueUnreadable">Could not parse "%1$s" as a numeric value.</string>
     <string name="colorValueUnreadable">Could not parse "%1$s" as a color.</string>
+    <string name="booleanValueUnreadable">Could not parse "%1$s" as a boolean value (use true or false).</string>
     <string name="fontSizesAllMessedUp">The minimum font size preference is larger than the maximum font size. Using minimum for all.</string>
     <string name="cannotFindAudioFile">Cannot find audio file: %1$s</string>
     <string name="cannotFindImageFile">Cannot find image file: %1$s</string>
@@ -851,6 +852,10 @@ lyrics and [Em]chords in time with a beat.\n
     <string name="pref_alwaysUseAutoSync_title">Always use auto-sync</string>
     <string name="pref_alwaysUseAutoSync_summary">Automatically sync BPM to backing track audio whenever playing a compatible song.</string>
     <string name="auto_sync_bpm">Sync BPM to audio</string>
+    <string name="send_midi_clock">Send MIDI clock?</string>
+    <string name="midi_clock_bpm">MIDI Clock BPM</string>
+    <string name="tap_tempo">Tap</string>
+    <string name="bpm_value_format" translatable="false">%1$d BPM</string>
     <string name="auto_sync_copied_to_clipboard">Synced song copied to clipboard</string>
     <string name="auto_sync_unsynced_lines">Auto-sync: %1$d song line(s) extend past the end of \'%2$s\' and could not be synced.</string>
     <string name="auto_sync_song_longer_than_audio">Auto-sync: song extends about %1$d beat(s) past the end of \'%2$s\'.</string>
@@ -999,6 +1004,9 @@ lyrics and [Em]chords in time with a beat.\n
     <string name="no_other_visible_content_on_line">No other visible content (lyrics, chords, etc.) is allowed on a line containing a {%1$s} tag.</string>
     <string name="variation_placeholder_not_allowed_in_tag">The [[variation]] placeholder cannot be used in a {%1$s} tag.</string>
     <string name="midi_alias_name_cannot_end_with_question_mark">MIDI alias names defined in the {midi_alias} tag cannot end with \'?\'.</string>
+    <string name="midi_alias_name_cannot_be_only_wildcards">MIDI alias names cannot consist solely of \'*\' wildcards.</string>
+    <string name="cannot_use_wildcard_midi_alias_as_command">Wildcard MIDI aliases cannot be used as MIDI commands.</string>
+    <string name="circular_midi_alias_reference">Circular MIDI alias reference detected for \'%1$s\'.</string>
     <string name="midi_command_palettes">Command Palettes</string>
     <string name="midi_command_palette_file_errors">MIDI Command Palette File Errors</string>
     <string name="midi_command_palette_list_options">Command Palettes</string>
