@@ -135,7 +135,7 @@ class TestMuteTag {
 		assertFalse(song.mutedFromStart)
 
 		val allEvents = collectEvents(song)
-		// First line's audio event is preserved (so silence kickstarter still runs in SongView),
+		// First line's audio event is preserved (so audio keep-alive still runs in SongView),
 		// while the second line's audio event is suppressed.
 		assertEquals(1, song.audioEvents.size)
 		assertEquals(1, allEvents.filterIsInstance<AudioEvent>().size)

@@ -99,7 +99,7 @@ class SongView
 	private val commentDisplayTimeNanoseconds: Long
 	private val audioPlayerFactory: AudioPlayerFactory
 	private var audioPlayers = mapOf<AudioFile, AudioPlayer>()
-	private val silenceAudioPlayer: AudioPlayer
+	private val keepAliveAudioPlayer: AudioPlayer
 
 	private var pulse: Boolean
 	private var songPixelPosition = 0
@@ -135,7 +135,7 @@ class SongView
 		songPixelPosition = 0
 
 		audioPlayerFactory = AudioPlayerFactory(BeatPrompter.preferences.audioPlayer, context)
-		silenceAudioPlayer = audioPlayerFactory.createSilencePlayer()
+		keepAliveAudioPlayer = audioPlayerFactory.createKeepAlivePlayer()
 
 		screenAction = BeatPrompter.preferences.screenAction
 		showScrollIndicator = BeatPrompter.preferences.showScrollIndicator
@@ -204,7 +204,7 @@ class SongView
 		}
 
 		if (song.audioEvents.any())
-			silenceAudioPlayer.start()
+			keepAliveAudioPlayer.start()
 
 		val audioPlayerMap = song.audioEvents.associateBy(
 			{ it.audioFile },
@@ -831,8 +831,8 @@ class SongView
 				it.stop()
 				it.release()
 			}
-			silenceAudioPlayer.stop()
-			silenceAudioPlayer.release()
+			keepAliveAudioPlayer.stop()
+			keepAliveAudioPlayer.release()
 			clickSoundPool.release()
 			System.gc()
 		}
