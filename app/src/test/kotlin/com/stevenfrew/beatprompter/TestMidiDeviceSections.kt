@@ -1,6 +1,7 @@
 package com.stevenfrew.beatprompter
 
 import android.bluetooth.BluetoothDevice
+import android.hardware.usb.UsbDevice
 import android.media.midi.MidiDeviceInfo
 import android.os.Bundle
 import android.util.Log
@@ -14,6 +15,7 @@ import com.stevenfrew.beatprompter.comm.ReceiverTasks
 import com.stevenfrew.beatprompter.comm.Sender
 import com.stevenfrew.beatprompter.comm.SenderTask
 import com.stevenfrew.beatprompter.comm.midi.MidiNativeDeviceListener
+import com.stevenfrew.beatprompter.comm.midi.UsbBroadcastReceiver
 import com.stevenfrew.beatprompter.comm.midi.message.MidiMessage
 import com.stevenfrew.beatprompter.song.line.TextLine
 import io.mockk.every
@@ -375,5 +377,47 @@ class TestMidiDeviceSections {
 		} finally {
 			unmockkStatic(Log::class)
 		}
+	}
+
+	@Test
+	fun testMidiDeviceNamesAreTrimmedAcrossSourcesAndMatching() {
+		val props = mockk<Bundle> {
+			every { getString(MidiDeviceInfo.PROPERTY_NAME) } returns "  LINE 6 HELIX    "
+			every { getString(MidiDeviceInfo.PROPERTY_PRODUCT) } returns "HELIX   "
+			@Suppress("DEPRECATION")
+			every { getParcelable<BluetoothDevice>(MidiDeviceInfo.PROPERTY_BLUETOOTH_DEVICE) } returns null
+			every {
+				getParcelable(MidiDeviceInfo.PROPERTY_BLUETOOTH_DEVICE, BluetoothDevice::class.java)
+			} returns null
+		}
+		val deviceInfo = mockk<MidiDeviceInfo> {
+			every { properties } returns props
+		}
+
+		assertEquals("LINE 6 HELIX", MidiNativeDeviceListener.getDisplayName(deviceInfo))
+		assertEquals(setOf("LINE 6 HELIX", "HELIX"), MidiNativeDeviceListener.getDeviceNames(deviceInfo))
+
+		val usbDevice = mockk<UsbDevice> {
+			every { deviceName } returns " /dev/bus/usb/001/002 "
+			every { manufacturerName } returns " LINE 6  "
+			every { productName } returns " HELIX    "
+		}
+		assertEquals(
+			setOf("/dev/bus/usb/001/002", "HELIX", "LINE 6 HELIX"),
+			UsbBroadcastReceiver.getDeviceNames(usbDevice)
+		)
+
+		val songText = """
+			{title: Trailing Whitespace Test}
+			{with_midi_device: LINE 6 HELIX}
+			Helix active
+			{end_with_midi_device}
+		"""
+		val [lines, errors] = parseTextLines(
+			songText,
+			connectedMidiDevices = setOf("LINE 6 HELIX    ")
+		)
+		assertTrue(errors.isEmpty())
+		assertEquals(listOf("Helix active"), lines)
 	}
 }

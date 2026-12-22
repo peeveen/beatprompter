@@ -45,8 +45,11 @@ class Song(
 	val activeMidiAliasSets: Set<AliasSet>,
 	val mutedFromStart: Boolean = false,
 	val bpm: Double = songInfo.bpm,
-	val syncedSongContent: String? = null
+	val syncedSongContent: String? = null,
+	val manualClockBpm: Double = 0.0
 ) {
+	val effectiveManualClockBpm: Double
+		get() = if (manualClockBpm > 0.0) manualClockBpm else bpm
 	internal var currentLine: Line = lines.first()
 	internal var currentEvent = firstEvent // Last event that executed.
 	private var nextEvent: LinkedEvent? = firstEvent.nextEvent // Upcoming event.

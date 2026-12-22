@@ -57,6 +57,7 @@ class SongDisplayActivity
 	private var anyOtherKeyPageDown = false
 
 	private var setClockBpmFn: ((Double) -> Unit)? = null
+	private var manualClockBpm: Double = 0.0
 
 	private lateinit var songDisplayEventHandler: SongDisplayEventHandler
 
@@ -166,12 +167,14 @@ class SongDisplayActivity
 		songView!!.init(this, song)
 
 		// If no clock required, set BPM to zero.
-		if (BeatPrompter.preferences.sendMIDIClock || song.sendMidiClock) {
+		if (song.sendMidiClock) {
 			ClockSignalGeneratorTask.reset()
 			setClockBpmFn = {
 				ClockSignalGeneratorTask.setBPM(it)
 				Task.resumeTask(ClockSignalGeneratorTask, BeatPrompter.midiClockOutTaskThread)
 			}
+			if (song.manualMode && song.effectiveManualClockBpm > 0.0)
+				manualClockBpm = song.effectiveManualClockBpm
 		}
 
 		try {
@@ -232,6 +235,10 @@ class SongDisplayActivity
 				proximitySensor,
 				SensorManager.SENSOR_DELAY_FASTEST
 			)
+		if (manualClockBpm > 0.0) {
+			ClockSignalGeneratorTask.reset()
+			setClockBpmFn?.invoke(manualClockBpm)
+		}
 	}
 
 	override fun onKeyUp(keyCode: Int, event: KeyEvent): Boolean {

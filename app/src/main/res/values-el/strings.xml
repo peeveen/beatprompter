@@ -14,6 +14,7 @@
 	<string name="chooseSyncFolder">Επιλογή φακέλου συγχρονισμού</string>
 	<string name="clear_cache_string">Εκκαθάριση προσωρινής μνήμης</string>
 	<string name="colorValueUnreadable">Δεν ήταν δυνατή η ανάλυση του \"%1$s\" ως χρώματος.</string>
+	<string name="booleanValueUnreadable">Δεν ήταν δυνατή η ανάλυση του \"%1$s\" ως λογικής τιμής (χρησιμοποιήστε true ή false).</string>
 	<string name="colours">Χρώματα</string>
 	<string name="deleting">Διαγραφή %1$s</string>
 	<string name="docs_at">Η τεκμηρίωση βρίσκεται στη διεύθυνση</string>
@@ -512,10 +513,16 @@
 	<string name="tag_value_cannot_contain_braces">Η τιμή μιας ετικέτας {%1$s} δεν μπορεί να περιέχει τους χαρακτήρες \'{\' ή \'}\'.</string>
 	<string name="variation_placeholder_not_allowed_in_tag">Το σύμβολο κράτησης θέσης [[variation]] δεν μπορεί να χρησιμοποιηθεί στην ετικέτα {%1$s}.</string>
 	<string name="midi_alias_name_cannot_end_with_question_mark">Τα ονόματα ψευδωνύμων MIDI που ορίζονται στην ετικέτα {midi_alias} δεν μπορούν να τελειώνουν με \'?\'.</string>
+	<string name="midi_alias_name_cannot_be_only_wildcards">Τα ονόματα ψευδωνύμων MIDI δεν μπορούν να αποτελούνται μόνο από χαρακτήρες μπαλαντέρ \'*\'.</string>
+	<string name="cannot_use_wildcard_midi_alias_as_command">Τα ψευδώνυμα MIDI με μπαλαντέρ δεν μπορούν να χρησιμοποιηθούν ως εντολές MIDI.</string>
+	<string name="circular_midi_alias_reference">Εντοπίστηκε κυκλική αναφορά ψευδωνύμου MIDI για το \'%1$s\'.</string>
 	<string name="reserved_variable_name">Η ενσωματωμένη μεταβλητή \'%1$s\' δεν μπορεί να επαναπροσδιοριστεί στην ετικέτα {var} ή {variable}.</string>
 	<string name="pref_alwaysUseAutoSync_title">Πάντα χρήση αυτόματου συγχρονισμού</string>
 	<string name="pref_alwaysUseAutoSync_summary">Αυτόματος συγχρονισμός του BPM με τον ήχο συνοδείας κατά την αναπαραγωγή συμβατού τραγουδιού.</string>
 	<string name="auto_sync_bpm">Συγχρονισμός BPM με ήχο</string>
+	<string name="send_midi_clock">Αποστολή ρολογιού MIDI;</string>
+	<string name="midi_clock_bpm">BPM ρολογιού MIDI</string>
+	<string name="tap_tempo">Χτύπημα</string>
 	<string name="auto_sync_copied_to_clipboard">Το συγχρονισμένο τραγούδι αντιγράφηκε στο πρόχειρο</string>
 	<string name="auto_sync_unsynced_lines">Αυτόματος συγχρονισμός: %1$d γραμμή(-ές) τραγουδιού εκτείνονται πέρα από το τέλος του \'%2$s\' και δεν συγχρονίστηκαν.</string>
 	<string name="auto_sync_song_longer_than_audio">Αυτόματος συγχρονισμός: το τραγούδι εκτείνεται περίπου %1$d χτύπο(-ους) πέρα από το τέλος του \'%2$s\'.</string>

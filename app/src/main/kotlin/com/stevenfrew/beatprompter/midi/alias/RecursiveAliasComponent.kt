@@ -17,30 +17,28 @@ class RecursiveAliasComponent(
 		sourceAliasSet: AliasSet,
 		aliases: List<AliasSet>,
 		parameters: ByteArray,
-		channel: Byte
+		channel: Byte,
+		resolving: Set<Alias>
 	): Pair<List<MidiMessage>, Set<AliasSet>> {
 		val isOptional = referencedAliasName.endsWith("?")
 		val cleanReferencedAliasName = if (isOptional) referencedAliasName.dropLast(1).trim() else referencedAliasName
 		val normalizedReferencedAliasName = cleanReferencedAliasName.normalize()
-		val match = aliases.firstNotNullOfOrNull { set ->
-			set.aliases.firstOrNull {
-				it.normalizedName == normalizedReferencedAliasName && it.parameterCount == arguments.size
-			}?.let {
-				it to set
-			}
-		} ?: if (isOptional)
-			return emptyList<MidiMessage>() to emptySet()
-		else
-			throw ResolutionException(
-				BeatPrompter.appResources.getString(
-					R.string.unknown_midi_directive,
-					cleanReferencedAliasName
+		val matches = Alias.findMatches(aliases, normalizedReferencedAliasName, arguments.size)
+		if (matches.isEmpty())
+			if (isOptional)
+				return emptyList<MidiMessage>() to emptySet()
+			else
+				throw ResolutionException(
+					BeatPrompter.appResources.getString(
+						R.string.unknown_midi_directive,
+						cleanReferencedAliasName
+					)
 				)
-			)
-		val [alias, set] = match
-		val [midiMessages, usedSets] = alias.resolve(set, aliases, arguments.map {
-			it.resolve(parameters, channelValue?.value ?: channel)
-		}.toByteArray(), channelValue?.value ?: channel)
-		return midiMessages to mutableSetOf(sourceAliasSet, *usedSets.toTypedArray())
+		val resolvedChannel = channelValue?.value ?: channel
+		val resolvedArgs = arguments.map { it.resolve(parameters, resolvedChannel) }.toByteArray()
+		val resolved = matches.map { [alias, set] ->
+			alias.resolve(set, aliases, resolvedArgs, resolvedChannel, resolving)
+		}
+		return resolved.flatMap { it.first } to (resolved.flatMap { it.second }.toSet() + sourceAliasSet)
 	}
 }

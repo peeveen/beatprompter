@@ -120,7 +120,8 @@ abstract class SongContentParser<TResultType>(
 	private fun isAnyMidiDeviceConnected(devices: List<String>): Boolean =
 		connectedMidiDevices != null &&
 			devices.any { target ->
-				connectedMidiDevices.any { it.equals(target, ignoreCase = true) }
+				val trimmedTarget = target.trim()
+				connectedMidiDevices.any { it.trim().equals(trimmedTarget, ignoreCase = true) }
 			}
 
 	private fun matchesCurrentUser(users: List<String>): Boolean =

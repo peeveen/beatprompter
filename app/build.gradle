@@ -13,7 +13,7 @@ android {
 		minSdk = 26
 		targetSdk = 37
 		resourceConfigurations += ['en', 'fr', 'pt', 'de', 'es', 'it', 'sv', 'pl', 'nl', 'el', 'ru']
-		versionCode = 626
+		versionCode = 627
 		versionName = "1.85"
 	}
 	signingConfigs {

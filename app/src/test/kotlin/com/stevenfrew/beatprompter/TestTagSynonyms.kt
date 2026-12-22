@@ -142,6 +142,34 @@ class TestTagSynonyms {
 	}
 
 	@Test
+	fun testScrollBeatSbSynonymMatchesScrollBeat() {
+		fun parseWithTag(tag: String) = TestUtils.parseSong(
+			File.createTempFile("test_sb_$tag", ".txt").apply {
+				deleteOnExit()
+				writeText(
+					"""
+					{title: ScrollBeat Synonym Test}
+					{bpm: 120}
+					{bpb: 4}
+					{bpl: 1}
+					{$tag: 2}Line one
+					Line two
+					""".trimIndent()
+				)
+			}
+		)
+
+		val [expectedSong, expectedErrors] = parseWithTag("scrollbeat")
+		val [sbSong, sbErrors] = parseWithTag("sb")
+		assertTrue(expectedErrors.isEmpty(), "Expected no errors, got: ${expectedErrors.map { it.message }}")
+		assertTrue(sbErrors.isEmpty(), "Expected no errors for {sb}, got: ${sbErrors.map { it.message }}")
+		assertEquals(
+			expectedSong.lines.map { it.lineTime },
+			sbSong.lines.map { it.lineTime }
+		)
+	}
+
+	@Test
 	fun testMidiAliasFileNonUnderscoredTagsParseWithoutErrors() {
 		val aliasFileContent = """
 			{midialiases: TestAliases, true}
@@ -220,8 +248,8 @@ class TestTagSynonyms {
 		)
 
 		for ([underscored, nonUnderscored, value] in pairsToVerify) {
-			val expected = MidiEventTag.parseMIDIEvent(underscored, value, 1, aliasSets).first.first
-			val actual = MidiEventTag.parseMIDIEvent(nonUnderscored, value, 1, aliasSets).first.first
+			val expected = MidiEventTag.parseMIDIEvent(underscored, value, 1, aliasSets).first.flatMap { it.messages }
+			val actual = MidiEventTag.parseMIDIEvent(nonUnderscored, value, 1, aliasSets).first.flatMap { it.messages }
 			assertEquals(
 				expected.map { it.bytes.toList() },
 				actual.map { it.bytes.toList() },

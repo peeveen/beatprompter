@@ -43,6 +43,13 @@ object TagParsingUtility {
 			throw MalformedTagException(R.string.intValueUnreadable, value)
 		}
 
+	fun parseBooleanValue(value: String): Boolean =
+		when (value.trim().lowercase()) {
+			"true" -> true
+			"false" -> false
+			else -> throw MalformedTagException(R.string.booleanValueUnreadable, value)
+		}
+
 	fun parseDurationValue(value: String, min: Long, max: Long, trackLengthAllowed: Boolean): Long =
 		try {
 			Utils.milliToNano(Utils.parseDuration(value, trackLengthAllowed).also {

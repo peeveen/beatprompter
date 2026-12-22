@@ -8,6 +8,7 @@ interface AliasComponent {
 		sourceAliasSet: AliasSet,
 		aliases: List<AliasSet>,
 		parameters: ByteArray,
-		channel: Byte
+		channel: Byte,
+		resolving: Set<Alias> = emptySet()
 	): Pair<List<MidiMessage>, Set<AliasSet>>
 }

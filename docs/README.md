@@ -79,11 +79,18 @@ the app also has a dark mode) ...
 
 ## Playing A Song
 
-To play a song, simply tap on the song in the list. If your song can be played in multiple scroll
-modes, or has multiple backing tracks that you can choose from, a long press on the song will
-display the advanced song options menu, and choosing “Play ...” will allow you to choose the
-variation, transpose amount, scrolling mode, no-audio, and “Sync BPM to audio” options
-(see [Auto-Sync](#auto-sync)).
+To play a song, simply tap on the song in the list. A long press on the song will display the
+advanced song options menu, and choosing “Play ...” will allow you to choose the variation,
+transpose amount, scrolling mode, smooth-mode duration, no-audio, “Sync BPM to audio”
+(see [Auto-Sync](#auto-sync)), and “Send MIDI clock?” options (see [MIDI](./MIDI.md)).
+
+- The **Send MIDI clock?** checkbox appears in beat and manual modes (hidden in smooth mode) and
+	defaults to the song/variation’s `{send_midi_clock}` directive or the global “Send MIDI clock
+	signals” preference, allowing you to override it on an ad-hoc basis.
+- In manual mode, when **Send MIDI clock?** is checked, MIDI clock signals begin as soon as the
+	song is displayed. If the song does not define a `{bpm}` (for example, an Ultimate Guitar song),
+	a **MIDI Clock BPM** slider (50–240 BPM) and **Tap** tempo button are shown so you can set the
+	clock speed before playing.
 
 ![Song Options](../media/songOptions.png) ![Play Options](../media/playOptions.png)
 
@@ -174,6 +181,10 @@ to an empty string when no user name is set, as `[[user]]` triggers a parser err
 `variation` (the name of the currently active variation, or “Default” if no variations are defined;
 cannot be used inside `{variations}` or in an `{audio}` tag that implicitly defines variations).
 Ad-hoc placeholders can be defined with `{var:name,value}`.
+
+> ⚠️ Each line in a song file is limited to **256 characters** (measured after `[[...]]`
+> placeholder substitution and before tags and chords are parsed). Any line exceeding 256 characters
+> will be truncated and reported as a parsing error.
 
 ## Supported Song File Tags
 
