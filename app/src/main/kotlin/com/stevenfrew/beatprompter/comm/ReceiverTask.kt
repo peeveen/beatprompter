@@ -4,6 +4,7 @@ import com.stevenfrew.beatprompter.Logger
 import com.stevenfrew.beatprompter.Task
 
 class ReceiverTask(
+	val id: String,
 	val name: String,
 	private val receiver: Receiver
 ) : Task(true) {

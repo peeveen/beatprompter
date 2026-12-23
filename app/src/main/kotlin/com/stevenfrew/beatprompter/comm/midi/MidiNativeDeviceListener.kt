@@ -55,7 +55,7 @@ internal class MidiNativeDeviceListener(
 							)
 
 							MidiDeviceInfo.PortInfo.TYPE_INPUT -> receiverTasks.addReceiver(
-								deviceName,
+								"$deviceName#${it.portNumber}",
 								deviceName,
 								NativeReceiver(
 									openedDevice,

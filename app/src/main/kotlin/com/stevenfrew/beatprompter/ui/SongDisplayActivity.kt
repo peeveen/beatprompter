@@ -360,6 +360,11 @@ class SongDisplayActivity
 					Events.MIDI_STOP_SONG -> songView?.stopSong(true)
 						?: Logger.log("MIDI stop signal received by SongDisplay before view was created.")
 
+					Events.MIDI_CONTROL_CHANGE -> {
+						val bytes = msg.obj as ByteArray
+						songView?.onMidiControlChange(bytes[0], bytes[1], bytes[2])
+					}
+
 					Events.END_SONG -> {
 						activity.setResult(RESULT_OK)
 						Logger.logLoader("End song message received. Finishing activity.")

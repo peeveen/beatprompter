@@ -33,6 +33,9 @@ import com.stevenfrew.beatprompter.comm.midi.Midi
 import com.stevenfrew.beatprompter.events.EventRouter
 import com.stevenfrew.beatprompter.events.Events
 import com.stevenfrew.beatprompter.graphics.bitmaps.AndroidBitmap
+import com.stevenfrew.beatprompter.midi.MidiControlAction
+import com.stevenfrew.beatprompter.midi.MidiControlMapping
+import com.stevenfrew.beatprompter.midi.MidiControlMappings
 import com.stevenfrew.beatprompter.midi.SendInitialMidiMessagesEvent
 import com.stevenfrew.beatprompter.midi.alias.AliasSet
 import com.stevenfrew.beatprompter.song.PlayState
@@ -113,6 +116,7 @@ class SongView
 	private val scrollIndicatorRect = Rect()
 	private var gestureDetector: GestureDetector? = null
 	private var screenAction = ScreenAction.Scroll
+	private val midiControlMappings: MidiControlMappings
 	private val scrollMarkerColor: Int
 	private var songDisplayActivity: SongDisplayActivity? = null
 	private val externalTriggerSafetyCatch: TriggerSafetyCatch
@@ -142,6 +146,7 @@ class SongView
 		val commentDisplayTimeSeconds = BeatPrompter.preferences.commentDisplayTime
 		commentDisplayTimeNanoseconds = Utils.milliToNano(commentDisplayTimeSeconds * 1000)
 		externalTriggerSafetyCatch = BeatPrompter.preferences.midiTriggerSafetyCatch
+		midiControlMappings = BeatPrompter.preferences.midiControlMappings
 		highlightCurrentLine = BeatPrompter.preferences.highlightCurrentLine
 		showPageDownMarker = BeatPrompter.preferences.showPageDownMarker
 		highlightBeatSectionStart = BeatPrompter.preferences.highlightBeatSectionStart
@@ -285,12 +290,13 @@ class SongView
 					if (processSongEvents(time, timePassed))
 						return
 
-				showTempMessage =
-					time - lastTempMessageTime < SHOW_TEMP_MESSAGE_THRESHOLD_NANOSECONDS
 				if (lastCommentEvent != null)
 					if (time - lastCommentTime < commentDisplayTimeNanoseconds)
 						showComment = true
 			}
+			if (startState !== PlayState.AtTitleScreen)
+				showTempMessage =
+					time - lastTempMessageTime < SHOW_TEMP_MESSAGE_THRESHOLD_NANOSECONDS
 			var currentY = beatCounterRect.height + displayOffset
 			var currentLine = currentLine
 			var yScrollOffset = 0
@@ -1213,6 +1219,30 @@ class SongView
 				changeVolume(+5)
 		} else
 			changeVolume(+5)
+	}
+
+	fun setVolume(volume: Int) {
+		val clamped = max(0, min(100, volume))
+		if (clamped == currentVolume)
+			return
+		currentVolume = clamped
+		onVolumeChanged()
+	}
+
+	fun onMidiControlChange(controller: Byte, value: Byte, channel: Byte) {
+		if (song == null)
+			return
+		midiControlMappings.matchingActions(controller, value, channel).forEach {
+			when (it) {
+				MidiControlAction.PageDown -> onPageDownKeyPressed()
+				MidiControlAction.PageUp -> onPageUpKeyPressed()
+				MidiControlAction.LineDown -> onLineDownKeyPressed()
+				MidiControlAction.LineUp -> onLineUpKeyPressed()
+				MidiControlAction.Left -> onLeftKeyPressed()
+				MidiControlAction.Right -> onRightKeyPressed()
+				MidiControlAction.Volume -> setVolume(MidiControlMapping.ccValueToVolumePercent(value))
+			}
+		}
 	}
 
 	private fun jumpToBeatStart(): Boolean =

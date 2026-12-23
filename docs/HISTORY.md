@@ -136,6 +136,7 @@ Versions prior to 1.70 are not listed.
 	through include (✓), exclude (✕), and off (italicizing the dropdown title while active), showing
 	songs with at least one eligible variation and automatically resolving short-taps to an eligible
 	variation.
+- Can now map incoming MIDI CC messages to functionality that previously only supported keyboard.
 - Now targets Android SDK 37 (hopefully no ill-effects)
 
 ## 1.84

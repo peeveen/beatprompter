@@ -38,7 +38,7 @@ object ConnectionNotificationTask : Task(true) {
 		}
 
 	fun addDisconnection(disconnection: ConnectionDescriptor) =
-		synchronized(disconnection) {
+		synchronized(disconnections) {
 			val date = Date()
 			if (!hasHappenedInThePastSecond(disconnection, recentDisconnections))
 				disconnections.add(disconnection)
