@@ -24,7 +24,6 @@ class SongFile(
 	override val title: String,
 	override val artist: String,
 	val imageFiles: List<String>,
-	override val tags: Set<String>,
 	override val programChangeTrigger: MidiTrigger,
 	override val songSelectTrigger: MidiTrigger,
 	val isFilterOnly: Boolean,
@@ -64,7 +63,6 @@ class SongFile(
 		if (parsedForUser.isNotBlank())
 			element.setAttribute(PARSED_FOR_USER_ATTRIBUTE, parsedForUser)
 
-		writeStringsToElement(doc, element, TAGS_TAG, tags)
 		writeStringsToElement(doc, element, IMAGE_FILES_TAG, imageFiles)
 		writeStringsToElement(doc, element, CHORDS_TAG, chords.toSet())
 		writeErrorsToElement(doc, element, errors)
@@ -110,11 +108,12 @@ class SongFile(
 
 		private const val IMAGE_FILES_TAG = "imageFiles"
 		private const val CHORDS_TAG = "chords"
-		private const val TAGS_TAG = "tags"
+		private const val LEGACY_TAGS_TAG = "tags"
 		private const val VARIATION_INFO_TAG = "variationInfo"
 		private const val VARIATION_ATTRIBUTE = "variation"
 		private const val AUDIO_FILE_TAG = "audioFile"
 		private const val TRANSPOSE_TAG = "transpose"
+		private const val TAG_TAG = "tag"
 		private const val ERROR_TAG = "error"
 		private const val ERROR_LINE_NUMBER_ATTRIBUTE = "lineNumber"
 		private const val ERROR_SOURCE_FILE_ATTRIBUTE = "sourceFile"
@@ -125,7 +124,7 @@ class SongFile(
 
 		fun readSongInfoFromAttributes(element: Element?, cachedFile: CachedFile): SongFile? =
 			if ((element?.hasAttribute(TITLE_ATTRIBUTE) == true) && element.hasAttribute(ARTIST_ATTRIBUTE)) {
-				if (element.hasAttribute(BARS_ATTRIBUTE))
+				if (element.hasAttribute(BARS_ATTRIBUTE) || element.getElementsByTagName(LEGACY_TAGS_TAG).length > 0)
 					return null
 				val parsedForUser = element.getAttribute(PARSED_FOR_USER_ATTRIBUTE)
 				if (!parsedForUser.equals(BeatPrompter.preferences.userName.trim(), ignoreCase = true))
@@ -143,7 +142,6 @@ class SongFile(
 					val rating = ratingString.toInt()
 					val year = yearString?.toInt()
 
-					val tags = getStringsFromElement(element, TAGS_TAG).toSet()
 					val imageFiles = getStringsFromElement(element, IMAGE_FILES_TAG)
 					val chords = getStringsFromElement(element, CHORDS_TAG)
 					val errors = getErrorsFromElement(element)
@@ -167,7 +165,6 @@ class SongFile(
 						title,
 						artist,
 						imageFiles,
-						tags,
 						programChangeTrigger,
 						songSelectTrigger,
 						filterOnly,
@@ -203,6 +200,7 @@ class SongFile(
 						val bars = tagElement.getAttribute(BARS_ATTRIBUTE).takeIf { s -> s.isNotBlank() }?.toInt() ?: 0
 						val audioFiles = getStringsFromElement(tagElement, AUDIO_FILE_TAG)
 						val transposes = getStringsFromElement(tagElement, TRANSPOSE_TAG)
+						val tags = getStringsFromElement(tagElement, TAG_TAG).toSet()
 						this[variationName] = VariationSongInfo(
 							bpm,
 							duration,
@@ -215,7 +213,8 @@ class SongFile(
 							totalPauseDuration,
 							bars,
 							autoSync,
-							sendMidiClock
+							sendMidiClock,
+							tags
 						)
 					}
 				}
@@ -311,6 +310,7 @@ class SongFile(
 					setAttribute(BARS_ATTRIBUTE, info.bars.toString())
 				writeStringsToElement(doc, this, AUDIO_FILE_TAG, info.audioFiles)
 				writeStringsToElement(doc, this, TRANSPOSE_TAG, info.transposes)
+				writeStringsToElement(doc, this, TAG_TAG, info.tags)
 				element.appendChild(this)
 			}
 		}

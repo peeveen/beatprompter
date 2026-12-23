@@ -946,7 +946,8 @@ class SongView
 
 	@SuppressLint("ClickableViewAccessibility")
 	override fun onTouchEvent(event: MotionEvent): Boolean {
-		gestureDetector!!.onTouchEvent(event)
+		if (song != null)
+			gestureDetector?.onTouchEvent(event)
 		return super.onTouchEvent(event)
 	}
 
@@ -1018,12 +1019,13 @@ class SongView
 	}
 
 	override fun onDown(e: MotionEvent): Boolean {
-		if (song!!.currentLine.scrollMode === ScrollingMode.Manual)
+		val currentSong = song ?: return false
+		if (currentSong.currentLine.scrollMode === ScrollingMode.Manual)
 			if (manualMetronomeThread != null)
 				if (startState === PlayState.Playing)
 					manualMetronomeThread!!.interrupt()
 		// Abort any active scroll animations and invalidate.
-		if (screenAction == ScreenAction.Scroll || song!!.currentLine.scrollMode === ScrollingMode.Manual)
+		if (screenAction == ScreenAction.Scroll || currentSong.currentLine.scrollMode === ScrollingMode.Manual)
 			clearScrollTarget()
 		scroller.forceFinished(true)
 		return true
@@ -1032,6 +1034,8 @@ class SongView
 	override fun onShowPress(e: MotionEvent) {}
 
 	override fun onSingleTapUp(e: MotionEvent): Boolean {
+		if (song == null)
+			return false
 		startToggle(e, false)
 		return true
 	}
@@ -1042,16 +1046,17 @@ class SongView
 		distanceX: Float,
 		distanceY: Float
 	): Boolean {
-		if (screenAction == ScreenAction.None || startState === PlayState.AtTitleScreen || song == null)
+		val currentSong = song ?: return false
+		if (screenAction == ScreenAction.None || startState === PlayState.AtTitleScreen)
 			return false
-		if (screenAction == ScreenAction.Scroll || song!!.currentLine.scrollMode === ScrollingMode.Manual) {
+		if (screenAction == ScreenAction.Scroll || currentSong.currentLine.scrollMode === ScrollingMode.Manual) {
 			clearScrollTarget()
 			songPixelPosition += distanceY.toInt()
 			songPixelPosition = max(0, songPixelPosition)
-			songPixelPosition = min(song!!.scrollEndPixel, songPixelPosition)
+			songPixelPosition = min(currentSong.scrollEndPixel, songPixelPosition)
 			pauseOnScrollStart()
 			setSongTime(
-				song!!.currentLine.getTimeFromPixel(songPixelPosition),
+				currentSong.currentLine.getTimeFromPixel(songPixelPosition),
 				redraw = true,
 				broadcast = true,
 				setPixelPosition = false,
@@ -1102,9 +1107,8 @@ class SongView
 			return false
 		if (startState === PlayState.AtTitleScreen)
 			return false
-		if (song == null)
-			return false
-		if (screenAction == ScreenAction.Scroll || song!!.currentLine.scrollMode === ScrollingMode.Manual) {
+		val currentSong = song ?: return false
+		if (screenAction == ScreenAction.Scroll || currentSong.currentLine.scrollMode === ScrollingMode.Manual) {
 			clearScrollTarget()
 			pauseOnScrollStart()
 			scroller.fling(
@@ -1115,7 +1119,7 @@ class SongView
 				0,
 				0,
 				0,
-				song!!.scrollEndPixel
+				currentSong.scrollEndPixel
 			)
 		} else if (screenAction == ScreenAction.Volume)
 			scroller.fling(0, currentVolume, 0, velocityY.toInt(), 0, 0, 0, 1000)
@@ -1123,7 +1127,8 @@ class SongView
 	}
 
 	private fun changeThePageDown() {
-		if (songPixelPosition == song!!.scrollEndPixel)
+		val currentSong = song ?: return
+		if (songPixelPosition == currentSong.scrollEndPixel)
 			if (++endSongByPedalCounter == SONG_END_PEDAL_PRESSES)
 				endSong(false)
 			else
@@ -1138,27 +1143,30 @@ class SongView
 	}
 
 	fun onPageDownKeyPressed() {
+		val currentSong = song ?: return
 		if (startState !== PlayState.Playing) {
-			if (!startToggle(null, false) && song!!.currentLine.scrollMode === ScrollingMode.Manual)
+			if (!startToggle(null, false) && currentSong.currentLine.scrollMode === ScrollingMode.Manual)
 				changeThePageDown()
-		} else if (song!!.currentLine.scrollMode === ScrollingMode.Manual)
+		} else if (currentSong.currentLine.scrollMode === ScrollingMode.Manual)
 			changeThePageDown()
 		else
 			changeVolume(+5)
 	}
 
 	fun onPageUpKeyPressed() {
+		val currentSong = song ?: return
 		if (startState !== PlayState.Playing) {
-			if (!startToggle(null, false) && song!!.currentLine.scrollMode === ScrollingMode.Manual)
+			if (!startToggle(null, false) && currentSong.currentLine.scrollMode === ScrollingMode.Manual)
 				changePage(false)
-		} else if (song!!.currentLine.scrollMode === ScrollingMode.Manual)
+		} else if (currentSong.currentLine.scrollMode === ScrollingMode.Manual)
 			changePage(false)
 		else
 			changeVolume(-5)
 	}
 
 	private fun changeTheLineDown() {
-		if (songPixelPosition == song!!.scrollEndPixel)
+		val currentSong = song ?: return
+		if (songPixelPosition == currentSong.scrollEndPixel)
 			if (++endSongByPedalCounter == SONG_END_PEDAL_PRESSES)
 				endSong(false)
 			else
@@ -1168,43 +1176,47 @@ class SongView
 	}
 
 	fun onLineDownKeyPressed() {
+		val currentSong = song ?: return
 		if (startState !== PlayState.Playing) {
-			if (!startToggle(null, false) && song!!.currentLine.scrollMode === ScrollingMode.Manual)
+			if (!startToggle(null, false) && currentSong.currentLine.scrollMode === ScrollingMode.Manual)
 				changeTheLineDown()
-		} else if (song!!.currentLine.scrollMode === ScrollingMode.Manual)
+		} else if (currentSong.currentLine.scrollMode === ScrollingMode.Manual)
 			changeTheLineDown()
 		else
 			changeVolume(+5)
 	}
 
 	fun onLineUpKeyPressed() {
+		val currentSong = song ?: return
 		if (startState !== PlayState.Playing) {
-			if (!startToggle(null, false) && song!!.currentLine.scrollMode === ScrollingMode.Manual)
+			if (!startToggle(null, false) && currentSong.currentLine.scrollMode === ScrollingMode.Manual)
 				changeLine(false)
-		} else if (song!!.currentLine.scrollMode === ScrollingMode.Manual)
+		} else if (currentSong.currentLine.scrollMode === ScrollingMode.Manual)
 			changeLine(false)
 		else
 			changeVolume(-5)
 	}
 
 	fun onLeftKeyPressed() {
+		val currentSong = song ?: return
 		if (startState !== PlayState.Playing) {
-			if (!startToggle(null, false) && song!!.currentLine.scrollMode === ScrollingMode.Manual)
+			if (!startToggle(null, false) && currentSong.currentLine.scrollMode === ScrollingMode.Manual)
 				changeVolume(-5)
 		} else
 			changeVolume(-5)
 	}
 
 	fun onRightKeyPressed() {
+		val currentSong = song ?: return
 		if (startState !== PlayState.Playing) {
-			if (!startToggle(null, false) && song!!.currentLine.scrollMode === ScrollingMode.Manual)
+			if (!startToggle(null, false) && currentSong.currentLine.scrollMode === ScrollingMode.Manual)
 				changeVolume(+5)
 		} else
 			changeVolume(+5)
 	}
 
 	private fun jumpToBeatStart(): Boolean =
-		(song!!.currentLine.scrollMode === ScrollingMode.Manual && manualScrollPositions.mBeatJumpScrollLine != null).also {
+		(song?.currentLine?.scrollMode === ScrollingMode.Manual && manualScrollPositions.mBeatJumpScrollLine != null).also {
 			if (it)
 				setSongTime(
 					manualScrollPositions.mBeatJumpScrollLine!!.lineTime,
@@ -1229,16 +1241,17 @@ class SongView
 	}
 
 	private fun changeLine(down: Boolean) {
+		val currentSong = song ?: return
 		if (startState === PlayState.AtTitleScreen)
 			return
 		if (targetPixelPosition != -1 && targetPixelPosition != songPixelPosition)
 			return
 		val targetLine =
 			if (down)
-				song!!.currentLine.nextLine
+				currentSong.currentLine.nextLine
 			else
-				song!!.currentLine.previousLine
-		targetPixelPosition = (targetLine ?: song!!.currentLine).songPixelPosition
+				currentSong.currentLine.previousLine
+		targetPixelPosition = (targetLine ?: currentSong.currentLine).songPixelPosition
 	}
 
 	private fun clearScrollTarget() {
@@ -1350,7 +1363,8 @@ class SongView
 	}
 
 	fun setSongBeatPosition(pointer: Int, midiInitiated: Boolean) {
-		val songTime = song!!.getMIDIBeatTime(pointer)
+		val currentSong = song ?: return
+		val songTime = currentSong.getMIDIBeatTime(pointer)
 		setSongTime(
 			songTime,
 			true,
@@ -1361,6 +1375,8 @@ class SongView
 	}
 
 	fun startSong(midiInitiated: Boolean, fromStart: Boolean) {
+		if (song == null)
+			return
 		if (fromStart)
 			setSongTime(
 				0,
@@ -1369,12 +1385,12 @@ class SongView
 				setPixelPosition = true,
 				recalculateManualPositions = true
 			)
-		while (startState !== PlayState.Playing)
+		while (song != null && startState !== PlayState.Playing)
 			startToggle(null, midiInitiated)
 	}
 
 	fun stopSong(midiInitiated: Boolean) {
-		if (startState === PlayState.Playing)
+		if (song != null && startState === PlayState.Playing)
 			startToggle(null, midiInitiated)
 	}
 
