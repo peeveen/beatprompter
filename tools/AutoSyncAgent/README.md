@@ -1,6 +1,6 @@
 # BeatPrompter AutoSyncAgent (C# / .NET 10)
 
-Experimental agentic auto-sync matcher for BeatPrompter's pluggable `AutoSyncMatcher` interface, built with zero external NuGet dependencies and designed to exercise Anthropic **Claude Certified Developer – Foundations (CCDV-F)** concepts in a real audio/timing domain.
+Experimental agentic auto-sync matcher for BeatPrompter's pluggable `AutoSyncMatcher` interface, built with zero external NuGet dependencies.
 
 ## Modes
 
@@ -75,9 +75,9 @@ Add a `.mcp.json` (git-ignored or local) pointing at `dotnet` + the compiled DLL
 
 Then in Claude Code, ask it to call `load_song_request` with any dumped `.sync-request.json` path and diagnose/fix tempo drift using `get_song_overview`, `inspect_audio_window`, `inspect_wav_window`, `fit_local_tempo`, `evaluate_bpm_plan`, and `submit_bpm_plan`.
 
-## CCDV-F Concepts Exercised
+## Architecture
 
-| Exam Domain | Where It Lives |
+| Component | Where It Lives |
 |---|---|
 | Custom agent loop & tool dispatch | `Agent/ClaudeAgentLoop.cs` |
 | Tool schemas & structured validation | `Tools/SyncToolbox.cs` (`submit_bpm_plan` guardrails) |
