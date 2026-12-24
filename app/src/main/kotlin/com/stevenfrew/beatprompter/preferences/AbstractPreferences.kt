@@ -7,6 +7,8 @@ import com.stevenfrew.beatprompter.audio.AudioPlayerType
 import com.stevenfrew.beatprompter.cache.parse.ShowBPMContext
 import com.stevenfrew.beatprompter.comm.bluetooth.BluetoothMode
 import com.stevenfrew.beatprompter.comm.midi.ConnectionType
+import com.stevenfrew.beatprompter.midi.MidiControlMapping
+import com.stevenfrew.beatprompter.midi.MidiControlMappings
 import com.stevenfrew.beatprompter.midi.SendInitialMidiMessagesEvent
 import com.stevenfrew.beatprompter.midi.TriggerOutputContext
 import com.stevenfrew.beatprompter.storage.StorageType
@@ -117,6 +119,17 @@ abstract class AbstractPreferences(
 
 	override val outgoingMIDIChannels: Int
 		get() = getIntPreference(R.string.pref_midiOutgoingChannels_key, 65535)
+
+	override val midiControlMappings: MidiControlMappings
+		get() = MidiControlMappings(
+			pageDown = MidiControlMapping.parse(getStringPreference(R.string.pref_midiControlPageDown_key, "")),
+			pageUp = MidiControlMapping.parse(getStringPreference(R.string.pref_midiControlPageUp_key, "")),
+			lineDown = MidiControlMapping.parse(getStringPreference(R.string.pref_midiControlLineDown_key, "")),
+			lineUp = MidiControlMapping.parse(getStringPreference(R.string.pref_midiControlLineUp_key, "")),
+			left = MidiControlMapping.parse(getStringPreference(R.string.pref_midiControlLeft_key, "")),
+			right = MidiControlMapping.parse(getStringPreference(R.string.pref_midiControlRight_key, "")),
+			volume = MidiControlMapping.parse(getStringPreference(R.string.pref_midiControlVolume_key, ""))
+		)
 
 	override var cloudDisplayPath: String
 		get() = getStringPreference(R.string.pref_cloudDisplayPath_key, "")

@@ -5,6 +5,7 @@ import com.stevenfrew.beatprompter.audio.AudioPlayerType
 import com.stevenfrew.beatprompter.cache.parse.ShowBPMContext
 import com.stevenfrew.beatprompter.comm.bluetooth.BluetoothMode
 import com.stevenfrew.beatprompter.comm.midi.ConnectionType
+import com.stevenfrew.beatprompter.midi.MidiControlMappings
 import com.stevenfrew.beatprompter.midi.SendInitialMidiMessagesEvent
 import com.stevenfrew.beatprompter.midi.TriggerOutputContext
 import com.stevenfrew.beatprompter.storage.StorageType
@@ -103,6 +104,7 @@ interface Preferences {
 	val includeVariationsInFilterList: Boolean
 	val sendInitialMidiMessagesEvent: SendInitialMidiMessagesEvent
 	val showMidiCommandConfirmation: Boolean
+	val midiControlMappings: MidiControlMappings
 
 	fun getStringPreference(key: String, default: String): String
 	fun getStringSetPreference(key: String, default: Set<String>): Set<String>

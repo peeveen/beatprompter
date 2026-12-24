@@ -88,12 +88,23 @@ abstract class Receiver(name: String, type: CommunicationType) : ReceiverBase(na
 													MidiMessage.MIDI_LSB_BANK_SELECT_CONTROLLER -> midiBankLSBs[channel.toInt()] =
 														value
 
-													// If it's not bank select, it might be something that will trigger a MIDI
-													// command. Pass it to the SongList event handler.
-													else -> EventRouter.sendEventToSongList(
-														Events.MIDI_CONTROL_CHANGE,
-														byteArrayOf(controller, value, channel)
-													)
+													// If it's not bank select, route to MIDI Learn if active, or to SongDisplay & SongList.
+													else -> {
+														val learnListener = Midi.controlChangeLearnListener
+														if (learnListener != null)
+															learnListener(controller, value, channel)
+														else {
+															val ccBytes = byteArrayOf(controller, value, channel)
+															EventRouter.sendEventToSongDisplay(
+																Events.MIDI_CONTROL_CHANGE,
+																ccBytes
+															)
+															EventRouter.sendEventToSongList(
+																Events.MIDI_CONTROL_CHANGE,
+																ccBytes
+															)
+														}
+													}
 												}
 											} else
 												break

@@ -107,6 +107,7 @@ import com.stevenfrew.beatprompter.ui.filter.AllSongsFilter
 import java.util.Locale
 import com.stevenfrew.beatprompter.ui.filter.Filter
 import com.stevenfrew.beatprompter.ui.filter.FilterComparator
+import com.stevenfrew.beatprompter.ui.filter.FilterSelectionState
 import com.stevenfrew.beatprompter.ui.filter.FolderFilter
 import com.stevenfrew.beatprompter.ui.filter.FragmentFilesFilter
 import com.stevenfrew.beatprompter.ui.filter.MidiAliasFilesFilter
@@ -115,6 +116,7 @@ import com.stevenfrew.beatprompter.ui.filter.MidiCommandsFilter
 import com.stevenfrew.beatprompter.ui.filter.SetListFileFilter
 import com.stevenfrew.beatprompter.ui.filter.SetListFilter
 import com.stevenfrew.beatprompter.ui.filter.SongFilter
+import com.stevenfrew.beatprompter.ui.filter.SongFilterMatcher
 import com.stevenfrew.beatprompter.ui.filter.TagFilter
 import com.stevenfrew.beatprompter.ui.filter.TemporarySetListFilter
 import com.stevenfrew.beatprompter.ui.filter.UltimateGuitarFilter
@@ -156,8 +158,8 @@ class SongListFragment
 	private var searchText = ""
 	private var maintainedListPositions: Pair<Int, Int>? = null
 	private var filters = listOf<Filter>()
-	private val selectedTagFilters = mutableListOf<TagFilter>()
-	private val selectedVariationFilters = mutableListOf<VariationFilter>()
+	private val selectedTagFilters = mutableMapOf<TagFilter, FilterSelectionState>()
+	private val selectedVariationFilters = mutableMapOf<VariationFilter, FilterSelectionState>()
 	private var selectedFilter: Filter = AllSongsFilter(mutableListOf())
 	private var imageDictionary: Map<String, Bitmap> = mapOf()
 	private var missingIconBitmap: android.graphics.Bitmap? = null
@@ -438,9 +440,10 @@ class SongListFragment
 	}
 
 	override fun onItemSelected(parent: AdapterView<*>, view: View?, position: Int, id: Long) {
-		if (BeatPrompter.preferences.clearTagsOnFolderChange) {
+		if (BeatPrompter.preferences.clearTagsOnFolderChange && (selectedTagFilters.isNotEmpty() || selectedVariationFilters.isNotEmpty())) {
 			selectedTagFilters.clear()
 			selectedVariationFilters.clear()
+			(parent.adapter as? BaseAdapter)?.notifyDataSetChanged()
 		}
 		applyFileFilter(filters[position])
 		maintainedListPositions?.also {
@@ -452,25 +455,17 @@ class SongListFragment
 	private fun applyFileFilter(filter: Filter) {
 		val sameFilterAsBefore = selectedFilter.name == filter.name
 		selectedFilter = filter
-		playlist = if (filter is SongFilter) {
-			val isAllSongsFilter = filter is AllSongsFilter
-			val tagFiltersSelected = selectedTagFilters.isNotEmpty()
-			val variationFiltersSelected = selectedVariationFilters.isNotEmpty()
-			Playlist(filter.songs.filter {
-				val songInfo = it.first
-				val tagMatched =
-					!tagFiltersSelected || selectedTagFilters.any { filter -> filter.songs.contains(it) }
-				val variationMatched =
-					!variationFiltersSelected || selectedVariationFilters.any { filter ->
-						filter.songs.contains(it)
-					}
-				if (tagFiltersSelected || variationFiltersSelected)
-					tagMatched && variationMatched
-				else if (isAllSongsFilter && songInfo is SongFile)
-					!Cache.cachedCloudItems.isFilterOnly(songInfo)
-				else true
-			})
-		} else
+		playlist = if (filter is SongFilter)
+			Playlist(
+				SongFilterMatcher.filterSongs(
+					filter.songs,
+					filter is AllSongsFilter,
+					{ songInfo -> songInfo is SongFile && Cache.cachedCloudItems.isFilterOnly(songInfo) },
+					selectedTagFilters,
+					selectedVariationFilters,
+				)
+			)
+		else
 			Playlist()
 		sortSongList()
 		if (sameFilterAsBefore)
@@ -573,17 +568,8 @@ class SongListFragment
 		playSong(selectedSong, node, startedByMidiTrigger)
 	}
 
-	private fun resolveVariation(songInfo: SongInfo, variation: String?): String {
-		if (!variation.isNullOrBlank())
-			return variation
-		// If a variation filter is selected, the default variation should change to match one of the selected
-		// filters.
-		return if (!selectedVariationFilters.any() || selectedVariationFilters.any { f -> f.name == songInfo.defaultVariation })
-			songInfo.defaultVariation
-		else
-			songInfo.variations.firstOrNull { v -> selectedVariationFilters.any { f -> f.name == v } }
-				?: songInfo.defaultVariation
-	}
+	private fun resolveVariation(songInfo: SongInfo, variation: String?): String =
+		SongFilterMatcher.resolveVariation(songInfo, variation, selectedTagFilters, selectedVariationFilters)
 
 	private fun resolveVariation(node: PlaylistNode): String =
 		resolveVariation(node.songInfo, node.variation)
@@ -1632,6 +1618,8 @@ class SongListFragment
 			}
 		}
 
+		selectedTagFilters.keys.retainAll { it.name in tagDictionaries }
+		selectedVariationFilters.keys.retainAll { it.name in variationDictionaries }
 		tagDictionaries.forEach {
 			songFilters.add(TagFilter(it.key, it.value))
 		}

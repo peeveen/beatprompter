@@ -1,6 +1,7 @@
 package com.stevenfrew.beatprompter.ui
 
 import android.content.Context
+import android.graphics.Typeface
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -10,12 +11,14 @@ import android.widget.TextView
 import com.stevenfrew.beatprompter.R
 import com.stevenfrew.beatprompter.graphics.bitmaps.Bitmap
 import com.stevenfrew.beatprompter.ui.filter.Filter
+import com.stevenfrew.beatprompter.ui.filter.FilterSelectionState
 import com.stevenfrew.beatprompter.ui.filter.FolderFilter
 import com.stevenfrew.beatprompter.ui.filter.FragmentFilesFilter
 import com.stevenfrew.beatprompter.ui.filter.MidiAliasFilesFilter
 import com.stevenfrew.beatprompter.ui.filter.MidiCommandPalettesFilter
 import com.stevenfrew.beatprompter.ui.filter.MidiCommandsFilter
 import com.stevenfrew.beatprompter.ui.filter.SetListFilter
+import com.stevenfrew.beatprompter.ui.filter.SongFilter
 import com.stevenfrew.beatprompter.ui.filter.TagFilter
 import com.stevenfrew.beatprompter.ui.filter.TemporarySetListFilter
 import com.stevenfrew.beatprompter.ui.filter.UltimateGuitarFilter
@@ -24,40 +27,52 @@ import com.stevenfrew.beatprompter.util.Utils
 
 class FilterListAdapter(
 	private val values: List<Filter>,
-	private val selectedTagFilters: MutableList<TagFilter>,
-	private val selectedVariationFilters: MutableList<VariationFilter>,
+	private val selectedTagFilters: MutableMap<TagFilter, FilterSelectionState>,
+	private val selectedVariationFilters: MutableMap<VariationFilter, FilterSelectionState>,
 	context: Context,
 	private val imageDictionary: Map<String, Bitmap>,
 	private val missingIconBitmap: android.graphics.Bitmap,
-	private val onSelectedFiltersChanged: () -> Unit
+	private val onSelectedFiltersChanged: () -> Unit,
 ) :
 	ArrayAdapter<Filter>(context, -1, values) {
 	private val inflater = context
 		.getSystemService(Context.LAYOUT_INFLATER_SERVICE) as LayoutInflater
+
+	private val hasActiveSelectionFilters: Boolean
+		get() = selectedTagFilters.isNotEmpty() || selectedVariationFilters.isNotEmpty()
 
 	override fun getView(position: Int, convertView: View?, parent: ViewGroup): View =
 		(convertView ?: inflater.inflate(R.layout.filter_item_selected, parent, false)).also {
 			val titleView = it.findViewById<TextView>(R.id.filtertitleselected)
 			val filter = values[position]
 			titleView.text = filter.name
+			titleView.setTypeface(
+				null,
+				if ((filter is SongFilter) && hasActiveSelectionFilters) Typeface.ITALIC else Typeface.NORMAL
+			)
 		}
 
 	private fun <T> applySelectionClickListener(
 		filter: T,
 		filterListItem: View,
 		filterSelectedImageView: ImageView,
-		selectedFilters: MutableList<T>
+		selectedFilters: MutableMap<T, FilterSelectionState>
 	) {
+		val state = selectedFilters[filter] ?: FilterSelectionState.None
 		filterSelectedImageView.visibility =
-			if (selectedFilters.contains(filter)) View.VISIBLE else View.GONE
-		val selectedIcon =
-			if (selectedFilters.contains(filter)) R.drawable.tick else R.drawable.blank_icon
+			if (state != FilterSelectionState.None) View.VISIBLE else View.GONE
+		val selectedIcon = when (state) {
+			FilterSelectionState.Include -> R.drawable.tick
+			FilterSelectionState.Exclude -> R.drawable.ic_cross
+			FilterSelectionState.None -> R.drawable.blank_icon
+		}
 		filterSelectedImageView.setImageResource(selectedIcon)
 		filterListItem.setOnClickListener {
-			if (selectedFilters.contains(filter))
+			val nextState = (selectedFilters[filter] ?: FilterSelectionState.None).next()
+			if (nextState == FilterSelectionState.None)
 				selectedFilters.remove(filter)
 			else
-				selectedFilters.add(filter)
+				selectedFilters[filter] = nextState
 			notifyDataSetChanged()
 			onSelectedFiltersChanged()
 		}

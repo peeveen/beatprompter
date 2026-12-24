@@ -74,5 +74,5 @@ object Bluetooth {
 		if (initialised) bluetoothOutQueue.putMessage(message)
 	}
 
-	fun removeReceiver(task: ReceiverTask) = receiverTasks.stopAndRemoveReceiver(task.name)
+	fun removeReceiver(task: ReceiverTask) = receiverTasks.stopAndRemoveReceiver(task.id)
 }

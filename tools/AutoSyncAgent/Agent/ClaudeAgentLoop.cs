@@ -10,7 +10,7 @@ namespace BeatPrompter.AutoSyncAgent.Agent;
 /// <summary>
 /// Hand-rolled Anthropic Messages API agentic tool loop (no third-party SDK dependencies).
 ///
-/// CCDV-F core concepts demonstrated directly in this file:
+/// Key behaviors implemented in this file:
 ///   1. Messages API wire format: <c>x-api-key</c>, <c>anthropic-version</c>, <c>system</c>, <c>tools</c>, <c>messages</c>.
 ///   2. Tool-use loop: inspect <c>stop_reason</c> and <c>content</c> blocks, execute every <c>tool_use</c> block,
 ///      and send back matching <c>tool_result</c> blocks in the next <c>user</c> message with exact <c>tool_use_id</c>.

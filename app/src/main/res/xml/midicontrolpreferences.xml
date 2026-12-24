@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
+	xmlns:app="http://schemas.android.com/apk/res-auto"
+	xmlns:sf="http://com.stevenfrew/">
+	<com.stevenfrew.beatprompter.ui.pref.MidiControlMappingPreference
+		android:defaultValue=""
+		android:dialogLayout="@layout/midi_control_mapping_dialog"
+		android:key="@string/pref_midiControlPageDown_key"
+		android:negativeButtonText="@android:string/cancel"
+		android:positiveButtonText="@android:string/ok"
+		android:summary="@string/pref_midiControlPageDown_summary"
+		android:title="@string/pref_midiControlPageDown_title"
+		app:iconSpaceReserved="false" />
+	<com.stevenfrew.beatprompter.ui.pref.MidiControlMappingPreference
+		android:defaultValue=""
+		android:dialogLayout="@layout/midi_control_mapping_dialog"
+		android:key="@string/pref_midiControlPageUp_key"
+		android:negativeButtonText="@android:string/cancel"
+		android:positiveButtonText="@android:string/ok"
+		android:summary="@string/pref_midiControlPageUp_summary"
+		android:title="@string/pref_midiControlPageUp_title"
+		app:iconSpaceReserved="false" />
+	<com.stevenfrew.beatprompter.ui.pref.MidiControlMappingPreference
+		android:defaultValue=""
+		android:dialogLayout="@layout/midi_control_mapping_dialog"
+		android:key="@string/pref_midiControlLineDown_key"
+		android:negativeButtonText="@android:string/cancel"
+		android:positiveButtonText="@android:string/ok"
+		android:summary="@string/pref_midiControlLineDown_summary"
+		android:title="@string/pref_midiControlLineDown_title"
+		app:iconSpaceReserved="false" />
+	<com.stevenfrew.beatprompter.ui.pref.MidiControlMappingPreference
+		android:defaultValue=""
+		android:dialogLayout="@layout/midi_control_mapping_dialog"
+		android:key="@string/pref_midiControlLineUp_key"
+		android:negativeButtonText="@android:string/cancel"
+		android:positiveButtonText="@android:string/ok"
+		android:summary="@string/pref_midiControlLineUp_summary"
+		android:title="@string/pref_midiControlLineUp_title"
+		app:iconSpaceReserved="false" />
+	<com.stevenfrew.beatprompter.ui.pref.MidiControlMappingPreference
+		android:defaultValue=""
+		android:dialogLayout="@layout/midi_control_mapping_dialog"
+		android:key="@string/pref_midiControlLeft_key"
+		android:negativeButtonText="@android:string/cancel"
+		android:positiveButtonText="@android:string/ok"
+		android:summary="@string/pref_midiControlLeft_summary"
+		android:title="@string/pref_midiControlLeft_title"
+		app:iconSpaceReserved="false" />
+	<com.stevenfrew.beatprompter.ui.pref.MidiControlMappingPreference
+		android:defaultValue=""
+		android:dialogLayout="@layout/midi_control_mapping_dialog"
+		android:key="@string/pref_midiControlRight_key"
+		android:negativeButtonText="@android:string/cancel"
+		android:positiveButtonText="@android:string/ok"
+		android:summary="@string/pref_midiControlRight_summary"
+		android:title="@string/pref_midiControlRight_title"
+		app:iconSpaceReserved="false" />
+	<com.stevenfrew.beatprompter.ui.pref.MidiControlMappingPreference
+		android:defaultValue=""
+		android:dialogLayout="@layout/midi_control_mapping_dialog"
+		android:key="@string/pref_midiControlVolume_key"
+		android:negativeButtonText="@android:string/cancel"
+		android:positiveButtonText="@android:string/ok"
+		android:summary="@string/pref_midiControlVolume_summary"
+		android:title="@string/pref_midiControlVolume_title"
+		app:iconSpaceReserved="false"
+		sf:isContinuous="true" />
+</PreferenceScreen>

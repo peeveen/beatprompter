@@ -14,7 +14,7 @@ namespace BeatPrompter.AutoSyncAgent.Tools;
 ///   1. <see cref="Agent.ClaudeAgentLoop"/> (direct Anthropic Messages API tool use), and
 ///   2. <see cref="Mcp.McpStdioServer"/> (MCP JSON-RPC 2.0 server for interactive dev/debugging).
 ///
-/// CCDV-F design patterns demonstrated here:
+/// Design notes:
 ///   - Single source of truth for JSON Schemas (<see cref="Definitions"/>) and execution (<see cref="Execute"/>).
 ///   - Strict input validation with actionable error messages (<c>IsError = true</c>) so the model can self-correct.
 ///   - Token budgeting: compact JSON (<c>WriteIndented = false</c>) and pipe-delimited tables cut overview tokens by ~83%.
@@ -278,8 +278,8 @@ public sealed class SyncToolbox
 	/// <summary>
 	/// Objective simulator/grader: applies sparse BPM overrides on top of 'baseline' or 'authored',
 	/// replays BeatPrompter's exact nanosecond timeline, and returns aggregate &amp; per-line drift metrics.
-	/// Providing a fast, deterministic verifier tool is a core CCDV-F agent reliability pattern:
-	/// it lets the model test hypotheses quantitatively instead of guessing.
+	/// Providing a fast, deterministic verifier tool lets the model test hypotheses quantitatively
+	/// instead of guessing.
 	/// </summary>
 	private ToolExecutionResult ExecuteEvaluateBpmPlan(AutoSyncRequest req, JsonObject? args)
 	{
@@ -685,7 +685,7 @@ public sealed class SyncToolbox
 
 	/// <summary>
 	/// Declares JSON Schema definitions for all tools.
-	/// CCDV-F best practice: keep tool descriptions crisp, state defaults/units/sign conventions
+	/// Keep tool descriptions crisp, state defaults/units/sign conventions
 	/// right in the schema, and use strict JSON types (<c>enum</c>, <c>minItems</c>, <c>required</c>)
 	/// so Claude generates valid arguments on the first attempt.
 	/// </summary>

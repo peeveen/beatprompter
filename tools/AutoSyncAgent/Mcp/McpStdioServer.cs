@@ -7,7 +7,7 @@ namespace BeatPrompter.AutoSyncAgent.Mcp;
 /// <summary>
 /// Minimal, zero-dependency Model Context Protocol (MCP) server over newline-delimited JSON-RPC 2.0 stdio.
 ///
-/// CCDV-F concepts demonstrated:
+/// Key behaviors:
 ///   - MCP lifecycle handshake (<c>initialize</c> -> <c>notifications/initialized</c> -> <c>tools/list</c> / <c>tools/call</c>).
 ///   - Exact JSON-RPC 2.0 notification rule: messages without an <c>id</c> (such as <c>notifications/initialized</c>)
 ///     MUST NOT receive a response on stdout.

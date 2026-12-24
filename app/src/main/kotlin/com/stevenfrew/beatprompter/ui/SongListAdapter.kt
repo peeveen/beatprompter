@@ -40,4 +40,8 @@ class SongListAdapter(
 	override fun getKeySignature(item: PlaylistNode): String? =
 		resolveVariation?.let { item.songInfo.getKeySignature(it(item)) }
 			?: item.songInfo.keySignature
+
+	override fun getTags(item: PlaylistNode): Set<String> =
+		resolveVariation?.let { item.songInfo.getTags(it(item)) }
+			?: item.songInfo.tags
 }

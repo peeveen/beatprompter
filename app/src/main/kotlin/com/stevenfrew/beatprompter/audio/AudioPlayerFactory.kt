@@ -17,7 +17,7 @@ class AudioPlayerFactory(
 		else
 			ExoPlayerAudioPlayer(context, file, volume)
 
-	fun createSilencePlayer(): AudioPlayer =
+	fun createKeepAlivePlayer(): AudioPlayer =
 		if (type == AudioPlayerType.MediaPlayer)
 			MediaPlayerAudioPlayer(context)
 		else

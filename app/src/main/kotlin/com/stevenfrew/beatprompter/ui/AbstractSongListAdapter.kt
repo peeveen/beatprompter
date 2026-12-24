@@ -33,6 +33,7 @@ abstract class AbstractSongListAdapter<T : SongInfoProvider>(
 	open fun isSmoothScrollable(item: T): Boolean = item.songInfo.isSmoothScrollable
 	open fun hasAudio(item: T): Boolean = item.songInfo.hasAudio
 	open fun getKeySignature(item: T): String? = item.songInfo.keySignature
+	open fun getTags(item: T): Set<String> = item.songInfo.tags
 
 	private val inflater = context
 		.getSystemService(Context.LAYOUT_INFLATER_SERVICE) as LayoutInflater
@@ -54,7 +55,7 @@ abstract class AbstractSongListAdapter<T : SongInfoProvider>(
 				else -> null
 			}
 			val song = values[position].songInfo
-			val iconShown = getIconBitmap(song.icon, song.tags)?.let {
+			val iconShown = getIconBitmap(song.icon, getTags(values[position]))?.let {
 				songIconView?.setImageBitmap(it)
 				songIconView != null
 			} == true

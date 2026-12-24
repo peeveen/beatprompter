@@ -363,7 +363,6 @@ class SongInfoParser private constructor(
 				"",
 				"",
 				emptyList(),
-				emptySet(),
 				SongTrigger.DEAD_TRIGGER,
 				SongTrigger.DEAD_TRIGGER,
 				false,
@@ -395,7 +394,8 @@ class SongInfoParser private constructor(
 			totalPauseDuration = totalPauseDuration,
 			bars = bars,
 			autoSync = autoSync,
-			sendMidiClock = sendMidiClock
+			sendMidiClock = sendMidiClock,
+			tags = tags.toSet()
 		)
 		return SongFile(
 			cachedCloudFile,
@@ -403,7 +403,6 @@ class SongInfoParser private constructor(
 			title!!,
 			artist ?: "",
 			imageFiles.distinct(),
-			tags.toSet(),
 			midiProgramChangeTrigger ?: SongTrigger.DEAD_TRIGGER,
 			midiSongSelectTrigger ?: SongTrigger.DEAD_TRIGGER,
 			isFilterOnly,
@@ -433,7 +432,6 @@ class SongInfoParser private constructor(
 			passResults.firstNotNullOfOrNull { it.title.takeIf(String::isNotBlank) } ?: primary.title,
 			passResults.firstNotNullOfOrNull { it.artist.takeIf(String::isNotBlank) } ?: "",
 			passResults.flatMap { it.imageFiles }.distinct(),
-			passResults.flatMap { it.tags }.toSet(),
 			passResults.firstOrNull { !it.programChangeTrigger.isDeadTrigger }?.programChangeTrigger
 				?: SongTrigger.DEAD_TRIGGER,
 			passResults.firstOrNull { !it.songSelectTrigger.isDeadTrigger }?.songSelectTrigger
