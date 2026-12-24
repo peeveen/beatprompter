@@ -18,6 +18,7 @@ Versions prior to 1.70 are not listed.
 			`{beatstop}`.
 		- Fix for bug where scrolling or tapping in a trailing manual section after `{beatstop}` caused
 			the beat indicator to reappear, the display to jump back, or audio to restart.
+	- (Hopeful) fix for crash when you attempt to navigate away from a song *just* as it ends.
 - Some variation modifications:
 	- If a variation filter is selected, the default variation that plays will be the first variation
 		defined in the song file that is currently selected in the filter.
@@ -128,9 +129,14 @@ Versions prior to 1.70 are not listed.
 - Can now configure MIDI clock for manual-mode song performance via "Play Song" dialog.
 - Added `{sb}` synonym for the `{scrollbeat}` tag.
 - **BREAKING CHANGE**: MIDI alias names defined with `{midi_alias:...}` can now include `*`
-  wildcards (e.g. `{midi_alias:SongName_*}`), with exact matches taking precedence and multiple
-  matching wildcards all sending their MIDI messages.
+	wildcards (e.g. `{midi_alias:SongName_*}`), with exact matches taking precedence and multiple
+	matching wildcards all sending their MIDI messages.
 - Added MIDI command palettes.
+- `{tag:...}` tags are now tracked per variation, and tag/variation filters in the dropdown cycle
+	through include (✓), exclude (✕), and off (italicizing the dropdown title while active), showing
+	songs with at least one eligible variation and automatically resolving short-taps to an eligible
+	variation.
+- Can now map incoming MIDI CC messages to functionality that previously only supported keyboard.
 - Now targets Android SDK 37 (hopefully no ill-effects)
 
 ## 1.84

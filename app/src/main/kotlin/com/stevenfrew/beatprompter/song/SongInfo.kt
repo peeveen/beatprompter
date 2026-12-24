@@ -30,6 +30,7 @@ interface SongInfo {
 	val errors: List<ContentParsingError>
 	val songContentProvider: TextContentProvider
 	val tags: Set<String>
+		get() = variationSongInfo.values.flatMapTo(mutableSetOf()) { it.tags }
 	val bpm: Double
 		get() = getBpm(defaultVariation)
 	val capo: Int
@@ -61,4 +62,5 @@ interface SongInfo {
 	fun hasAudio(variation: String): Boolean = getVariationInfo(variation)?.hasAudio == true
 	fun isAutoSync(variation: String): Boolean = getVariationInfo(variation)?.autoSync == true
 	fun getSendMidiClock(variation: String): Boolean? = getVariationInfo(variation)?.sendMidiClock
+	fun getTags(variation: String): Set<String> = getVariationInfo(variation)?.tags ?: emptySet()
 }

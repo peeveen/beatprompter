@@ -52,7 +52,9 @@ object NativeMidiController {
 	}
 
 	private fun addNativeDevice(nativeDeviceInfo: MidiDeviceInfo, manager: MidiManager) {
-		if (BeatPrompter.preferences.midiConnectionTypes.contains(ConnectionType.Native))
+		if (nativeDeviceInfo.type != MidiDeviceInfo.TYPE_BLUETOOTH &&
+			BeatPrompter.preferences.midiConnectionTypes.contains(ConnectionType.Native)
+		)
 			manager.openDevice(nativeDeviceInfo, deviceListener, null)
 	}
 }

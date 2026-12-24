@@ -7,16 +7,18 @@ class ReceiverTasks {
 	private val receiverTasks = mutableMapOf<String, ReceiverTask>()
 	private val receiverThreadsLock = Any()
 
-	fun addReceiver(id: String, name: String, receiver: Receiver) =
+	fun addReceiver(id: String, name: String, receiver: Receiver) {
+		stopAndRemoveReceiver(id)
 		synchronized(receiverThreadsLock) {
 			Logger.logComms({ "Starting new receiver task '$id:' ($name)" })
-			receiverTasks[id] = ReceiverTask(name, receiver).also {
+			receiverTasks[id] = ReceiverTask(id, name, receiver).also {
 				receiverThreads[id] = Thread(it).also { th ->
 					th.start()
 				}
 			}
 			Logger.logComms({ "Started new receiver task '$id:' ($name)" })
 		}
+	}
 
 	fun stopAndRemoveReceiver(id: String) {
 		val [receiverTask, receiverThread] = synchronized(receiverThreadsLock) {
@@ -31,8 +33,10 @@ class ReceiverTasks {
 			stop()
 		}
 		receiverThread?.apply {
-			interrupt()
-			join()
+			if (this !== Thread.currentThread()) {
+				interrupt()
+				join()
+			}
 		}
 		Logger.logComms({ "Stopped receiver task '$id'" })
 	}

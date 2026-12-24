@@ -38,11 +38,15 @@ class ExoPlayerAudioPlayer private constructor(
 		prepare()
 	}
 
+	// Keep-alive player (inaudible 15 Hz stereo tone to prevent USB DAC auto-mute fade-in)
 	constructor(context: Context) : this(
 		context,
-		Uri.Builder().scheme(ContentResolver.SCHEME_ANDROID_RESOURCE).path(R.raw.silence.toString())
+		Uri.Builder()
+			.scheme(ContentResolver.SCHEME_ANDROID_RESOURCE)
+			.authority(context.packageName)
+			.path(R.raw.audio_keepalive.toString())
 			.build(),
-		1,
+		100,
 		true
 	)
 

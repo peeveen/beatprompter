@@ -36,13 +36,20 @@ object Midi {
 		initialised = true
 	}
 
+	@Volatile
+	internal var controlChangeLearnListener: ((controller: Byte, value: Byte, channel: Byte) -> Unit)? = null
+
+	fun setControlChangeLearnListener(listener: ((controller: Byte, value: Byte, channel: Byte) -> Unit)?) {
+		controlChangeLearnListener = listener
+	}
+
 	val connectedDeviceNames: Set<String>
 		get() = if (initialised)
 			senderTask.connectedDeviceNames + receiverTasks.connectedDeviceNames
 		else
 			emptySet()
 
-	fun removeReceiver(task: ReceiverTask) = receiverTasks.stopAndRemoveReceiver(task.name)
+	fun removeReceiver(task: ReceiverTask) = receiverTasks.stopAndRemoveReceiver(task.id)
 
 	internal fun addBeatClockMessages(amount: Int) {
 		if (initialised) midiOutQueue.addBeatClockMessages(amount)

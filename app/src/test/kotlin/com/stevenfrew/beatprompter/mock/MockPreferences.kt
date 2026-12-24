@@ -5,6 +5,7 @@ import com.stevenfrew.beatprompter.audio.AudioPlayerType
 import com.stevenfrew.beatprompter.cache.parse.ShowBPMContext
 import com.stevenfrew.beatprompter.comm.bluetooth.BluetoothMode
 import com.stevenfrew.beatprompter.comm.midi.ConnectionType
+import com.stevenfrew.beatprompter.midi.MidiControlMappings
 import com.stevenfrew.beatprompter.midi.SendInitialMidiMessagesEvent
 import com.stevenfrew.beatprompter.midi.TriggerOutputContext
 import com.stevenfrew.beatprompter.preferences.Preferences
@@ -103,7 +104,8 @@ class MockPreferences(
 	override val beatCounterHeight: Int = 4,
 	override val includeVariationsInFilterList: Boolean = false,
 	override val sendInitialMidiMessagesEvent: SendInitialMidiMessagesEvent = SendInitialMidiMessagesEvent.AtTitleScreen,
-	override val showMidiCommandConfirmation: Boolean = false
+	override val showMidiCommandConfirmation: Boolean = false,
+	override val midiControlMappings: MidiControlMappings = MidiControlMappings()
 ) : Preferences {
 	override fun getStringPreference(key: String, default: String): String =
 		TODO("Not yet implemented")

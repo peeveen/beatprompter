@@ -11,12 +11,12 @@ import java.io.FileInputStream
  */
 class MediaPlayerAudioPlayer : AudioPlayer {
 	private val internalPlayer: MediaPlayer
-	private var currentVolume: Int = 1
+	private var currentVolume: Int = 100
 
 	constructor(context: Context) {
-		// Silence player
-		internalPlayer = MediaPlayer.create(context, R.raw.silence).apply {
-			initialize(1, true)
+		// Keep-alive player (inaudible 15 Hz stereo tone to prevent USB DAC auto-mute fade-in)
+		internalPlayer = MediaPlayer.create(context, R.raw.audio_keepalive).apply {
+			initialize(100, true)
 		}
 	}
 

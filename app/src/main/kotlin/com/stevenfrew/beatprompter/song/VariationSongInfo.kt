@@ -16,6 +16,7 @@ data class VariationSongInfo(
 	val bars: Int = 0,
 	val autoSync: Boolean = false,
 	val sendMidiClock: Boolean? = null,
+	val tags: Set<String> = emptySet(),
 ) {
 	val hasAudio: Boolean
 		get() = audioFiles.any { !AudioTag.isNoneFilename(it) }
