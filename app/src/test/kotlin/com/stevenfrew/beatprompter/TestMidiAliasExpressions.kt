@@ -405,8 +405,8 @@ class TestMidiAliasExpressions {
 			listOf(aliases),
 			"""
 			{title: Variable Tempo Test}
-			{var: bpm, 180}
-			{set_tempo: [[bpm]]}
+			{var: tempo, 180}
+			{set_tempo: [[tempo]]}
 			Line one
 			"""
 		)

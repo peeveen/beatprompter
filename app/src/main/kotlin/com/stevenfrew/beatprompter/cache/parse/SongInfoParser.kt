@@ -135,8 +135,10 @@ import kotlin.reflect.KClass
 class SongInfoParser private constructor(
 	private val cachedCloudFile: CachedFile,
 	private val targetVariation: String?,
-	initialKeyState: KeyState = KeyState(),
-	private val hasResolvedInitialKey: Boolean = false
+	private val initialKeyState: KeyState = KeyState(),
+	private val hasResolvedInitialKey: Boolean = false,
+	private val initialBpm: Double? = null,
+	private val hasResolvedInitialBpm: Boolean = false
 ) : SongContentParser<SongFile>(
 	cachedCloudFile,
 	ScrollingMode.Beat,
@@ -150,7 +152,8 @@ class SongInfoParser private constructor(
 		else
 			setOf(ConditionalSectionType.MidiDevice)
 	),
-	initialKeyState
+	initialKeyState,
+	initialBpm = initialBpm
 ) {
 	constructor(cachedCloudFile: CachedFile) : this(cachedCloudFile, null)
 
@@ -184,13 +187,16 @@ class SongInfoParser private constructor(
 	private var icon: String? = null
 	private var sawVariationPlaceholder = false
 	private var sawUnresolvedKeyPlaceholder = false
+	private var sawUnresolvedBpmPlaceholder = false
 	private var hasInvalidVariationPlaceholderError = false
 	private var stoppedEarlyForVariations = false
 
 	override val shouldStopParsing: Boolean
 		get() = (targetVariation == null &&
 			!hasInvalidVariationPlaceholderError &&
-			variations.none { it.contains(KEY_PLACEHOLDER_SENTINEL) } &&
+			variations.none {
+				it.contains(KEY_PLACEHOLDER_SENTINEL) || it.contains(BPM_PLACEHOLDER_SENTINEL)
+			} &&
 			(variations.size > 1 || (variations.isNotEmpty() && (sawVariationPlaceholder || sawVariationSection)))).also {
 			if (it)
 				stoppedEarlyForVariations = true
@@ -211,13 +217,21 @@ class SongInfoParser private constructor(
 		} else
 			null
 
+	override fun resolveUnresolvedBpmPlaceholder(): String? =
+		if (!hasResolvedInitialBpm) {
+			sawUnresolvedBpmPlaceholder = true
+			BPM_PLACEHOLDER_SENTINEL
+		} else
+			null
+
 	override fun validateIncludeFragmentName(
 		fragmentName: String,
 		lineNumber: Int,
 		sourceFile: String?
 	): Boolean =
 		!fragmentName.contains(VARIATION_PLACEHOLDER_SENTINEL) &&
-			!fragmentName.contains(KEY_PLACEHOLDER_SENTINEL)
+			!fragmentName.contains(KEY_PLACEHOLDER_SENTINEL) &&
+			!fragmentName.contains(BPM_PLACEHOLDER_SENTINEL)
 
 	override fun validateTagBeforeConstruct(foundTag: FoundTag, tagClass: KClass<out Tag>) {
 		if (targetVariation == null &&
@@ -239,15 +253,22 @@ class SongInfoParser private constructor(
 		)
 	}
 
+	private fun computeStartingBpm(): Double =
+		(if (sawBeatStart) firstBeatStartedContentBpm else null) ?: firstContentBpm ?: firstSeenBpm
+
 	override fun parse(element: Element?): SongFile {
 		if (targetVariation != null) {
 			val result = super.parse(element)
-			return if (sawUnresolvedKeyPlaceholder && !hasResolvedInitialKey)
+			val needsKeyReparse = sawUnresolvedKeyPlaceholder && !hasResolvedInitialKey
+			val needsBpmReparse = sawUnresolvedBpmPlaceholder && !hasResolvedInitialBpm
+			return if (needsKeyReparse || needsBpmReparse)
 				SongInfoParser(
 					cachedCloudFile,
 					targetVariation,
-					buildDiscoveredKeyState(),
-					hasResolvedInitialKey = true
+					if (hasResolvedInitialKey) initialKeyState else buildDiscoveredKeyState(),
+					hasResolvedInitialKey = hasResolvedInitialKey || needsKeyReparse,
+					initialBpm = if (hasResolvedInitialBpm) initialBpm else computeStartingBpm(),
+					hasResolvedInitialBpm = hasResolvedInitialBpm || needsBpmReparse
 				).parse(null)
 			else
 				result
@@ -266,17 +287,20 @@ class SongInfoParser private constructor(
 		if (hasInvalidVariationPlaceholderError)
 			return discoveryResult
 
+		val needsKeyReparse = sawUnresolvedKeyPlaceholder && !hasResolvedInitialKey
+		val needsBpmReparse = sawUnresolvedBpmPlaceholder && !hasResolvedInitialBpm
 		if (!stoppedEarlyForVariations &&
-			sawUnresolvedKeyPlaceholder &&
-			!hasResolvedInitialKey &&
-			(variations.any { it.contains(KEY_PLACEHOLDER_SENTINEL) } ||
+			(needsKeyReparse || needsBpmReparse) &&
+			(variations.any { it.contains(KEY_PLACEHOLDER_SENTINEL) || it.contains(BPM_PLACEHOLDER_SENTINEL) } ||
 				(!sawVariationPlaceholder && !sawVariationSection && variations.size <= 1))
 		)
 			return SongInfoParser(
 				cachedCloudFile,
 				null,
-				buildDiscoveredKeyState(),
-				hasResolvedInitialKey = true
+				if (hasResolvedInitialKey) initialKeyState else buildDiscoveredKeyState(),
+				hasResolvedInitialKey = hasResolvedInitialKey || needsKeyReparse,
+				initialBpm = if (hasResolvedInitialBpm) initialBpm else computeStartingBpm(),
+				hasResolvedInitialBpm = hasResolvedInitialBpm || needsBpmReparse
 			).parse(null)
 
 		val defaultVariationName = BeatPrompter.appResources.getString(R.string.defaultVariationName)
@@ -428,8 +452,7 @@ class SongInfoParser private constructor(
 
 		val defaultVariationName = BeatPrompter.appResources.getString(R.string.defaultVariationName)
 		val activeVariation = targetVariation ?: variations.firstOrNull() ?: defaultVariationName
-		val startingBpm =
-			(if (sawBeatStart) firstBeatStartedContentBpm else null) ?: firstContentBpm ?: firstSeenBpm
+		val startingBpm = computeStartingBpm()
 		val singleVariationInfo = VariationSongInfo(
 			bpm = startingBpm,
 			duration = duration,

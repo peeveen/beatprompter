@@ -476,6 +476,8 @@ the following built-in variables are also provided automatically:
 | `keyTonic`        | The tonic note of the key without major/minor mode (e.g. `Eb`, `A#`), using ASCII accidentals.                                                                                                         |
 | `keyTonicUnicode` | Same as `keyTonic`, but using Unicode accidentals (`♯`/`♭`, e.g. `E♭`, `A♯`).                                                                                                                      |
 | `keyMode`         | The major/minor mode of the key: `""` for default major, `m` for minor, or `M` for an explicitly-defined major key (e.g. `CM`, `Cmaj`, `Cmajor`).                                                      |
+| `bpm`             | The initial `{bpm}` value of the song/variation (without trailing `.0`, e.g. `120` or `123.6`), or `0` if no `{bpm}` is defined.                                                                       |
+| `bpmInteger`      | Same as `bpm`, but rounded to the nearest integer (e.g. `123.6` becomes `124`), or `0` if no `{bpm}` is defined.                                                                                       |
 
 ## Manual Mode
 

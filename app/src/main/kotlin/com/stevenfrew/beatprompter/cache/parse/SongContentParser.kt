@@ -58,7 +58,8 @@ abstract class SongContentParser<TResultType>(
 	reportUnexpectedTags: Boolean,
 	private val variableStore: IVariableStore,
 	initialKeyState: KeyState = KeyState(),
-	private val dialogTransposeShift: Int = 0
+	private val dialogTransposeShift: Int = 0,
+	initialBpm: Double? = null
 ) : TextContentParser<TResultType>(
 	contentProvider,
 	reportUnexpectedTags,
@@ -95,6 +96,10 @@ abstract class SongContentParser<TResultType>(
 	init {
 		if (userName.isNotBlank())
 			variableStore.setVariableValue(VariableTag.USER_VARIABLE, userName)
+		if (initialBpm != null) {
+			variableStore.setVariableValue(VariableTag.BPM_VARIABLE, VariableTag.formatBpm(initialBpm))
+			variableStore.setVariableValue(VariableTag.BPM_INTEGER_VARIABLE, VariableTag.formatBpmInteger(initialBpm))
+		}
 		publishKeyVariables(
 			currentKeyState.effectiveKey(dialogTransposeShift),
 			emptyList(),
@@ -120,6 +125,8 @@ abstract class SongContentParser<TResultType>(
 
 	protected open fun resolveUnresolvedKeyPlaceholder(placeholderName: String): String? = null
 
+	protected open fun resolveUnresolvedBpmPlaceholder(): String? = null
+
 	override fun resolvePlaceholderValues(placeholderName: String, lineNumber: Int): List<String>? {
 		val isOptional = placeholderName.endsWith("?")
 		val cleanName = if (isOptional) placeholderName.dropLast(1) else placeholderName
@@ -127,6 +134,7 @@ abstract class SongContentParser<TResultType>(
 
 		val resolvedValues = variableStore.getVariableValues(lowercaseName) ?: when (lowercaseName) {
 			VariableTag.VARIATION_VARIABLE -> resolveVariationPlaceholder()?.let(::listOf)
+			in VariableTag.BPM_VARIABLES -> resolveUnresolvedBpmPlaceholder()?.let(::listOf)
 			in VariableTag.KEY_VARIABLES -> resolveUnresolvedKeyPlaceholder(lowercaseName)?.let(::listOf)
 			else -> super.resolvePlaceholderValues(cleanName, lineNumber)
 		}
@@ -636,5 +644,6 @@ abstract class SongContentParser<TResultType>(
 	protected companion object {
 		const val VARIATION_PLACEHOLDER_SENTINEL = "\uE000"
 		const val KEY_PLACEHOLDER_SENTINEL = "\uE001"
+		const val BPM_PLACEHOLDER_SENTINEL = "\uE002"
 	}
 }

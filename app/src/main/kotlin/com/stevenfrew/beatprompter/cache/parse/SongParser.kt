@@ -204,7 +204,8 @@ class SongParser(
 	true,
 	OverwritingVariableStore(),
 	buildInitialKeyState(songLoadInfo),
-	songLoadInfo.transposeShift
+	songLoadInfo.transposeShift,
+	songLoadInfo.songInfo.getBpm(songLoadInfo.variation)
 ) {
 	private var audioLatency: Int = songLoadInfo.audioLatency
 	private val activeMidiAliasSets: MutableSet<AliasSet> =

@@ -8,6 +8,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.Timing
 import com.stevenfrew.beatprompter.cache.parse.tag.ValueTag
 import com.stevenfrew.beatprompter.cache.parse.tag.find.Type
 import com.stevenfrew.beatprompter.util.splitAndTrim
+import kotlin.math.roundToInt
 
 @Timing
 @TagName("var", "variable")
@@ -43,6 +44,9 @@ class VariableTag internal constructor(
 		const val SYMTITLE_VARIABLE = "symtitle"
 		const val USER_VARIABLE = "user"
 		const val VARIATION_VARIABLE = "variation"
+		const val BPM_VARIABLE = "bpm"
+		const val BPM_INTEGER_VARIABLE = "bpminteger"
+		val BPM_VARIABLES = setOf(BPM_VARIABLE, BPM_INTEGER_VARIABLE)
 		const val KEY_VARIABLE = "key"
 		const val KEY_UNICODE_VARIABLE = "keyunicode"
 		const val KEY_TONIC_VARIABLE = "keytonic"
@@ -55,6 +59,15 @@ class VariableTag internal constructor(
 			KEY_TONIC_UNICODE_VARIABLE,
 			KEY_MODE_VARIABLE
 		)
-		val RESERVED_NAMES = setOf(TITLE_VARIABLE, USER_VARIABLE, VARIATION_VARIABLE) + KEY_VARIABLES
+		val RESERVED_NAMES =
+			setOf(TITLE_VARIABLE, USER_VARIABLE, VARIATION_VARIABLE) + KEY_VARIABLES + BPM_VARIABLES
+
+		fun formatBpm(bpm: Double): String =
+			if (bpm <= 0.0) "0"
+			else if (bpm == bpm.toInt().toDouble()) bpm.toInt().toString()
+			else bpm.toString()
+
+		fun formatBpmInteger(bpm: Double): String =
+			if (bpm <= 0.0) "0" else bpm.roundToInt().toString()
 	}
 }

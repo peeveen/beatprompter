@@ -178,6 +178,10 @@ class CachedCloudCollection {
 			variableValues.getOrPut(VariableTag.SYMTITLE_VARIABLE) { mutableSetOf() }
 				.add(Utils.makeDefaultSymbolicTitle(cachedFile.title))
 			cachedFile.variationSongInfo.values.forEach { info ->
+				variableValues.getOrPut(VariableTag.BPM_VARIABLE) { mutableSetOf() }
+					.add(VariableTag.formatBpm(info.bpm))
+				variableValues.getOrPut(VariableTag.BPM_INTEGER_VARIABLE) { mutableSetOf() }
+					.add(VariableTag.formatBpmInteger(info.bpm))
 				KeySignatureDefinition.getKeySignature(
 					info.key,
 					info.firstChord,
