@@ -9,6 +9,9 @@ import com.stevenfrew.beatprompter.midi.alias.ChanneledCommandValue
 import com.stevenfrew.beatprompter.midi.alias.CommandValue
 import com.stevenfrew.beatprompter.midi.alias.ComparisonType
 import com.stevenfrew.beatprompter.midi.alias.ComparisonValue
+import com.stevenfrew.beatprompter.midi.alias.ExpressionValue
+import com.stevenfrew.beatprompter.midi.alias.IntValue
+import com.stevenfrew.beatprompter.midi.alias.MidiExpressionParser
 import com.stevenfrew.beatprompter.midi.alias.NoValue
 import com.stevenfrew.beatprompter.midi.alias.Value
 import com.stevenfrew.beatprompter.midi.alias.ValueException
@@ -127,31 +130,53 @@ object TagParsingUtility {
 	private fun parseByteValue(value: String): Byte =
 		when {
 			value.looksLikeHex() -> Utils.parseHexByte(value)
-			value.looksLikeDecimal() -> Utils.parseByte(value)
+			value.looksLikeDecimal() -> value.toInt().also {
+				if (it !in 0..255)
+					throw MalformedTagException(BeatPrompter.appResources.getString(R.string.not_a_valid_byte_value))
+			}.toByte()
 			else -> throw MalformedTagException(BeatPrompter.appResources.getString(R.string.not_a_valid_byte_value))
 		}
 
-	fun parseMIDIValue(valueStr: String, argIndex: Int, argCount: Int): Value =
+	private fun parseIntValue(value: String): Int =
+		when {
+			value.startsWith("0x", ignoreCase = true) ->
+				value.substring(2).toUIntOrNull(16)?.toInt()
+					?: throw MalformedTagException(BeatPrompter.appResources.getString(R.string.not_a_valid_byte_value))
+			value.endsWith("h", ignoreCase = true) ->
+				value.dropLast(1).toUIntOrNull(16)?.toInt()
+					?: throw MalformedTagException(BeatPrompter.appResources.getString(R.string.not_a_valid_byte_value))
+			value.looksLikeDecimal() -> value.toInt()
+			value.looksLikeHex() -> Utils.parseHexByte(value).toInt() and 0xFF
+			else -> throw MalformedTagException(BeatPrompter.appResources.getString(R.string.not_a_valid_byte_value))
+		}
+
+	fun parseMIDIValue(valueStr: String, argIndex: Int, argCount: Int, allowWideInt: Boolean = false): Value =
 		valueStr.trim().let {
 			try {
 				when {
 					it.isEmpty() -> NoValue()
 					it == "*" -> WildcardValue()
-					it.startsWith("?") -> {
-						val withoutQuestion = it.substring(1)
-						try {
-							// Arguments are one-based in the alias files.
-							ArgumentValue(Integer.parseInt(withoutQuestion) - 1)
-						} catch (_: NumberFormatException) {
-							throw MalformedTagException(BeatPrompter.appResources.getString(R.string.not_a_valid_argument_index))
-						}
-					}
-
 					it.startsWith("#") -> {
 						if (argIndex < argCount - 1)
 							throw MalformedTagException(BeatPrompter.appResources.getString(R.string.channel_must_be_last_parameter))
 						// Channel is 1-based in text, but 0-based in code.
-						ChannelValue((Utils.parseByte(it.substring(1)) - 1).toByte())
+						val channelNum = it.substring(1).toIntOrNull()
+							?: throw ValueException(BeatPrompter.appResources.getString(R.string.invalid_channel_value))
+						if (channelNum !in 1..16)
+							throw ValueException(BeatPrompter.appResources.getString(R.string.invalid_channel_value))
+						ChannelValue((channelNum - 1).toByte())
+					}
+
+					it.contains("?") -> {
+						if (it.startsWith("?") && it.length > 1 && it.substring(1).all { ch -> ch.isDigit() }) {
+							try {
+								// Arguments are one-based in the alias files.
+								ArgumentValue(it.substring(1).toInt() - 1)
+							} catch (_: NumberFormatException) {
+								throw MalformedTagException(BeatPrompter.appResources.getString(R.string.not_a_valid_argument_index))
+							}
+						} else
+							ExpressionValue(it, MidiExpressionParser.parse(it))
 					}
 
 					it.contains("_") -> {
@@ -185,7 +210,7 @@ object TagParsingUtility {
 						parseByteValue(it.substring(1))
 					)
 
-					else -> CommandValue(parseByteValue(it))
+					else -> if (allowWideInt) IntValue(parseIntValue(it)) else CommandValue(parseByteValue(it))
 				}
 			} catch (valueEx: ValueException) {
 				throw MalformedTagException(valueEx.message!!)

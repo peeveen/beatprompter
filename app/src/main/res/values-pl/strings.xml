@@ -461,8 +461,8 @@ teksty i [Em]akordy w rytmie muzyki.\n
 	<string name="beatCounterTextOverlayNothingName">Brak</string>
 	<string name="beatCounterTextOverlaySongTitleName">Tytuł utworu</string>
 	<string name="beatCounterTextOverlayCurrentTimeName">Bieżący czas</string>
-	<string name="edit_file">Edytuj plik w chmurze …</string>
-	<string name="edit_set_file">Edytuj plik setlisty w chmurze …</string>
+	<string name="edit_file">Edytuj plik w %1$s …</string>
+	<string name="edit_set_file">Edytuj plik setlisty w %1$s …</string>
 	<string name="pref_beatCounterHeight_message">Wysokość licznika rytmu jako procent wysokości ekranu w orientacji pionowej.</string>
 	<string name="pref_beatCounterHeight_title">Wysokość licznika rytmu</string>
 	<string name="no_such_midi_alias_set">Nie można znaleźć zestawu aliasów MIDI o nazwie \'%1$s\'</string>
@@ -554,4 +554,12 @@ teksty i [Em]akordy w rytmie muzyki.\n
 	<string name="midi_command_palette_no_buttons">Nie zdefiniowano żadnych przycisków w palecie poleceń MIDI.</string>
 	<string name="midi_command_palette_unknown_command">Nieznane polecenie MIDI \'%1$s\'.</string>
 	<string name="midi_command_palette_alias_has_parameters">Alias MIDI \'%1$s\' wymaga parametrów i nie może być użyty na przycisku palety.</string>
+	<string name="github_sign_in_title">Zaloguj się do GitHub</string>
+	<string name="github_sign_in_instructions">Wpisz poniższy kod na stronie %1$s, aby zezwolić aplikacji BeatPrompter na odczyt Twoich repozytoriów GitHub:\n\n%2$s\n\nOczekiwanie na autoryzację…</string>
+	<string name="github_copy_and_open">Kopiuj kod i otwórz GitHub</string>
+	<string name="github_code_copied">Skopiowano kod do schowka</string>
+	<string name="github_auth_expired">Kod autoryzacji GitHub wygasł. Spróbuj ponownie.</string>
+	<string name="github_auth_denied">Autoryzacja GitHub została odrzucona.</string>
+	<string name="github_auth_cancelled">Logowanie do GitHub zostało anulowane.</string>
+	<string name="github_auth_failed">Logowanie do GitHub nie powiodło się: %1$s</string>
 </resources>

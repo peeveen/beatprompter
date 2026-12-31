@@ -34,7 +34,7 @@ class Alias(
 	override fun resolve(
 		sourceAliasSet: AliasSet,
 		aliases: List<AliasSet>,
-		parameters: ByteArray,
+		parameters: IntArray,
 		channel: Byte,
 		resolving: Set<Alias>
 	): Pair<List<MidiMessage>, Set<AliasSet>> {

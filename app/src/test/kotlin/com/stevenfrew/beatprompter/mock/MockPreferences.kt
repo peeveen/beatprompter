@@ -99,6 +99,8 @@ class MockPreferences(
 	override var dropboxAccessToken: String = "",
 	override var dropboxRefreshToken: String = "",
 	override var dropboxExpiryTime: Long = Long.MAX_VALUE,
+	override var githubAccessToken: String = "",
+	override var githubDefaultBranch: String = "",
 	override val trimTrailingPunctuation: Boolean = false,
 	override val useUnicodeEllipsis: Boolean = false,
 	override val beatCounterHeight: Int = 4,

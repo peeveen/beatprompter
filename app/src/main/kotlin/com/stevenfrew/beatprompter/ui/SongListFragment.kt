@@ -750,39 +750,43 @@ class SongListFragment
 		val includeRefreshSet = selectedSet != null && selectedFilter !== tempSetListFilter
 		val includeClearSet = selectedFilter === tempSetListFilter
 
-		val options = mutableListOf<Pair<Int, () -> Unit>>()
+		val options = mutableListOf<Pair<String, () -> Unit>>()
 		if (!isUgSearchNode)
-			options.add(R.string.play_submenu to { showPlayDialog(selectedNode, selectedSongInfo) })
+			options.addOption(R.string.play_submenu) { showPlayDialog(selectedNode, selectedSongInfo) }
 
 		if (selectedSongInfo is SongFile) {
-			options.add(R.string.force_refresh to {
+			options.addOption(R.string.force_refresh) {
 				Cache.performCloudSync(selectedSongInfo, false, this@SongListFragment)
-			})
-			options.add(R.string.force_refresh_with_dependencies to {
+			}
+			options.addOption(R.string.force_refresh_with_dependencies) {
 				Cache.performCloudSync(selectedSongInfo, true, this@SongListFragment)
-			})
+			}
 			if (includeRefreshSet)
-				options.add(R.string.force_refresh_set to {
+				options.addOption(R.string.force_refresh_set) {
 					Cache.performCloudSync(selectedSet, false, this@SongListFragment)
-				})
+				}
 			if (selectedSet != null && selectedSet.errors.isNotEmpty())
-				options.add(R.string.show_set_list_errors to {
+				options.addOption(R.string.show_set_list_errors) {
 					showParseErrors(selectedSet.errors, R.string.set_list_file_errors)
-				})
+				}
 		} else if (selectedSongInfo is UltimateGuitarSongInfo)
-			options.add(R.string.copy_ug_to_clipboard to {
+			options.addOption(R.string.copy_ug_to_clipboard) {
 				copyUltimateGuitarChordProToClipboard(selectedSongInfo)
-			})
+			}
 		if (includeClearSet)
-			options.add(R.string.clear_set to { Cache.clearTemporarySetList(requireContext()) })
+			options.addOption(R.string.clear_set) { Cache.clearTemporarySetList(requireContext()) }
 		if (addAllowed)
-			options.add(R.string.add_to_temporary_set to { addToTemporarySet(selectedSongInfo) })
+			options.addOption(R.string.add_to_temporary_set) { addToTemporarySet(selectedSongInfo) }
 		val storage = Storage.getInstance(BeatPrompter.preferences.storageSystem, this)
 		if (selectedSongInfo is SongFile) {
 			if (storage is EditableStorage) {
-				options.add(R.string.edit_file to { startActivity(storage.getEditIntent(selectedSongInfo.id)) })
+				options.addOption(R.string.edit_file, storage.cloudStorageName) {
+					startActivity(storage.getEditIntent(selectedSongInfo.id))
+				}
 				if (selectedSet != null)
-					options.add(R.string.edit_set_file to { startActivity(storage.getEditIntent(selectedSet.id)) })
+					options.addOption(R.string.edit_set_file, storage.cloudStorageName) {
+						startActivity(storage.getEditIntent(selectedSet.id))
+					}
 			}
 			val audioVariations = selectedSongInfo.variations.filter { v ->
 				selectedSongInfo.getAudioFiles(v).any { !AudioTag.isNoneFilename(it) }
@@ -790,19 +794,32 @@ class SongListFragment
 			if (audioVariations.isNotEmpty())
 				options.add(
 					(options.size - 1).coerceAtLeast(0),
-					R.string.attempt_auto_sync to { promptAutoSyncVariation(selectedSongInfo, audioVariations) }
+					BeatPrompter.appResources.getString(R.string.attempt_auto_sync) to {
+						promptAutoSyncVariation(selectedSongInfo, audioVariations)
+					}
 				)
 		}
 
-		if (options.any()) {
-			val optionStrings = options.map { BeatPrompter.appResources.getString(it.first) }
-			AlertDialog.Builder(context).apply {
-				setTitle(R.string.song_options)
-				setItems(optionStrings.toTypedArray()) { _, which -> options[which].second() }
-				create().apply {
-					setCanceledOnTouchOutside(true)
-					show()
-				}
+		if (options.any())
+			showOptionsDialog(R.string.song_options, options)
+	}
+
+	private fun MutableList<Pair<String, () -> Unit>>.addOption(
+		resId: Int,
+		vararg args: Any,
+		action: () -> Unit
+	) = add(
+		(if (args.isEmpty()) BeatPrompter.appResources.getString(resId)
+		else BeatPrompter.appResources.getString(resId, *args)) to action
+	)
+
+	private fun showOptionsDialog(titleResId: Int, options: List<Pair<String, () -> Unit>>) {
+		AlertDialog.Builder(context).apply {
+			setTitle(titleResId)
+			setItems(options.map { it.first }.toTypedArray()) { _, which -> options[which].second() }
+			create().apply {
+				setCanceledOnTouchOutside(true)
+				show()
 			}
 		}
 	}
@@ -1148,27 +1165,21 @@ class SongListFragment
 		val maf = adapter.getItem(position) as MidiAliasFile
 		val showErrors = maf.errors.isNotEmpty()
 
-		val options = mutableListOf<Pair<Int, () -> Unit>>()
-		options.add(R.string.force_refresh_midi_alias to {
+		val options = mutableListOf<Pair<String, () -> Unit>>()
+		options.addOption(R.string.force_refresh_midi_alias) {
 			Cache.performCloudSync(maf, false, this@SongListFragment)
-		})
+		}
 		if (showErrors)
-			options.add(R.string.show_midi_alias_errors to {
+			options.addOption(R.string.show_midi_alias_errors) {
 				showParseErrors(maf.errors, R.string.midi_alias_file_errors)
-			})
+			}
 		val storage = Storage.getInstance(BeatPrompter.preferences.storageSystem, this)
 		if (storage is EditableStorage)
-			options.add(R.string.edit_file to { startActivity(storage.getEditIntent(maf.id)) })
-
-		val optionStrings = options.map { BeatPrompter.appResources.getString(it.first) }
-		AlertDialog.Builder(context).apply {
-			setTitle(R.string.midi_alias_list_options)
-			setItems(optionStrings.toTypedArray()) { _, which -> options[which].second() }
-			create().apply {
-				setCanceledOnTouchOutside(true)
-				show()
+			options.addOption(R.string.edit_file, storage.cloudStorageName) {
+				startActivity(storage.getEditIntent(maf.id))
 			}
-		}
+
+		showOptionsDialog(R.string.midi_alias_list_options, options)
 	}
 
 	private fun showParseErrors(errors: List<ContentParsingError>, titleResId: Int) {
@@ -1196,23 +1207,17 @@ class SongListFragment
 		val adapter = parentAdapterView.adapter
 		val fragmentFile = adapter.getItem(position) as FragmentFile
 
-		val options = mutableListOf<Pair<Int, () -> Unit>>()
-		options.add(R.string.force_refresh_fragment to {
+		val options = mutableListOf<Pair<String, () -> Unit>>()
+		options.addOption(R.string.force_refresh_fragment) {
 			Cache.performCloudSync(fragmentFile, false, this@SongListFragment)
-		})
+		}
 		val storage = Storage.getInstance(BeatPrompter.preferences.storageSystem, this)
 		if (storage is EditableStorage)
-			options.add(R.string.edit_file to { startActivity(storage.getEditIntent(fragmentFile.id)) })
-
-		val optionStrings = options.map { BeatPrompter.appResources.getString(it.first) }
-		AlertDialog.Builder(context).apply {
-			setTitle(R.string.fragment_list_options)
-			setItems(optionStrings.toTypedArray()) { _, which -> options[which].second() }
-			create().apply {
-				setCanceledOnTouchOutside(true)
-				show()
+			options.addOption(R.string.edit_file, storage.cloudStorageName) {
+				startActivity(storage.getEditIntent(fragmentFile.id))
 			}
-		}
+
+		showOptionsDialog(R.string.fragment_list_options, options)
 	}
 
 	private fun onMidiCommandPaletteListLongClick(position: Int, parentAdapterView: AdapterView<*>) =
@@ -1222,27 +1227,21 @@ class SongListFragment
 		val paletteFile = entry.file
 		val allErrors = paletteFile.getAllErrors(Cache.cachedCloudItems.midiAliasSets)
 
-		val options = mutableListOf<Pair<Int, () -> Unit>>()
-		options.add(R.string.force_refresh_midi_command_palette to {
+		val options = mutableListOf<Pair<String, () -> Unit>>()
+		options.addOption(R.string.force_refresh_midi_command_palette) {
 			Cache.performCloudSync(paletteFile, false, this@SongListFragment)
-		})
+		}
 		if (allErrors.isNotEmpty())
-			options.add(R.string.show_midi_command_palette_errors to {
+			options.addOption(R.string.show_midi_command_palette_errors) {
 				showParseErrors(allErrors, R.string.midi_command_palette_file_errors)
-			})
+			}
 		val storage = Storage.getInstance(BeatPrompter.preferences.storageSystem, this)
 		if (storage is EditableStorage)
-			options.add(R.string.edit_file to { startActivity(storage.getEditIntent(paletteFile.id)) })
-
-		val optionStrings = options.map { BeatPrompter.appResources.getString(it.first) }
-		AlertDialog.Builder(context).apply {
-			setTitle(R.string.midi_command_palette_list_options)
-			setItems(optionStrings.toTypedArray()) { _, which -> options[which].second() }
-			create().apply {
-				setCanceledOnTouchOutside(true)
-				show()
+			options.addOption(R.string.edit_file, storage.cloudStorageName) {
+				startActivity(storage.getEditIntent(paletteFile.id))
 			}
-		}
+
+		showOptionsDialog(R.string.midi_command_palette_list_options, options)
 	}
 
 	override fun onItemLongClick(

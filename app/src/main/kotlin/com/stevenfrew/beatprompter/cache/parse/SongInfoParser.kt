@@ -63,6 +63,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.song.WithMidiDeviceTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.WithoutMidiDeviceTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.YearTag
 import com.stevenfrew.beatprompter.chord.Chord
+import com.stevenfrew.beatprompter.chord.KeySignatureDefinition
 import com.stevenfrew.beatprompter.midi.MidiTrigger
 import com.stevenfrew.beatprompter.midi.SongTrigger
 import com.stevenfrew.beatprompter.song.ScrollingMode
@@ -133,7 +134,11 @@ import kotlin.reflect.KClass
  */
 class SongInfoParser private constructor(
 	private val cachedCloudFile: CachedFile,
-	private val targetVariation: String?
+	private val targetVariation: String?,
+	private val initialKeyState: KeyState = KeyState(),
+	private val hasResolvedInitialKey: Boolean = false,
+	private val initialBpm: Double? = null,
+	private val hasResolvedInitialBpm: Boolean = false
 ) : SongContentParser<SongFile>(
 	cachedCloudFile,
 	ScrollingMode.Beat,
@@ -146,7 +151,9 @@ class SongInfoParser private constructor(
 			setOf(ConditionalSectionType.MidiDevice, ConditionalSectionType.Variation)
 		else
 			setOf(ConditionalSectionType.MidiDevice)
-	)
+	),
+	initialKeyState,
+	initialBpm = initialBpm
 ) {
 	constructor(cachedCloudFile: CachedFile) : this(cachedCloudFile, null)
 
@@ -179,12 +186,17 @@ class SongInfoParser private constructor(
 	private var year: Int? = null
 	private var icon: String? = null
 	private var sawVariationPlaceholder = false
+	private var sawUnresolvedKeyPlaceholder = false
+	private var sawUnresolvedBpmPlaceholder = false
 	private var hasInvalidVariationPlaceholderError = false
 	private var stoppedEarlyForVariations = false
 
 	override val shouldStopParsing: Boolean
 		get() = (targetVariation == null &&
 			!hasInvalidVariationPlaceholderError &&
+			variations.none {
+				it.contains(KEY_PLACEHOLDER_SENTINEL) || it.contains(BPM_PLACEHOLDER_SENTINEL)
+			} &&
 			(variations.size > 1 || (variations.isNotEmpty() && (sawVariationPlaceholder || sawVariationSection)))).also {
 			if (it)
 				stoppedEarlyForVariations = true
@@ -198,11 +210,28 @@ class SongInfoParser private constructor(
 			VARIATION_PLACEHOLDER_SENTINEL
 		}
 
+	override fun resolveUnresolvedKeyPlaceholder(placeholderName: String): String? =
+		if (!hasResolvedInitialKey) {
+			sawUnresolvedKeyPlaceholder = true
+			KEY_PLACEHOLDER_SENTINEL
+		} else
+			null
+
+	override fun resolveUnresolvedBpmPlaceholder(): String? =
+		if (!hasResolvedInitialBpm) {
+			sawUnresolvedBpmPlaceholder = true
+			BPM_PLACEHOLDER_SENTINEL
+		} else
+			null
+
 	override fun validateIncludeFragmentName(
 		fragmentName: String,
 		lineNumber: Int,
 		sourceFile: String?
-	): Boolean = !fragmentName.contains(VARIATION_PLACEHOLDER_SENTINEL)
+	): Boolean =
+		!fragmentName.contains(VARIATION_PLACEHOLDER_SENTINEL) &&
+			!fragmentName.contains(KEY_PLACEHOLDER_SENTINEL) &&
+			!fragmentName.contains(BPM_PLACEHOLDER_SENTINEL)
 
 	override fun validateTagBeforeConstruct(foundTag: FoundTag, tagClass: KClass<out Tag>) {
 		if (targetVariation == null &&
@@ -214,9 +243,36 @@ class SongInfoParser private constructor(
 		}
 	}
 
+	private fun buildDiscoveredKeyState(): KeyState {
+		val explicitKey = key?.let { KeySignatureDefinition.getKeySignature(it) }
+		val baseKey = explicitKey ?: firstChord?.let { KeySignatureDefinition.getKeySignature(it) }
+		return KeyState(
+			baseKey = baseKey,
+			isExplicitKey = explicitKey != null,
+			capo = capo
+		)
+	}
+
+	private fun computeStartingBpm(): Double =
+		(if (sawBeatStart) firstBeatStartedContentBpm else null) ?: firstContentBpm ?: firstSeenBpm
+
 	override fun parse(element: Element?): SongFile {
-		if (targetVariation != null)
-			return super.parse(element)
+		if (targetVariation != null) {
+			val result = super.parse(element)
+			val needsKeyReparse = sawUnresolvedKeyPlaceholder && !hasResolvedInitialKey
+			val needsBpmReparse = sawUnresolvedBpmPlaceholder && !hasResolvedInitialBpm
+			return if (needsKeyReparse || needsBpmReparse)
+				SongInfoParser(
+					cachedCloudFile,
+					targetVariation,
+					if (hasResolvedInitialKey) initialKeyState else buildDiscoveredKeyState(),
+					hasResolvedInitialKey = hasResolvedInitialKey || needsKeyReparse,
+					initialBpm = if (hasResolvedInitialBpm) initialBpm else computeStartingBpm(),
+					hasResolvedInitialBpm = hasResolvedInitialBpm || needsBpmReparse
+				).parse(null)
+			else
+				result
+		}
 
 		try {
 			SongFile.readSongInfoFromAttributes(element, cachedCloudFile)?.also {
@@ -230,6 +286,22 @@ class SongInfoParser private constructor(
 		val discoveryResult = super.parse(null)
 		if (hasInvalidVariationPlaceholderError)
 			return discoveryResult
+
+		val needsKeyReparse = sawUnresolvedKeyPlaceholder && !hasResolvedInitialKey
+		val needsBpmReparse = sawUnresolvedBpmPlaceholder && !hasResolvedInitialBpm
+		if (!stoppedEarlyForVariations &&
+			(needsKeyReparse || needsBpmReparse) &&
+			(variations.any { it.contains(KEY_PLACEHOLDER_SENTINEL) || it.contains(BPM_PLACEHOLDER_SENTINEL) } ||
+				(!sawVariationPlaceholder && !sawVariationSection && variations.size <= 1))
+		)
+			return SongInfoParser(
+				cachedCloudFile,
+				null,
+				if (hasResolvedInitialKey) initialKeyState else buildDiscoveredKeyState(),
+				hasResolvedInitialKey = hasResolvedInitialKey || needsKeyReparse,
+				initialBpm = if (hasResolvedInitialBpm) initialBpm else computeStartingBpm(),
+				hasResolvedInitialBpm = hasResolvedInitialBpm || needsBpmReparse
+			).parse(null)
 
 		val defaultVariationName = BeatPrompter.appResources.getString(R.string.defaultVariationName)
 		val effectiveVariations = variations.ifEmpty { listOf(defaultVariationName) }
@@ -380,8 +452,7 @@ class SongInfoParser private constructor(
 
 		val defaultVariationName = BeatPrompter.appResources.getString(R.string.defaultVariationName)
 		val activeVariation = targetVariation ?: variations.firstOrNull() ?: defaultVariationName
-		val startingBpm =
-			(if (sawBeatStart) firstBeatStartedContentBpm else null) ?: firstContentBpm ?: firstSeenBpm
+		val startingBpm = computeStartingBpm()
 		val singleVariationInfo = VariationSongInfo(
 			bpm = startingBpm,
 			duration = duration,

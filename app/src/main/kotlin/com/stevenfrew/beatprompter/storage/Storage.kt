@@ -8,6 +8,7 @@ import com.stevenfrew.beatprompter.R
 import com.stevenfrew.beatprompter.cache.Cache
 import com.stevenfrew.beatprompter.storage.demo.DemoStorage
 import com.stevenfrew.beatprompter.storage.dropbox.DropboxStorage
+import com.stevenfrew.beatprompter.storage.github.GitHubStorage
 import com.stevenfrew.beatprompter.storage.googledrive.GoogleDriveStorage
 import com.stevenfrew.beatprompter.storage.local.LocalStorage
 import com.stevenfrew.beatprompter.storage.onedrive.OneDriveStorage
@@ -28,6 +29,8 @@ abstract class Storage protected constructor(
 	abstract val cloudStorageName: String
 	abstract val directorySeparator: String
 	abstract val cloudIconResourceId: Int
+
+	open fun isSelectableFolder(folder: FolderInfo): Boolean = true
 
 	init {
 		cacheFolder = Cache.getCacheFolderForStorage(storageType)
@@ -201,6 +204,7 @@ abstract class Storage protected constructor(
 				storageType === StorageType.Dropbox -> DropboxStorage(parentFragment)
 				storageType === StorageType.OneDrive -> OneDriveStorage(parentFragment)
 				storageType === StorageType.GoogleDrive -> GoogleDriveStorage(parentFragment)
+				storageType === StorageType.GitHub -> GitHubStorage(parentFragment)
 				storageType === StorageType.Local -> LocalStorage(parentFragment)
 				else -> DemoStorage(parentFragment)
 			}
@@ -210,6 +214,7 @@ abstract class Storage protected constructor(
 				storageType === StorageType.Dropbox -> DropboxStorage.DROPBOX_CACHE_FOLDER_NAME
 				storageType === StorageType.OneDrive -> OneDriveStorage.ONEDRIVE_CACHE_FOLDER_NAME
 				storageType === StorageType.GoogleDrive -> GoogleDriveStorage.GOOGLE_DRIVE_CACHE_FOLDER_NAME
+				storageType === StorageType.GitHub -> GitHubStorage.GITHUB_CACHE_FOLDER_NAME
 				storageType === StorageType.Local -> LocalStorage.LOCAL_CACHE_FOLDER_NAME
 				else -> DemoStorage.DEMO_CACHE_FOLDER_NAME
 			}

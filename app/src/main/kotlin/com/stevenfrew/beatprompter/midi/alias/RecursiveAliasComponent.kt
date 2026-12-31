@@ -11,12 +11,12 @@ class RecursiveAliasComponent(
 	private val channelValue: ChannelValue?
 ) : AliasComponent {
 	override val parameterCount: Int
-		get() = (arguments.maxOfOrNull { (it as? ArgumentValue)?.argumentIndex ?: -1 } ?: -1) + 1
+		get() = (arguments.maxOfOrNull { it.maxArgumentIndex } ?: -1) + 1
 
 	override fun resolve(
 		sourceAliasSet: AliasSet,
 		aliases: List<AliasSet>,
-		parameters: ByteArray,
+		parameters: IntArray,
 		channel: Byte,
 		resolving: Set<Alias>
 	): Pair<List<MidiMessage>, Set<AliasSet>> {
@@ -35,7 +35,7 @@ class RecursiveAliasComponent(
 					)
 				)
 		val resolvedChannel = channelValue?.value ?: channel
-		val resolvedArgs = arguments.map { it.resolve(parameters, resolvedChannel) }.toByteArray()
+		val resolvedArgs = arguments.map { it.resolveInt(parameters, resolvedChannel) }.toIntArray()
 		val resolved = matches.map { [alias, set] ->
 			alias.resolve(set, aliases, resolvedArgs, resolvedChannel, resolving)
 		}

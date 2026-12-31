@@ -461,8 +461,8 @@ Texte und [Em]Akkorde im Takt anzeigt.\n
 	<string name="beatCounterTextOverlayNothingName">Nichts</string>
 	<string name="beatCounterTextOverlaySongTitleName">Songtitel</string>
 	<string name="beatCounterTextOverlayCurrentTimeName">Aktuelle Uhrzeit</string>
-	<string name="edit_file">Datei in der Cloud bearbeiten …</string>
-	<string name="edit_set_file">Set-Datei in der Cloud bearbeiten …</string>
+	<string name="edit_file">Datei in %1$s bearbeiten …</string>
+	<string name="edit_set_file">Set-Datei in %1$s bearbeiten …</string>
 	<string name="pref_beatCounterHeight_message">Die Höhe des Beat-Zählers als Prozentsatz der Bildschirmhöhe im Hochformat.</string>
 	<string name="pref_beatCounterHeight_title">Höhe des Beat-Zählers</string>
 	<string name="no_such_midi_alias_set">Kein MIDI-Alias-Set mit dem Namen \'%1$s\' gefunden</string>
@@ -554,4 +554,12 @@ Texte und [Em]Akkorde im Takt anzeigt.\n
 	<string name="midi_command_palette_no_buttons">Keine Tasten in der MIDI-Befehlspalette definiert.</string>
 	<string name="midi_command_palette_unknown_command">Unbekannter MIDI-Befehl \'%1$s\'.</string>
 	<string name="midi_command_palette_alias_has_parameters">MIDI-Alias \'%1$s\' erfordert Parameter und kann nicht auf einer Palettentaste verwendet werden.</string>
+	<string name="github_sign_in_title">Bei GitHub anmelden</string>
+	<string name="github_sign_in_instructions">Gib den folgenden Code auf %1$s ein, um BeatPrompter Lesezugriff auf deine GitHub-Repositories zu gewähren:\n\n%2$s\n\nWarte auf Autorisierung…</string>
+	<string name="github_copy_and_open">Code kopieren &amp; GitHub öffnen</string>
+	<string name="github_code_copied">Code in die Zwischenablage kopiert</string>
+	<string name="github_auth_expired">Der GitHub-Autorisierungscode ist abgelaufen. Bitte versuche es erneut.</string>
+	<string name="github_auth_denied">Die GitHub-Autorisierung wurde abgelehnt.</string>
+	<string name="github_auth_cancelled">Die GitHub-Anmeldung wurde abgebrochen.</string>
+	<string name="github_auth_failed">GitHub-Anmeldung fehlgeschlagen: %1$s</string>
 </resources>

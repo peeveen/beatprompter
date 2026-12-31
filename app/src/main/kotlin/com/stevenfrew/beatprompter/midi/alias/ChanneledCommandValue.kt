@@ -11,7 +11,7 @@ class ChanneledCommandValue internal constructor(value: Byte) : ByteValue(value)
 			throw ValueException(BeatPrompter.appResources.getString(R.string.merge_with_channel_non_zero_lower_nibble))
 	}
 
-	override fun resolve(arguments: ByteArray, channel: Byte): Byte =
+	override fun resolve(arguments: IntArray, channel: Byte): Byte =
 		((value and 0xF0.toByte()) or (channel and 0x0F))
 
 	override fun matches(otherValue: Value?): Boolean =

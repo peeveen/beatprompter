@@ -49,6 +49,8 @@ class FileSettingsFragment : PreferenceFragmentCompat(),
 			BeatPrompter.preferences.dropboxAccessToken = ""
 			BeatPrompter.preferences.dropboxRefreshToken = ""
 			BeatPrompter.preferences.dropboxExpiryTime = 0
+			BeatPrompter.preferences.githubAccessToken = ""
+			BeatPrompter.preferences.githubDefaultBranch = ""
 			AuthActivity.result = null
 			BeatPrompter.preferences.cloudDisplayPath = ""
 		}

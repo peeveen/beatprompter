@@ -15,6 +15,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.song.BeatStartTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.BeatStopTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.BeatsPerBarTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.BeatsPerMinuteTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.CapoTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.ChordTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.ConditionalSectionTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.VariableTag
@@ -26,6 +27,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.song.EndWithMidiDeviceTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndWithoutMidiDeviceTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.FragmentTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.ImageTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.KeyTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.ScrollBeatModifierTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.ScrollBeatTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfUserExclusionTag
@@ -35,9 +37,12 @@ import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfVariationInclusio
 import com.stevenfrew.beatprompter.cache.parse.tag.song.StartOfVariationTag
 import com.stevenfrew.beatprompter.cache.parse.tag.Unconditional
 import com.stevenfrew.beatprompter.cache.parse.tag.song.TitleTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.TransposeTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.VariationsTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.WithMidiDeviceTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.WithoutMidiDeviceTag
+import com.stevenfrew.beatprompter.chord.KeySignature
+import com.stevenfrew.beatprompter.chord.KeySignatureDefinition
 import com.stevenfrew.beatprompter.song.ScrollingMode
 import kotlin.reflect.full.findAnnotation
 
@@ -51,7 +56,10 @@ abstract class SongContentParser<TResultType>(
 	protected val variation: String?,
 	protected val connectedMidiDevices: Set<String>?,
 	reportUnexpectedTags: Boolean,
-	private val variableStore: IVariableStore
+	private val variableStore: IVariableStore,
+	initialKeyState: KeyState = KeyState(),
+	private val dialogTransposeShift: Int = 0,
+	initialBpm: Double? = null
 ) : TextContentParser<TResultType>(
 	contentProvider,
 	reportUnexpectedTags,
@@ -77,6 +85,8 @@ abstract class SongContentParser<TResultType>(
 	private val userInclusionExclusions: ArrayDeque<Boolean> = ArrayDeque()
 	private val userExclusionExclusions: ArrayDeque<Boolean> = ArrayDeque()
 	private val activeConditionalTags: ArrayDeque<ConditionalSectionTag> = ArrayDeque()
+	private var currentKeyState: KeyState = initialKeyState
+	private val keyStateSnapshots: ArrayDeque<KeyState> = ArrayDeque()
 	protected var sawVariationSection: Boolean = false
 		private set
 
@@ -86,6 +96,15 @@ abstract class SongContentParser<TResultType>(
 	init {
 		if (userName.isNotBlank())
 			variableStore.setVariableValue(VariableTag.USER_VARIABLE, userName)
+		if (initialBpm != null) {
+			variableStore.setVariableValue(VariableTag.BPM_VARIABLE, VariableTag.formatBpm(initialBpm))
+			variableStore.setVariableValue(VariableTag.BPM_INTEGER_VARIABLE, VariableTag.formatBpmInteger(initialBpm))
+		}
+		publishKeyVariables(
+			currentKeyState.effectiveKey(dialogTransposeShift),
+			emptyList(),
+			inBranch = false
+		)
 	}
 
 	override val includeGlobalFragment: Boolean
@@ -104,15 +123,21 @@ abstract class SongContentParser<TResultType>(
 	protected open fun resolveVariationPlaceholder(): String? =
 		variation?.takeIf { it.isNotBlank() } ?: VARIATION_PLACEHOLDER_SENTINEL
 
+	protected open fun resolveUnresolvedKeyPlaceholder(placeholderName: String): String? = null
+
+	protected open fun resolveUnresolvedBpmPlaceholder(): String? = null
+
 	override fun resolvePlaceholderValues(placeholderName: String, lineNumber: Int): List<String>? {
 		val isOptional = placeholderName.endsWith("?")
 		val cleanName = if (isOptional) placeholderName.dropLast(1) else placeholderName
 		val lowercaseName = cleanName.lowercase()
 
-		val resolvedValues = variableStore.getVariableValues(lowercaseName) ?: if (lowercaseName == VariableTag.VARIATION_VARIABLE)
-			resolveVariationPlaceholder()?.let(::listOf)
-		else
-			super.resolvePlaceholderValues(cleanName, lineNumber)
+		val resolvedValues = variableStore.getVariableValues(lowercaseName) ?: when (lowercaseName) {
+			VariableTag.VARIATION_VARIABLE -> resolveVariationPlaceholder()?.let(::listOf)
+			in VariableTag.BPM_VARIABLES -> resolveUnresolvedBpmPlaceholder()?.let(::listOf)
+			in VariableTag.KEY_VARIABLES -> resolveUnresolvedKeyPlaceholder(lowercaseName)?.let(::listOf)
+			else -> super.resolvePlaceholderValues(cleanName, lineNumber)
+		}
 
 		return resolvedValues ?: if (isOptional) listOf("") else null
 	}
@@ -140,6 +165,8 @@ abstract class SongContentParser<TResultType>(
 		when (tag) {
 			is StartOfVariationTag -> {
 				sawVariationSection = true
+				if (variation == null)
+					keyStateSnapshots.addLast(currentKeyState)
 				activeConditionalTags.addLast(tag)
 				val unknownNamedVariations = tag.variationEntries.filter { entry ->
 					!entry.isOptional && !variations.contains(entry.name)
@@ -173,6 +200,8 @@ abstract class SongContentParser<TResultType>(
 			}
 
 			is EndOfVariationExclusionTag, is EndOfVariationInclusionTag -> {
+				if (variation == null && keyStateSnapshots.isNotEmpty())
+					currentKeyState = keyStateSnapshots.removeLast()
 				if (variationExclusions.isNotEmpty())
 					variationExclusions.removeLast()
 				if (optionalVariationSectionStack.isNotEmpty())
@@ -181,22 +210,30 @@ abstract class SongContentParser<TResultType>(
 			}
 
 			is WithoutMidiDeviceTag -> {
+				if (connectedMidiDevices == null)
+					keyStateSnapshots.addLast(currentKeyState)
 				activeConditionalTags.addLast(tag)
 				midiDeviceExclusionExclusions.addLast(isAnyMidiDeviceConnected(tag.devices))
 			}
 
 			is WithMidiDeviceTag -> {
+				if (connectedMidiDevices == null)
+					keyStateSnapshots.addLast(currentKeyState)
 				activeConditionalTags.addLast(tag)
 				midiDeviceInclusionExclusions.addLast(!isAnyMidiDeviceConnected(tag.devices))
 			}
 
 			is EndWithoutMidiDeviceTag -> {
+				if (connectedMidiDevices == null && keyStateSnapshots.isNotEmpty())
+					currentKeyState = keyStateSnapshots.removeLast()
 				if (midiDeviceExclusionExclusions.isNotEmpty())
 					midiDeviceExclusionExclusions.removeLast()
 				popActiveConditionalTag { it is WithoutMidiDeviceTag }
 			}
 
 			is EndWithMidiDeviceTag -> {
+				if (connectedMidiDevices == null && keyStateSnapshots.isNotEmpty())
+					currentKeyState = keyStateSnapshots.removeLast()
 				if (midiDeviceInclusionExclusions.isNotEmpty())
 					midiDeviceInclusionExclusions.removeLast()
 				popActiveConditionalTag { it is WithMidiDeviceTag }
@@ -276,6 +313,15 @@ abstract class SongContentParser<TResultType>(
 
 		tagSequence.filterIsInstance<TitleTag>().firstOrNull()?.also { recordTitle(it) }
 		line.tags.filterIsInstance<VariableTag>().forEach { recordVariable(it) }
+		tagSequence.filterIsInstance<KeyTag>().firstOrNull()?.also { recordKey(it) }
+		tagSequence.filterIsInstance<CapoTag>().firstOrNull()?.also { recordCapo(it) }
+		if (currentKeyState.baseKey == null)
+			tagSequence.filterIsInstance<ChordTag>()
+				.firstNotNullOfOrNull { KeySignatureDefinition.getKeySignature(it.name) }
+				?.also { recordInferredKey(it) }
+		val transposeTags = tagSequence.filterIsInstance<TransposeTag>().toList()
+		if (transposeTags.isNotEmpty())
+			recordTransposes(transposeTags)
 
 		val barsTag = tagSequence.filterIsInstance<BarsTag>().firstOrNull()
 		val barsPerLineTag = tagSequence.filterIsInstance<BarsPerLineTag>().firstOrNull()
@@ -410,6 +456,91 @@ abstract class SongContentParser<TResultType>(
 			isAdditionalVariant || isInConditionalBranch
 		)
 
+	private fun recordKey(tag: KeyTag, isAdditionalVariant: Boolean = false) {
+		KeySignatureDefinition.getKeySignature(tag.key)?.also { parsedKey ->
+			val updatedState = currentKeyState.copy(baseKey = parsedKey, isExplicitKey = true)
+			if (!isAdditionalVariant)
+				currentKeyState = updatedState
+			publishKeyVariables(
+				updatedState.effectiveKey(dialogTransposeShift),
+				activeConditionalTags.toList(),
+				isAdditionalVariant || isInConditionalBranch
+			)
+		}
+	}
+
+	private fun recordCapo(tag: CapoTag, isAdditionalVariant: Boolean = false) {
+		val updatedState = currentKeyState.copy(capo = tag.value)
+		if (!isAdditionalVariant)
+			currentKeyState = updatedState
+		if (!updatedState.isExplicitKey)
+			publishKeyVariables(
+				updatedState.effectiveKey(dialogTransposeShift),
+				activeConditionalTags.toList(),
+				isAdditionalVariant || isInConditionalBranch
+			)
+	}
+
+	private fun recordInferredKey(inferredKey: KeySignature) {
+		currentKeyState = currentKeyState.copy(baseKey = inferredKey, isExplicitKey = false)
+		publishKeyVariables(
+			currentKeyState.effectiveKey(dialogTransposeShift),
+			activeConditionalTags.toList(),
+			isInConditionalBranch
+		)
+	}
+
+	private fun recordTransposes(tags: List<TransposeTag>, isAdditionalVariant: Boolean = false) {
+		val updatedState =
+			currentKeyState.copy(transposes = currentKeyState.transposes + tags.map { it.value })
+		if (!isAdditionalVariant)
+			currentKeyState = updatedState
+		publishKeyVariables(
+			updatedState.effectiveKey(dialogTransposeShift),
+			activeConditionalTags.toList(),
+			isAdditionalVariant || isInConditionalBranch
+		)
+	}
+
+	private fun publishKeyVariables(
+		keySignature: KeySignature?,
+		conditionals: List<ConditionalSectionTag>,
+		inBranch: Boolean
+	) {
+		if (keySignature == null)
+			return
+		variableStore.setVariableValue(
+			VariableTag.KEY_VARIABLE,
+			keySignature.getDisplayString(useUnicodeAccidentals = false, includeExplicitMajor = true),
+			conditionals,
+			inBranch
+		)
+		variableStore.setVariableValue(
+			VariableTag.KEY_UNICODE_VARIABLE,
+			keySignature.getDisplayString(useUnicodeAccidentals = true, includeExplicitMajor = true),
+			conditionals,
+			inBranch
+		)
+		variableStore.setVariableValue(
+			VariableTag.KEY_TONIC_VARIABLE,
+			keySignature.getTonicDisplayString(useUnicodeAccidentals = false),
+			conditionals,
+			inBranch
+		)
+		variableStore.setVariableValue(
+			VariableTag.KEY_TONIC_UNICODE_VARIABLE,
+			keySignature.getTonicDisplayString(useUnicodeAccidentals = true),
+			conditionals,
+			inBranch
+		)
+		variableStore.setVariableValue(
+			VariableTag.KEY_MODE_VARIABLE,
+			keySignature.mode,
+			conditionals,
+			inBranch
+		)
+	}
+
 	private fun recordAudioTags(audioTags: List<AudioTag>, lineNumber: Int, sourceFile: String?) {
 		val noVariationsDefined = variations.isEmpty()
 		audioTags.forEachIndexed { index, it ->
@@ -436,6 +567,11 @@ abstract class SongContentParser<TResultType>(
 		}
 		line.tags.filterIsInstance<TitleTag>().firstOrNull()?.also { recordTitle(it, isAdditionalVariant = true) }
 		line.tags.filterIsInstance<VariableTag>().forEach { recordVariable(it, isAdditionalVariant = true) }
+		line.tags.filterIsInstance<KeyTag>().firstOrNull()?.also { recordKey(it, isAdditionalVariant = true) }
+		line.tags.filterIsInstance<CapoTag>().firstOrNull()?.also { recordCapo(it, isAdditionalVariant = true) }
+		val transposeTags = line.tags.filterIsInstance<TransposeTag>()
+		if (transposeTags.isNotEmpty())
+			recordTransposes(transposeTags, isAdditionalVariant = true)
 		recordAudioTags(line.tags.filterIsInstance<AudioTag>(), line.lineNumber, line.sourceFile)
 	}
 
@@ -491,7 +627,23 @@ abstract class SongContentParser<TResultType>(
 		val scrollMode: ScrollingMode = ScrollingMode.Beat
 	)
 
+	data class KeyState(
+		val baseKey: KeySignature? = null,
+		val isExplicitKey: Boolean = false,
+		val capo: Int = 0,
+		val transposes: List<String> = emptyList()
+	) {
+		fun effectiveKey(dialogTransposeShift: Int): KeySignature? {
+			val afterTransposes = KeySignatureDefinition.applyTransposes(baseKey, transposes) ?: return null
+			val soundingKey =
+				if (isExplicitKey) afterTransposes else afterTransposes.shift(capo) ?: afterTransposes
+			return soundingKey.shift(dialogTransposeShift) ?: soundingKey
+		}
+	}
+
 	protected companion object {
 		const val VARIATION_PLACEHOLDER_SENTINEL = "\uE000"
+		const val KEY_PLACEHOLDER_SENTINEL = "\uE001"
+		const val BPM_PLACEHOLDER_SENTINEL = "\uE002"
 	}
 }

@@ -35,11 +35,11 @@ Before using the BeatPrompter app, you will probably need to do a few things.
 	 tags that BeatPrompter can use, see [Supported Song File Tags](#supported-song-file-tags).
 
 3. Make your song files available to the app. BeatPrompter currently reads files from the popular
-	 (and free) [Google Drive](https://www.google.com/drive/), [Dropbox](https://www.dropbox.com/)
-	 and [Microsoft OneDrive](https://onedrive.live.com/about/en-gb/) cloud storage services, so your
-	 files can be stored in one of these (Google Drive is recommended for the excellent editing
-	 facilities). You can also store your song files directly in your device storage. For instructions
-	 about synchronizing the content, see [Files](#files).
+	 (and free) [Google Drive](https://www.google.com/drive/), [Dropbox](https://www.dropbox.com/),
+	 [Microsoft OneDrive](https://onedrive.live.com/about/en-gb/) and [GitHub](https://github.com/)
+	 cloud storage services, so your files can be stored in one of these (Google Drive is recommended
+	 for the excellent editing facilities). You can also store your song files directly in your device
+	 storage. For instructions about synchronizing the content, see [Files](#files).
 
 ## Song List
 
@@ -173,15 +173,6 @@ distinct rhythm, or in minutes and seconds for more fluid songs. You describe th
 the app by inserting tags into your song files, much like how the title and chords were inserted
 into the simple example above.
 
-Text of the form `[[...]]` is considered to be a placeholder, and will be replaced with an
-appropriate value (if available). Built-in placeholders are `title`, `symtitle` (the song title
-with whitespace and invalid filename characters removed, which can also be overridden using
-`{var:symtitle,...}`), `user` (the configured “User Name” preference; use `[[user?]]` to default
-to an empty string when no user name is set, as `[[user]]` triggers a parser error if unset), and
-`variation` (the name of the currently active variation, or “Default” if no variations are defined;
-cannot be used inside `{variations}` or in an `{audio}` tag that implicitly defines variations).
-Ad-hoc placeholders can be defined with `{var:name,value}`.
-
 > ⚠️ Each line in a song file is limited to **256 characters** (measured after `[[...]]`
 > placeholder substitution and before tags and chords are parsed). Any line exceeding 256 characters
 > will be truncated and reported as a parsing error.
@@ -244,6 +235,7 @@ are:
 - [Google Drive](https://www.google.com/drive/)
 - [Dropbox](https://www.dropbox.com/)
 - [Microsoft OneDrive](https://onedrive.live.com/about/en-gb/)
+- [GitHub](https://github.com/) (public or private repositories owned by your account, using each repository’s default branch)
 - Local device storage
 
 > Google Drive will only be available if Google Play Services are installed and available, and you
@@ -277,7 +269,7 @@ Before it can download your data, you must tell BeatPrompter where your data is 
 > change their color to white/near-white so that they are largely invisible: BeatPrompter will still
 > see them!
 
-> ⚠️ In Dropbox and OneDrive, your song files must be plain text (.txt) files.
+> ⚠️ In Dropbox, OneDrive and GitHub, your song files must be plain text (.txt) files.
 
 Once all the data has been downloaded, the BeatPrompter app will scan the downloaded files and
 present you with a list of usable songs.
@@ -358,7 +350,7 @@ within.
 
 | Section         | Description                                                                                                                                                                                                                  |
 |-----------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Files           | In this page, you set up the storage system (Google Drive, Dropbox, OneDrive or Local) that you want to use, and tell BeatPrompter what folder it should fetch your song data from.                                          |
+| Files           | In this page, you set up the storage system (Google Drive, Dropbox, OneDrive, GitHub or Local) that you want to use, and tell BeatPrompter what folder it should fetch your song data from.                                  |
 | Song List       | These options control the appearance of the main list of songs.                                                                                                                                                              |
 | Song Display    | These options control the appearance and behaviour of the song display screen.                                                                                                                                               |
 | Audio           | These options control how BeatPrompter plays audio.                                                                                                                                                                          |
@@ -369,9 +361,9 @@ within.
 
 ## Settings - Files
 
-| Setting            | Description                                                                                                                                                                                                                      |
-|--------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Storage System     | This has four options: Google Drive, Dropbox, Microsoft OneDrive, or Local Storage. Choose the one that your song files are stored in. ⚠️ **Note that Local Storage is only available if enabled via the Permissions settings.** |
+| Setting            | Description                                                                                                                                                                                                                             |
+|--------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Storage System     | This has five options: Google Drive, Dropbox, Microsoft OneDrive, GitHub, or Local Storage. Choose the one that your song files are stored in. ⚠️ **Note that Local Storage is only available if enabled via the Permissions settings.** |
 | Storage Folder     | This option allows you to choose the folder that your songs are in. When you first select this option, you may be prompted to permit BeatPrompter to access your storage.                                                        |
 | Include Subfolders | Determines whether files within subfolders will also be fetched.                                                                                                                                                                 |
 | Clear Cache        | Pressing this will delete all downloaded files.                                                                                                                                                                                  |
@@ -465,6 +457,28 @@ precedence):
 1. Shorthand commas
 2. `{bars:n}` or `{b:n}`
 3. `{bpl:n}` (though, of course, this affects subsequent lines)
+
+## Variables & placeholders
+
+Text of the form `[[...]]` is considered to be a placeholder, and will be replaced with the
+corresponding variable value (case-insensitive). Appending `?` (e.g. `[[user?]]`) marks a
+placeholder as optional so it resolves to an empty string instead of triggering a parser error when
+unset. Ad-hoc variables can be defined with `{var:name,value}` (or `{variable:name,value}`), and
+the following built-in variables are also provided automatically:
+
+| Variable          | Description                                                                                                                                                                                            |
+|-------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `title`           | The song title defined by `{title}`.                                                                                                                                                                   |
+| `symtitle`        | The song title with whitespace and invalid filename characters removed. Unlike other built-in variables, this can be overridden with `{var:symtitle,...}`.                                             |
+| `user`            | The configured “User Name” preference. Use `[[user?]]` to default to an empty string when no user name is set.                                                                                         |
+| `variation`       | The name of the currently active variation, or “Default” if no variations are defined. Cannot be used inside `{variations}` or in an `{audio}` tag that implicitly defines variations.                 |
+| `key`             | The song/variation’s key with ASCII accidentals (e.g. `A#`, `Ebm`, `CM`), taken from `{key}` or calculated from the chords and updated by any `{transpose}` tag or Play Song dialog transpose setting. |
+| `keyUnicode`      | Same as `key`, but using Unicode accidentals (`♯`/`♭`, e.g. `A♯`, `E♭m`).                                                                                                                          |
+| `keyTonic`        | The tonic note of the key without major/minor mode (e.g. `Eb`, `A#`), using ASCII accidentals.                                                                                                         |
+| `keyTonicUnicode` | Same as `keyTonic`, but using Unicode accidentals (`♯`/`♭`, e.g. `E♭`, `A♯`).                                                                                                                      |
+| `keyMode`         | The major/minor mode of the key: `""` for default major, `m` for minor, or `M` for an explicitly-defined major key (e.g. `CM`, `Cmaj`, `Cmajor`).                                                      |
+| `bpm`             | The initial `{bpm}` value of the song/variation (without trailing `.0`, e.g. `120` or `123.6`), or `0` if no `{bpm}` is defined.                                                                       |
+| `bpmInteger`      | Same as `bpm`, but rounded to the nearest integer (e.g. `123.6` becomes `124`), or `0` if no `{bpm}` is defined.                                                                                       |
 
 ## Manual Mode
 

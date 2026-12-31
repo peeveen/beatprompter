@@ -98,6 +98,8 @@ interface Preferences {
 	var dropboxAccessToken: String
 	var dropboxRefreshToken: String
 	var dropboxExpiryTime: Long
+	var githubAccessToken: String
+	var githubDefaultBranch: String
 	val trimTrailingPunctuation: Boolean
 	val useUnicodeEllipsis: Boolean
 	val beatCounterHeight: Int

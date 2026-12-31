@@ -99,6 +99,7 @@ class ImageListPreference(private val context: Context, attrs: AttributeSet) :
 			BeatPrompter.appResources.getString(R.string.googleDriveValue) -> R.drawable.ic_google_drive
 			BeatPrompter.appResources.getString(R.string.dropboxValue) -> R.drawable.ic_dropbox
 			BeatPrompter.appResources.getString(R.string.oneDriveValue) -> R.drawable.ic_onedrive
+			BeatPrompter.appResources.getString(R.string.githubValue) -> R.drawable.ic_github
 			BeatPrompter.appResources.getString(R.string.localStorageValue) -> R.drawable.ic_device
 			BeatPrompter.appResources.getString(R.string.midi_usb_on_the_go_value) -> R.drawable.ic_usb
 			BeatPrompter.appResources.getString(R.string.midi_native_value) -> R.drawable.midi

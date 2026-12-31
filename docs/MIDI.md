@@ -56,9 +56,9 @@ The following tags instruct BeatPrompter to send out MIDI messages.
 - Although not listed below, all these tags can have an extra parameter: a timing offset. If you
 	don’t want the MIDI message to be sent as soon as the line begins, you can offset it by a certain
 	number of beats, or an exact number of milliseconds. To include this parameter, put it at the end
-	of the tag, separated from the rest of the tag by a semi-colon, e.g.
+	of the tag, separated from the rest of the tag by a semicolon, e.g.
 	`{midi_program_change:14,0,112;>>}` will make this message be sent two beats later than usual,
-	whereas `{midi_continue;-750}` will make this message be sent be sent 750 milliseconds before the
+	whereas `{midi_continue;-750}` will make this message be sent 750 milliseconds before the
 	line is reached. NOTE: If your offset moves the MIDI message to before the start of the song, you
 	will be shown an error message on the song title screen. The maximum offset is 16 beats or 10
 	seconds.
@@ -96,7 +96,7 @@ to save you having to remember the numeric values all the time.
 	 allowed). You can parameterize your aliases using `?1`, `?2`, and `?3` to identify parameters.
 	 Also, any hexadecimal values that contain an underscore character will have this replaced by the
 	 optional channel parameter or the default output channel. See
-	 the [Built In MIDI Alias File](#built-in-midi-alias-file) section below for clarification.
+	 the [Built-In MIDI Alias File](#built-in-midi-alias-file) section below for clarification.
 4. The first blank line, end-of-file, or new `{midi_alias}` tag found after the current
 	 `{midi_alias}` tag denotes the end of that alias.
 5. Now, whenever you want to use that sequence of aliased MIDI messages in your song file, simply
@@ -195,6 +195,45 @@ the parameterization of aliases works.
 {midi_program_change:?1}
 ```
 
+### Parameter expressions
+
+Alias parameters are not limited to single MIDI bytes — song directives and nested alias calls can
+pass arbitrary signed integers (decimal or hexadecimal, e.g. `160`, `300`, `0x3FFF`, `3FFFh`), and
+any alias argument containing a parameter reference (`?1`, `?2`, …) can use integer arithmetic and
+bitwise expressions to compute the resulting MIDI bytes.
+
+For example, to set tempo on a device that expects a 14-bit value offset from 50 BPM split across
+two Control Change messages:
+
+```custom
+{midi_alias:set_tempo}
+# Set tempo MSB (0 = 50–177, 1 = 178–300)
+{midi_control_change:30,(?1 - 50) >> 7}
+# Set tempo LSB within the defined MSB range
+{midi_control_change:31,(?1 - 50) & 7Fh}
+```
+
+A song file can then simply use `{set_tempo:160}` (or `{set_tempo:300}`).
+
+Supported operators (in standard precedence order, highest to lowest):
+
+| Precedence | Operators     | Description                                |
+|------------|---------------|--------------------------------------------|
+| 1          | `( ... )`     | Grouping                                   |
+| 2          | `-`, `+`, `~` | Unary minus, unary plus, bitwise NOT       |
+| 3          | `*`, `/`, `%` | Multiplication, integer division, modulo   |
+| 4          | `+`, `-`      | Addition, subtraction                      |
+| 5          | `<<`, `>>`    | Bitwise shift left, arithmetic shift right |
+| 6          | `&`           | Bitwise AND                                |
+| 7          | `^`           | Bitwise XOR                                |
+| 8          | `\|`          | Bitwise OR                                 |
+
+- Literals inside expressions can be decimal (`50`, `300`) or hexadecimal (`0x7F`, `7Fh`).
+- Expressions apply only to parameter arguments (those referencing `?1`, `?2`, …), not to channel
+	specifiers (`#n`).
+- If an expression divides by zero or produces a final MIDI byte outside its valid range (`0–127`
+	for MIDI data bytes, `0–255` for status bytes), a parsing error is reported.
+
 ### MIDI Start/Stop/Continue commands
 
 When a song is started/resumed/stopped, BeatPrompter will send a MIDI Start/Continue/Stop command.
@@ -224,7 +263,7 @@ such as changing lighting, BGM, whatever.
 ### MIDI command palettes
 
 In addition to triggering MIDI commands from the "MIDI Commands" filter list, you can define **MIDI
-command palettes** — full-screen boards of large, coloured buttons that can be accessed by
+command palettes** — full-screen boards of large, colored buttons that can be accessed by
 swiping from the main song list.
 
 To create one or more palettes, add a text file to your song folder containing
@@ -250,11 +289,11 @@ To create one or more palettes, add a text file to your song folder containing
 - `{button:command_name[,label][,colour]}`: Adds a button to the current palette (up to 16
 	buttons per palette, displayed in the order they are defined in the file):
 	- `command_name` must match the name (or display name) of a parameterless MIDI alias.
-	- If one optional parameter is provided and it starts with `#`, it is treated as a hex colour
+	- If one optional parameter is provided, and it starts with `#`, it is treated as a hex color
 		(e.g. `#RRGGBB` or `#AARRGGBB`) and the button uses the alias's default label; otherwise it is
-		treated as a custom button label with the default button colour.
+		treated as a custom button label with the default button color.
 	- If two optional parameters are provided, the first is the custom label (which may be left blank,
-		e.g. `{button:lights_strobe,,#9B59B6}`) and the second is the colour.
+		e.g. `{button:lights_strobe,,#9B59B6}`) and the second is the color.
 
 Tapping a palette button executes the MIDI command in the same way as tapping it in the "MIDI
 Commands" filter. Long-pressing a palette button opens the palette options menu (force refresh,

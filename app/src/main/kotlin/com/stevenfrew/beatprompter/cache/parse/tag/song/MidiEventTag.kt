@@ -70,12 +70,13 @@ class MidiEventTag internal constructor(
 			normalizeMIDIValues(name, value, lineNumber).let { [rawTagName, tagValue, eventOffset] ->
 				val isOptional = rawTagName.endsWith("?")
 				val tagName = if (isOptional) rawTagName.dropLast(1).trim() else rawTagName
+				val isMidiSend = isMidiSendTag(tagName)
 				val firstPassParamValues =
 					tagValue
 						.splitAndTrim(",")
 						.asSequence()
 						.filter { it.isNotBlank() }
-						.map { bit -> parseValue(bit) }
+						.map { bit -> parseValue(bit, !isMidiSend) }
 						.toList()
 
 				val [params, channelValue] =
@@ -85,23 +86,21 @@ class MidiEventTag internal constructor(
 					)
 
 				try {
-					val resolvedBytes = params
-						.map { it.resolve() }
-						.toByteArray()
+					val channel = channelValue.resolve()
 					val normalizedTagName = tagName.normalize()
-					val matchedAliases = Alias.findMatches(aliasSets, normalizedTagName, resolvedBytes.size)
+					val matchedAliases = Alias.findMatches(aliasSets, normalizedTagName, params.size)
 					when {
-						isMidiSendTag(tagName) -> listOf(
+						isMidiSend -> listOf(
 							ResolvedMessages(
-								listOf(MidiMessage(resolvedBytes)),
+								listOf(MidiMessage(params.map { it.resolve(IntArray(0), channel) }.toByteArray())),
 								setOf(Cache.cachedCloudItems.defaultMidiAliasSet)
 							)
 						)
 
 						matchedAliases.isNotEmpty() -> {
-							val channel = channelValue.resolve()
+							val resolvedParams = params.map { it.resolveInt(IntArray(0), channel) }.toIntArray()
 							matchedAliases.map { [alias, set] ->
-								val [msgs, usedSets] = alias.resolve(set, aliasSets, resolvedBytes, channel)
+								val [msgs, usedSets] = alias.resolve(set, aliasSets, resolvedParams, channel)
 								ResolvedMessages(msgs, usedSets)
 							}
 						}
@@ -198,6 +197,7 @@ class MidiEventTag internal constructor(
 				}
 			} ?: EventOffset(lineNumber)
 
-		private fun parseValue(strVal: String): Value = TagParsingUtility.parseMIDIValue(strVal, 0, 1)
+		private fun parseValue(strVal: String, allowWideInt: Boolean): Value =
+			TagParsingUtility.parseMIDIValue(strVal, 0, 1, allowWideInt)
 	}
 }

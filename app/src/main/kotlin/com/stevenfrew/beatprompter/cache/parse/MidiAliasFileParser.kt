@@ -200,11 +200,12 @@ class MidiAliasFileParser(private val cachedCloudFile: CachedFile) :
 
 	private fun createAliasComponent(tag: MidiAliasInstructionTag): AliasComponent {
 		val name = tag.name
+		val isMidiSend = MidiEventTag.isMidiSendTag(name)
 		val componentArgs = mutableListOf<Value>()
 		val paramBits = tag.instructions.splitAndTrim(",")
 		paramBits.forEachIndexed { paramCounter, paramBit ->
 			try {
-				val aliasValue = TagParsingUtility.parseMIDIValue(paramBit, paramCounter, paramBits.size)
+				val aliasValue = TagParsingUtility.parseMIDIValue(paramBit, paramCounter, paramBits.size, !isMidiSend)
 				componentArgs.add(aliasValue)
 			} catch (mte: MalformedTagException) {
 				addError(ContentParsingError(tag, mte))
@@ -224,7 +225,7 @@ class MidiAliasFileParser(private val cachedCloudFile: CachedFile) :
 				defaultChannel
 			}
 		}
-		return if (MidiEventTag.isMidiSendTag(name))
+		return if (isMidiSend)
 			SimpleAliasComponent(componentArgs, channelArg)
 		else
 			RecursiveAliasComponent(name, componentArgs, channelArg)

@@ -6,6 +6,7 @@ import com.stevenfrew.beatprompter.cache.parse.InvalidBeatPrompterFileException
 import com.stevenfrew.beatprompter.cache.parse.SongInfoParser
 import com.stevenfrew.beatprompter.cache.parse.TextContentParser
 import com.stevenfrew.beatprompter.cache.parse.tag.song.VariableTag
+import com.stevenfrew.beatprompter.chord.KeySignatureDefinition
 import com.stevenfrew.beatprompter.comm.midi.message.MidiMessage
 import com.stevenfrew.beatprompter.midi.alias.Alias
 import com.stevenfrew.beatprompter.midi.alias.AliasSet
@@ -86,7 +87,7 @@ class CachedCloudCollection {
 					it.second.resolve(
 						it.first,
 						midiAliasSets,
-						byteArrayOf(),
+						intArrayOf(),
 						MidiMessage.getChannelFromBitmask(BeatPrompter.preferences.defaultMIDIOutputChannel)
 					).first
 				}
@@ -113,7 +114,10 @@ class CachedCloudCollection {
 
 	fun compareWithCacheVersion(file: FileInfo): CacheComparisonResult =
 		items[file.id]?.let { matchedItem ->
-			if (matchedItem is CachedFile && matchedItem.lastModified != file.lastModified)
+			if (matchedItem is CachedFile &&
+				(matchedItem.lastModified != file.lastModified ||
+					(file.contentHash.isNotEmpty() && matchedItem.contentHash != file.contentHash))
+			)
 				CacheComparisonResult.Newer
 			else if (file.subfolderIds.size != matchedItem.subfolderIds.size ||
 				!file.subfolderIds.containsAll(matchedItem.subfolderIds)
@@ -176,6 +180,29 @@ class CachedCloudCollection {
 			variableValues.getOrPut(VariableTag.TITLE_VARIABLE) { mutableSetOf() }.add(cachedFile.title)
 			variableValues.getOrPut(VariableTag.SYMTITLE_VARIABLE) { mutableSetOf() }
 				.add(Utils.makeDefaultSymbolicTitle(cachedFile.title))
+			cachedFile.variationSongInfo.values.forEach { info ->
+				variableValues.getOrPut(VariableTag.BPM_VARIABLE) { mutableSetOf() }
+					.add(VariableTag.formatBpm(info.bpm))
+				variableValues.getOrPut(VariableTag.BPM_INTEGER_VARIABLE) { mutableSetOf() }
+					.add(VariableTag.formatBpmInteger(info.bpm))
+				KeySignatureDefinition.getKeySignature(
+					info.key,
+					info.firstChord,
+					info.capo,
+					info.transposes
+				)?.also { keySig ->
+					variableValues.getOrPut(VariableTag.KEY_VARIABLE) { mutableSetOf() }
+						.add(keySig.getDisplayString(useUnicodeAccidentals = false, includeExplicitMajor = true))
+					variableValues.getOrPut(VariableTag.KEY_UNICODE_VARIABLE) { mutableSetOf() }
+						.add(keySig.getDisplayString(useUnicodeAccidentals = true, includeExplicitMajor = true))
+					variableValues.getOrPut(VariableTag.KEY_TONIC_VARIABLE) { mutableSetOf() }
+						.add(keySig.getTonicDisplayString(useUnicodeAccidentals = false))
+					variableValues.getOrPut(VariableTag.KEY_TONIC_UNICODE_VARIABLE) { mutableSetOf() }
+						.add(keySig.getTonicDisplayString(useUnicodeAccidentals = true))
+					variableValues.getOrPut(VariableTag.KEY_MODE_VARIABLE) { mutableSetOf() }
+						.add(keySig.mode)
+				}
+			}
 		}
 		return collectReferencedFragmentFiles(
 			cachedFile,

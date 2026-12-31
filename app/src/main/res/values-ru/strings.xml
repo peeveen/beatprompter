@@ -461,8 +461,8 @@
 	<string name="beatCounterTextOverlayNothingName">Ничего</string>
 	<string name="beatCounterTextOverlaySongTitleName">Название песни</string>
 	<string name="beatCounterTextOverlayCurrentTimeName">Текущее время</string>
-	<string name="edit_file">Редактировать файл в облаке …</string>
-	<string name="edit_set_file">Редактировать файл сет-листа в облаке …</string>
+	<string name="edit_file">Редактировать файл в %1$s …</string>
+	<string name="edit_set_file">Редактировать файл сет-листа в %1$s …</string>
 	<string name="pref_beatCounterHeight_message">Высота счётчика долей в процентах от высоты экрана в портретной ориентации.</string>
 	<string name="pref_beatCounterHeight_title">Высота счётчика долей</string>
 	<string name="no_such_midi_alias_set">Не удалось найти набор MIDI-псевдонимов с именем \'%1$s\'</string>
@@ -554,4 +554,12 @@
 	<string name="midi_command_palette_no_buttons">В палитре MIDI-команд не задано ни одной кнопки.</string>
 	<string name="midi_command_palette_unknown_command">Неизвестная MIDI-команда \'%1$s\'.</string>
 	<string name="midi_command_palette_alias_has_parameters">MIDI-псевдоним \'%1$s\' требует параметры и не может использоваться на кнопке палитры.</string>
+	<string name="github_sign_in_title">Вход в GitHub</string>
+	<string name="github_sign_in_instructions">Введите приведённый ниже код на странице %1$s, чтобы разрешить BeatPrompter чтение ваших репозиториев GitHub:\n\n%2$s\n\nОжидание авторизации…</string>
+	<string name="github_copy_and_open">Копировать код и открыть GitHub</string>
+	<string name="github_code_copied">Код скопирован в буфер обмена</string>
+	<string name="github_auth_expired">Срок действия кода авторизации GitHub истёк. Попробуйте снова.</string>
+	<string name="github_auth_denied">В авторизации GitHub отказано.</string>
+	<string name="github_auth_cancelled">Вход в GitHub отменён.</string>
+	<string name="github_auth_failed">Ошибка входа в GitHub: %1$s</string>
 </resources>
