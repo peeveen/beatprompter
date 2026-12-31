@@ -461,8 +461,8 @@ teksty i [Em]akordy w rytmie muzyki.\n
 	<string name="beatCounterTextOverlayNothingName">Brak</string>
 	<string name="beatCounterTextOverlaySongTitleName">Tytuł utworu</string>
 	<string name="beatCounterTextOverlayCurrentTimeName">Bieżący czas</string>
-	<string name="edit_file">Edytuj plik w chmurze …</string>
-	<string name="edit_set_file">Edytuj plik setlisty w chmurze …</string>
+	<string name="edit_file">Edytuj plik w %1$s …</string>
+	<string name="edit_set_file">Edytuj plik setlisty w %1$s …</string>
 	<string name="pref_beatCounterHeight_message">Wysokość licznika rytmu jako procent wysokości ekranu w orientacji pionowej.</string>
 	<string name="pref_beatCounterHeight_title">Wysokość licznika rytmu</string>
 	<string name="no_such_midi_alias_set">Nie można znaleźć zestawu aliasów MIDI o nazwie \'%1$s\'</string>

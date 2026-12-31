@@ -461,8 +461,8 @@ Texte und [Em]Akkorde im Takt anzeigt.\n
 	<string name="beatCounterTextOverlayNothingName">Nichts</string>
 	<string name="beatCounterTextOverlaySongTitleName">Songtitel</string>
 	<string name="beatCounterTextOverlayCurrentTimeName">Aktuelle Uhrzeit</string>
-	<string name="edit_file">Datei in der Cloud bearbeiten …</string>
-	<string name="edit_set_file">Set-Datei in der Cloud bearbeiten …</string>
+	<string name="edit_file">Datei in %1$s bearbeiten …</string>
+	<string name="edit_set_file">Set-Datei in %1$s bearbeiten …</string>
 	<string name="pref_beatCounterHeight_message">Die Höhe des Beat-Zählers als Prozentsatz der Bildschirmhöhe im Hochformat.</string>
 	<string name="pref_beatCounterHeight_title">Höhe des Beat-Zählers</string>
 	<string name="no_such_midi_alias_set">Kein MIDI-Alias-Set mit dem Namen \'%1$s\' gefunden</string>

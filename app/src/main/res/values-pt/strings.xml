@@ -461,8 +461,8 @@ letras e [Em]acordes no ritmo da batida.\n
 	<string name="beatCounterTextOverlayNothingName">Nada</string>
 	<string name="beatCounterTextOverlaySongTitleName">Título da música</string>
 	<string name="beatCounterTextOverlayCurrentTimeName">Hora atual</string>
-	<string name="edit_file">Editar arquivo na nuvem …</string>
-	<string name="edit_set_file">Editar arquivo de lista na nuvem …</string>
+	<string name="edit_file">Editar arquivo no %1$s …</string>
+	<string name="edit_set_file">Editar arquivo de lista no %1$s …</string>
 	<string name="pref_beatCounterHeight_title">Altura do contador de batidas</string>
 	<string name="pref_beatCounterHeight_message">A altura do contador de batidas, como porcentagem da altura da tela no modo retrato.</string>
 	<string name="no_such_midi_alias_set">Não foi possível encontrar um conjunto de alias MIDI chamado \'%1$s\'</string>

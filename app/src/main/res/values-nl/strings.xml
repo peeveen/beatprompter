@@ -461,8 +461,8 @@ songteksten en [Em]akkoorden op de maat toont.\n
 	<string name="beatCounterTextOverlayNothingName">Niets</string>
 	<string name="beatCounterTextOverlaySongTitleName">Nummertitel</string>
 	<string name="beatCounterTextOverlayCurrentTimeName">Huidige tijd</string>
-	<string name="edit_file">Bestand bewerken in de cloud …</string>
-	<string name="edit_set_file">Setlistbestand bewerken in de cloud …</string>
+	<string name="edit_file">Bestand bewerken in %1$s …</string>
+	<string name="edit_set_file">Setlistbestand bewerken in %1$s …</string>
 	<string name="pref_beatCounterHeight_message">De hoogte van de maatteller, als percentage van de schermhoogte in staande modus.</string>
 	<string name="pref_beatCounterHeight_title">Hoogte maatteller</string>
 	<string name="no_such_midi_alias_set">Kan geen MIDI-aliasset met de naam \'%1$s\' vinden</string>

@@ -461,8 +461,8 @@ les paroles et [Em]accords en rythme.\n
     <string name="beatCounterTextOverlayNothingName">Rien</string>
     <string name="beatCounterTextOverlaySongTitleName">Titre de la chanson</string>
     <string name="beatCounterTextOverlayCurrentTimeName">Heure actuelle</string>
-    <string name="edit_file">Modifier le fichier dans le cloud …</string>
-    <string name="edit_set_file">Modifier le fichier de setlist dans le cloud …</string>
+    <string name="edit_file">Modifier le fichier dans %1$s …</string>
+    <string name="edit_set_file">Modifier le fichier de setlist dans %1$s …</string>
     <string name="pref_beatCounterHeight_message">La hauteur du compteur de temps, en pourcentage de la hauteur de l\'écran en mode portrait.</string>
     <string name="pref_beatCounterHeight_title">Hauteur du compteur de temps</string>
     <string name="no_such_midi_alias_set">Impossible de trouver un ensemble d\'alias MIDI appelé \'%1$s\'</string>

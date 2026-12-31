@@ -461,8 +461,8 @@ text och [Em]ackord i takt med musiken.\n
 	<string name="beatCounterTextOverlayNothingName">Ingenting</string>
 	<string name="beatCounterTextOverlaySongTitleName">Låttitel</string>
 	<string name="beatCounterTextOverlayCurrentTimeName">Aktuell tid</string>
-	<string name="edit_file">Redigera fil i molnet …</string>
-	<string name="edit_set_file">Redigera setlistfil i molnet …</string>
+	<string name="edit_file">Redigera fil i %1$s …</string>
+	<string name="edit_set_file">Redigera setlistfil i %1$s …</string>
 	<string name="pref_beatCounterHeight_message">Takträknarens höjd, som en procentandel av skärmhöjden i stående läge.</string>
 	<string name="pref_beatCounterHeight_title">Höjd på takträknare</string>
 	<string name="no_such_midi_alias_set">Kunde inte hitta någon MIDI-aliasuppsättning med namnet \'%1$s\'</string>
