@@ -72,7 +72,7 @@ object Midi {
 				val [messages, resolutionSets] = it.resolve(
 					aliasSet,
 					Cache.cachedCloudItems.midiAliasSets,
-					byteArrayOf(),
+					intArrayOf(),
 					MidiMessage.getChannelFromBitmask(BeatPrompter.preferences.defaultMIDIOutputChannel)
 				)
 				if (aliasSets.containsAll(resolutionSets))
@@ -124,7 +124,7 @@ object Midi {
 		val [messages, _] = alias.resolve(
 			Cache.cachedCloudItems.defaultMidiAliasSet,
 			Cache.cachedCloudItems.midiAliasSets,
-			byteArrayOf(),
+			intArrayOf(),
 			MidiMessage.getChannelFromBitmask(BeatPrompter.preferences.defaultMIDIOutputChannel)
 		)
 		putMessages(messages)

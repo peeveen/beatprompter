@@ -7,11 +7,16 @@ package com.stevenfrew.beatprompter.midi.alias
  * or a reference to an argument (ArgumentValue)
  */
 abstract class Value {
-	internal abstract fun resolve(arguments: ByteArray, channel: Byte): Byte
+	internal open val maxArgumentIndex: Int = -1
+
+	internal abstract fun resolve(arguments: IntArray, channel: Byte): Byte
+
+	internal open fun resolveInt(arguments: IntArray, channel: Byte): Int =
+		resolve(arguments, channel).toInt() and 0xFF
 
 	internal abstract fun matches(otherValue: Value?): Boolean
 
-	fun resolve(): Byte = resolve(ByteArray(0), 0)
+	fun resolve(): Byte = resolve(IntArray(0), 0)
 
 	companion object {
 		internal const val ZERO_BYTE: Byte = 0

@@ -7,7 +7,7 @@ interface AliasComponent {
 	fun resolve(
 		sourceAliasSet: AliasSet,
 		aliases: List<AliasSet>,
-		parameters: ByteArray,
+		parameters: IntArray,
 		channel: Byte,
 		resolving: Set<Alias> = emptySet()
 	): Pair<List<MidiMessage>, Set<AliasSet>>

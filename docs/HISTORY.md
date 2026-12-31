@@ -131,6 +131,7 @@ Versions prior to 1.70 are not listed.
 - **BREAKING CHANGE**: MIDI alias names defined with `{midi_alias:...}` can now include `*`
 	wildcards (e.g. `{midi_alias:SongName_*}`), with exact matches taking precedence and multiple
 	matching wildcards all sending their MIDI messages.
+- MIDI aliases can now apply expressions to parameters, e.g. `(?1 - 50) >> 7`.
 - Added MIDI command palettes.
 - `{tag:...}` tags are now tracked per variation, and tag/variation filters in the dropdown cycle
 	through include (✓), exclude (✕), and off (italicizing the dropdown title while active), showing

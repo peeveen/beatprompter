@@ -87,7 +87,7 @@ class CachedCloudCollection {
 					it.second.resolve(
 						it.first,
 						midiAliasSets,
-						byteArrayOf(),
+						intArrayOf(),
 						MidiMessage.getChannelFromBitmask(BeatPrompter.preferences.defaultMIDIOutputChannel)
 					).first
 				}
