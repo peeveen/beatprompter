@@ -138,6 +138,7 @@ Versions prior to 1.70 are not listed.
 	songs with at least one eligible variation and automatically resolving short-taps to an eligible
 	variation.
 - Can now map incoming MIDI CC messages to functionality that previously only supported keyboard.
+- Added GitHub as a cloud storage system.
 - Now targets Android SDK 37 (hopefully no ill-effects)
 
 ## 1.84
