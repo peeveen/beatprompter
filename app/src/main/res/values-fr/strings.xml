@@ -554,4 +554,12 @@ les paroles et [Em]accords en rythme.\n
 	<string name="midi_command_palette_no_buttons">Aucun bouton défini dans la palette de commandes MIDI.</string>
 	<string name="midi_command_palette_unknown_command">Commande MIDI inconnue \'%1$s\'.</string>
 	<string name="midi_command_palette_alias_has_parameters">L\'alias MIDI \'%1$s\' nécessite des paramètres et ne peut pas être utilisé sur un bouton de palette.</string>
+	<string name="github_sign_in_title">Se connecter à GitHub</string>
+	<string name="github_sign_in_instructions">Saisissez le code ci-dessous sur %1$s pour autoriser BeatPrompter à lire vos dépôts GitHub :\n\n%2$s\n\nEn attente d\'autorisation…</string>
+	<string name="github_copy_and_open">Copier le code et ouvrir GitHub</string>
+	<string name="github_code_copied">Code copié dans le presse-papiers</string>
+	<string name="github_auth_expired">Le code d\'autorisation GitHub a expiré. Veuillez réessayer.</string>
+	<string name="github_auth_denied">L\'autorisation GitHub a été refusée.</string>
+	<string name="github_auth_cancelled">La connexion à GitHub a été annulée.</string>
+	<string name="github_auth_failed">Échec de la connexion à GitHub : %1$s</string>
 </resources>

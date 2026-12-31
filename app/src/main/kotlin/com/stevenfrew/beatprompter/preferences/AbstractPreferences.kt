@@ -587,6 +587,14 @@ abstract class AbstractPreferences(
 		get() = getPrivateLongPreference(R.string.pref_dropboxExpiryTime_key, 0L)
 		set(value) = setPrivateLongPreference(R.string.pref_dropboxExpiryTime_key, value)
 
+	override var githubAccessToken: String
+		get() = getPrivateStringPreference(R.string.pref_githubAccessToken_key, "")
+		set(value) = setPrivateStringPreference(R.string.pref_githubAccessToken_key, value)
+
+	override var githubDefaultBranch: String
+		get() = getPrivateStringPreference(R.string.pref_githubDefaultBranch_key, "")
+		set(value) = setPrivateStringPreference(R.string.pref_githubDefaultBranch_key, value)
+
 	override val trimTrailingPunctuation: Boolean
 		get() = getBooleanPreference(R.string.pref_trimTrailingPunctuation_key, true)
 

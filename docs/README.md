@@ -35,11 +35,11 @@ Before using the BeatPrompter app, you will probably need to do a few things.
 	 tags that BeatPrompter can use, see [Supported Song File Tags](#supported-song-file-tags).
 
 3. Make your song files available to the app. BeatPrompter currently reads files from the popular
-	 (and free) [Google Drive](https://www.google.com/drive/), [Dropbox](https://www.dropbox.com/)
-	 and [Microsoft OneDrive](https://onedrive.live.com/about/en-gb/) cloud storage services, so your
-	 files can be stored in one of these (Google Drive is recommended for the excellent editing
-	 facilities). You can also store your song files directly in your device storage. For instructions
-	 about synchronizing the content, see [Files](#files).
+	 (and free) [Google Drive](https://www.google.com/drive/), [Dropbox](https://www.dropbox.com/),
+	 [Microsoft OneDrive](https://onedrive.live.com/about/en-gb/) and [GitHub](https://github.com/)
+	 cloud storage services, so your files can be stored in one of these (Google Drive is recommended
+	 for the excellent editing facilities). You can also store your song files directly in your device
+	 storage. For instructions about synchronizing the content, see [Files](#files).
 
 ## Song List
 
@@ -235,6 +235,7 @@ are:
 - [Google Drive](https://www.google.com/drive/)
 - [Dropbox](https://www.dropbox.com/)
 - [Microsoft OneDrive](https://onedrive.live.com/about/en-gb/)
+- [GitHub](https://github.com/) (public or private repositories owned by your account, using each repository’s default branch)
 - Local device storage
 
 > Google Drive will only be available if Google Play Services are installed and available, and you
@@ -268,7 +269,7 @@ Before it can download your data, you must tell BeatPrompter where your data is 
 > change their color to white/near-white so that they are largely invisible: BeatPrompter will still
 > see them!
 
-> ⚠️ In Dropbox and OneDrive, your song files must be plain text (.txt) files.
+> ⚠️ In Dropbox, OneDrive and GitHub, your song files must be plain text (.txt) files.
 
 Once all the data has been downloaded, the BeatPrompter app will scan the downloaded files and
 present you with a list of usable songs.
@@ -349,7 +350,7 @@ within.
 
 | Section         | Description                                                                                                                                                                                                                  |
 |-----------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Files           | In this page, you set up the storage system (Google Drive, Dropbox, OneDrive or Local) that you want to use, and tell BeatPrompter what folder it should fetch your song data from.                                          |
+| Files           | In this page, you set up the storage system (Google Drive, Dropbox, OneDrive, GitHub or Local) that you want to use, and tell BeatPrompter what folder it should fetch your song data from.                                  |
 | Song List       | These options control the appearance of the main list of songs.                                                                                                                                                              |
 | Song Display    | These options control the appearance and behaviour of the song display screen.                                                                                                                                               |
 | Audio           | These options control how BeatPrompter plays audio.                                                                                                                                                                          |
@@ -360,9 +361,9 @@ within.
 
 ## Settings - Files
 
-| Setting            | Description                                                                                                                                                                                                                      |
-|--------------------|----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| Storage System     | This has four options: Google Drive, Dropbox, Microsoft OneDrive, or Local Storage. Choose the one that your song files are stored in. ⚠️ **Note that Local Storage is only available if enabled via the Permissions settings.** |
+| Setting            | Description                                                                                                                                                                                                                             |
+|--------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| Storage System     | This has five options: Google Drive, Dropbox, Microsoft OneDrive, GitHub, or Local Storage. Choose the one that your song files are stored in. ⚠️ **Note that Local Storage is only available if enabled via the Permissions settings.** |
 | Storage Folder     | This option allows you to choose the folder that your songs are in. When you first select this option, you may be prompted to permit BeatPrompter to access your storage.                                                        |
 | Include Subfolders | Determines whether files within subfolders will also be fetched.                                                                                                                                                                 |
 | Clear Cache        | Pressing this will delete all downloaded files.                                                                                                                                                                                  |

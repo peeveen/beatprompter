@@ -114,7 +114,10 @@ class CachedCloudCollection {
 
 	fun compareWithCacheVersion(file: FileInfo): CacheComparisonResult =
 		items[file.id]?.let { matchedItem ->
-			if (matchedItem is CachedFile && matchedItem.lastModified != file.lastModified)
+			if (matchedItem is CachedFile &&
+				(matchedItem.lastModified != file.lastModified ||
+					(file.contentHash.isNotEmpty() && matchedItem.contentHash != file.contentHash))
+			)
 				CacheComparisonResult.Newer
 			else if (file.subfolderIds.size != matchedItem.subfolderIds.size ||
 				!file.subfolderIds.containsAll(matchedItem.subfolderIds)

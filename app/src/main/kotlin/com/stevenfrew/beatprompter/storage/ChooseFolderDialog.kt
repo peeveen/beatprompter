@@ -136,7 +136,7 @@ internal class ChooseFolderDialog(
 					refresh(folderChosen)
 				}
 				val okButton = findViewById<Button>(R.id.chooseFolderOkButton)
-				if (folderSearchError == null)
+				if (folderSearchError == null && storage.isSelectableFolder(currentFolder))
 					okButton.setOnClickListener { setNewPath(currentFolder) }
 				else
 					okButton.isEnabled = false
