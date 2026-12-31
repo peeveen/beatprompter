@@ -43,6 +43,18 @@ class VariableTag internal constructor(
 		const val SYMTITLE_VARIABLE = "symtitle"
 		const val USER_VARIABLE = "user"
 		const val VARIATION_VARIABLE = "variation"
-		val RESERVED_NAMES = setOf(TITLE_VARIABLE, USER_VARIABLE, VARIATION_VARIABLE)
+		const val KEY_VARIABLE = "key"
+		const val KEY_UNICODE_VARIABLE = "keyunicode"
+		const val KEY_TONIC_VARIABLE = "keytonic"
+		const val KEY_TONIC_UNICODE_VARIABLE = "keytonicunicode"
+		const val KEY_MODE_VARIABLE = "keymode"
+		val KEY_VARIABLES = setOf(
+			KEY_VARIABLE,
+			KEY_UNICODE_VARIABLE,
+			KEY_TONIC_VARIABLE,
+			KEY_TONIC_UNICODE_VARIABLE,
+			KEY_MODE_VARIABLE
+		)
+		val RESERVED_NAMES = setOf(TITLE_VARIABLE, USER_VARIABLE, VARIATION_VARIABLE) + KEY_VARIABLES
 	}
 }

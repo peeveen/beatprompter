@@ -78,6 +78,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.song.YearTag
 import com.stevenfrew.beatprompter.chord.Chord
 import com.stevenfrew.beatprompter.chord.ChordMap
 import com.stevenfrew.beatprompter.chord.InvalidChordException
+import com.stevenfrew.beatprompter.chord.KeySignatureDefinition
 import com.stevenfrew.beatprompter.comm.midi.message.MidiMessage
 import com.stevenfrew.beatprompter.events.Events
 import com.stevenfrew.beatprompter.graphics.DisplaySettings
@@ -166,7 +167,9 @@ import kotlin.math.roundToInt
 	DeactivateMidiAliasesTag::class,
 	AudioLatencyTag::class,
 	FragmentTag::class,
-	TitleTag::class
+	TitleTag::class,
+	KeyTag::class,
+	CapoTag::class
 )
 @IgnoreTags(
 	LegacyTag::class,
@@ -174,10 +177,8 @@ import kotlin.math.roundToInt
 	MidiSongSelectTriggerTag::class,
 	MidiProgramChangeTriggerTag::class,
 	ArtistTag::class,
-	KeyTag::class,
 	RatingTag::class,
 	TagTag::class,
-	CapoTag::class,
 	YearTag::class,
 	IconTag::class,
 	FilterOnlyTag::class,
@@ -201,7 +202,9 @@ class SongParser(
 	songLoadInfo.variation,
 	connectedMidiDevices,
 	true,
-	OverwritingVariableStore()
+	OverwritingVariableStore(),
+	buildInitialKeyState(songLoadInfo),
+	songLoadInfo.transposeShift
 ) {
 	private var audioLatency: Int = songLoadInfo.audioLatency
 	private val activeMidiAliasSets: MutableSet<AliasSet> =
@@ -1753,5 +1756,19 @@ class SongParser(
 				else
 					listOf(it)
 			}
+
+		private fun buildInitialKeyState(songLoadInfo: SongLoadInfo): KeyState {
+			val songInfo = songLoadInfo.songInfo
+			val variation = songLoadInfo.variation
+			val capo = songInfo.getCapo(variation)
+			val explicitKey = songInfo.getKey(variation)?.let { KeySignatureDefinition.getKeySignature(it) }
+			if (explicitKey != null)
+				return KeyState(baseKey = explicitKey, isExplicitKey = true, capo = capo)
+			val inferredKey = songInfo.getFirstChord(variation)?.let { KeySignatureDefinition.getKeySignature(it) }
+			if (inferredKey != null)
+				return KeyState(baseKey = inferredKey, isExplicitKey = false, capo = capo)
+			val fallbackKey = songInfo.getBaseKeySignature(variation)?.let { KeySignatureDefinition.getKeySignature(it) }
+			return KeyState(baseKey = fallbackKey, isExplicitKey = fallbackKey != null, capo = capo)
+		}
 	}
 }

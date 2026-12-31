@@ -93,6 +93,8 @@ open class KeySignatureDefinition(
 			KeySignatureDefinition(Note.DSharp, null, KeyType.SHARP, 3, SHARP_SCALE)
 		private val gSharpKeySignature =
 			KeySignatureDefinition(Note.GSharp, null, KeyType.SHARP, 8, SHARP_SCALE)
+		private val aSharpKeySignature =
+			KeySignatureDefinition(Note.ASharp, null, KeyType.SHARP, 10, SHARP_SCALE)
 
 		/** Enum for each key signature. */
 		private val keySignatures = mapOf(
@@ -113,6 +115,7 @@ open class KeySignatureDefinition(
 			Note.CFlat to cFlatKeySignature,
 			Note.DSharp to dSharpKeySignature,
 			Note.GSharp to gSharpKeySignature,
+			Note.ASharp to aSharpKeySignature,
 		)
 
 		private val majorKeySignatureMap = keySignatures.map {
@@ -138,6 +141,12 @@ open class KeySignatureDefinition(
 			if (foundSignature != null)
 				return KeySignature(chord, foundSignature)
 
+			val rootRank = CHORD_RANKS[chord.root]
+			if (rootRank != null) {
+				val expectedRank = (rootRank + (if (isMinor) 3 else 0)) % NUMBER_OF_KEYS
+				forRank(expectedRank)?.let { return KeySignature(chord, it) }
+			}
+
 			// If all else fails, try to find any key with this chord in it.
 			for (signatureKvp in keySignatures) {
 				if (signatureKvp.value.chromaticScale.contains(chord.root))
@@ -148,7 +157,7 @@ open class KeySignatureDefinition(
 
 		internal fun forRank(rank: Int): KeySignatureDefinition? = rankMap[rank]
 
-		private fun getKeySignature(chordName: String?, shift: Int = 0): KeySignature? =
+		internal fun getKeySignature(chordName: String?, shift: Int = 0): KeySignature? =
 			chordName?.let {
 				try {
 					valueOf(Chord.parse(it))?.shift(shift)
@@ -166,7 +175,7 @@ open class KeySignatureDefinition(
 			getKeySignature(key)?.let { applyTransposes(it, transposes) }
 				?: applyTransposes(getKeySignature(firstChord), transposes)?.shift(shift)
 
-		private fun applyTransposes(
+		internal fun applyTransposes(
 			baseKey: KeySignature?,
 			transposes: List<String>
 		): KeySignature? {
@@ -199,7 +208,7 @@ open class KeySignatureDefinition(
 	): Map<Note, Note> {
 		val semitones = semitonesTo(newKey)
 		val scale: List<Note> = newKey.chromaticScale
-		return CHORD_RANKS.map { it.key to scale[(it.value + semitones + NUMBER_OF_KEYS) % NUMBER_OF_KEYS] }
+		return CHORD_RANKS.map { it.key to scale[Math.floorMod(it.value + semitones, NUMBER_OF_KEYS)] }
 			.toMap()
 	}
 

@@ -97,6 +97,9 @@ class Chord(
 
 		internal fun isMinorSuffix(suffix: String?) =
 			(suffix?.startsWith("m") == true || suffix?.startsWith("min") == true) && !suffix.startsWith("maj")
+
+		internal fun isExplicitMajorSuffix(suffix: String?) =
+			suffix == "M" || suffix == "maj" || suffix == "major"
 	}
 
 	override fun toDisplayString(

@@ -173,15 +173,6 @@ distinct rhythm, or in minutes and seconds for more fluid songs. You describe th
 the app by inserting tags into your song files, much like how the title and chords were inserted
 into the simple example above.
 
-Text of the form `[[...]]` is considered to be a placeholder, and will be replaced with an
-appropriate value (if available). Built-in placeholders are `title`, `symtitle` (the song title
-with whitespace and invalid filename characters removed, which can also be overridden using
-`{var:symtitle,...}`), `user` (the configured “User Name” preference; use `[[user?]]` to default
-to an empty string when no user name is set, as `[[user]]` triggers a parser error if unset), and
-`variation` (the name of the currently active variation, or “Default” if no variations are defined;
-cannot be used inside `{variations}` or in an `{audio}` tag that implicitly defines variations).
-Ad-hoc placeholders can be defined with `{var:name,value}`.
-
 > ⚠️ Each line in a song file is limited to **256 characters** (measured after `[[...]]`
 > placeholder substitution and before tags and chords are parsed). Any line exceeding 256 characters
 > will be truncated and reported as a parsing error.
@@ -465,6 +456,26 @@ precedence):
 1. Shorthand commas
 2. `{bars:n}` or `{b:n}`
 3. `{bpl:n}` (though, of course, this affects subsequent lines)
+
+## Variables & placeholders
+
+Text of the form `[[...]]` is considered to be a placeholder, and will be replaced with the
+corresponding variable value (case-insensitive). Appending `?` (e.g. `[[user?]]`) marks a
+placeholder as optional so it resolves to an empty string instead of triggering a parser error when
+unset. Ad-hoc variables can be defined with `{var:name,value}` (or `{variable:name,value}`), and
+the following built-in variables are also provided automatically:
+
+| Variable          | Description                                                                                                                                                                                            |
+|-------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `title`           | The song title defined by `{title}`.                                                                                                                                                                   |
+| `symtitle`        | The song title with whitespace and invalid filename characters removed. Unlike other built-in variables, this can be overridden with `{var:symtitle,...}`.                                             |
+| `user`            | The configured “User Name” preference. Use `[[user?]]` to default to an empty string when no user name is set.                                                                                         |
+| `variation`       | The name of the currently active variation, or “Default” if no variations are defined. Cannot be used inside `{variations}` or in an `{audio}` tag that implicitly defines variations.                 |
+| `key`             | The song/variation’s key with ASCII accidentals (e.g. `A#`, `Ebm`, `CM`), taken from `{key}` or calculated from the chords and updated by any `{transpose}` tag or Play Song dialog transpose setting. |
+| `keyUnicode`      | Same as `key`, but using Unicode accidentals (`♯`/`♭`, e.g. `A♯`, `E♭m`).                                                                                                                          |
+| `keyTonic`        | The tonic note of the key without major/minor mode (e.g. `Eb`, `A#`), using ASCII accidentals.                                                                                                         |
+| `keyTonicUnicode` | Same as `keyTonic`, but using Unicode accidentals (`♯`/`♭`, e.g. `E♭`, `A♯`).                                                                                                                      |
+| `keyMode`         | The major/minor mode of the key: `""` for default major, `m` for minor, or `M` for an explicitly-defined major key (e.g. `CM`, `Cmaj`, `Cmajor`).                                                      |
 
 ## Manual Mode
 

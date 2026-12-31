@@ -65,6 +65,7 @@ object TestUtils {
 		connectedMidiDevices: Set<String> = emptySet(),
 		sendMidiClockOverride: Boolean? = null,
 		manualClockBpm: Double = 0.0,
+		transposeShift: Int = 0,
 		songFileValidator: ((SongFile) -> Unit)? = null
 	): Pair<Song, List<ContentParsingError>> {
 		val cachedFile =
@@ -85,6 +86,7 @@ object TestUtils {
 			scrollingMode,
 			TestDisplaySettings,
 			TestDisplaySettings,
+			transposeShift = transposeShift,
 			customTime = customTime,
 			sendMidiClockOverride = sendMidiClockOverride,
 			manualClockBpm = manualClockBpm
