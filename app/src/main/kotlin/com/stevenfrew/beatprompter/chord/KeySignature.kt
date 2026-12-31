@@ -17,6 +17,12 @@ class KeySignature(
 			else -> ""
 		}
 
+	val modeName: String
+		get() = when (chord) {
+			is Chord -> if (chord.isMinor) "Minor" else "Major"
+			else -> "Major"
+		}
+
 	fun getTonicDisplayString(useUnicodeAccidentals: Boolean): String =
 		(chord as? Chord)?.root?.toDisplayString(
 			alwaysUseSharps = false,

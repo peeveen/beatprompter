@@ -539,6 +539,12 @@ abstract class SongContentParser<TResultType>(
 			conditionals,
 			inBranch
 		)
+		variableStore.setVariableValue(
+			VariableTag.KEY_MODE_NAME_VARIABLE,
+			keySignature.modeName,
+			conditionals,
+			inBranch
+		)
 	}
 
 	private fun recordAudioTags(audioTags: List<AudioTag>, lineNumber: Int, sourceFile: String?) {

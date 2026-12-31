@@ -201,6 +201,8 @@ class CachedCloudCollection {
 						.add(keySig.getTonicDisplayString(useUnicodeAccidentals = true))
 					variableValues.getOrPut(VariableTag.KEY_MODE_VARIABLE) { mutableSetOf() }
 						.add(keySig.mode)
+					variableValues.getOrPut(VariableTag.KEY_MODE_NAME_VARIABLE) { mutableSetOf() }
+						.add(keySig.modeName)
 				}
 			}
 		}
