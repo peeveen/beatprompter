@@ -7,6 +7,7 @@ import com.stevenfrew.beatprompter.cache.parse.tag.TagType
 import com.stevenfrew.beatprompter.cache.parse.tag.Timing
 import com.stevenfrew.beatprompter.cache.parse.tag.ValueTag
 import com.stevenfrew.beatprompter.cache.parse.tag.find.Type
+import com.stevenfrew.beatprompter.chord.KeySignature
 import com.stevenfrew.beatprompter.util.splitAndTrim
 import kotlin.math.roundToInt
 
@@ -53,16 +54,46 @@ class VariableTag internal constructor(
 		const val KEY_TONIC_UNICODE_VARIABLE = "keytonicunicode"
 		const val KEY_MODE_VARIABLE = "keymode"
 		const val KEY_MODE_NAME_VARIABLE = "keymodename"
+		const val RELATIVE_KEY_VARIABLE = "relativekey"
+		const val RELATIVE_KEY_UNICODE_VARIABLE = "relativekeyunicode"
+		const val RELATIVE_KEY_TONIC_VARIABLE = "relativekeytonic"
+		const val RELATIVE_KEY_TONIC_UNICODE_VARIABLE = "relativekeytonicunicode"
+		const val RELATIVE_KEY_MODE_VARIABLE = "relativekeymode"
+		const val RELATIVE_KEY_MODE_NAME_VARIABLE = "relativekeymodename"
 		val KEY_VARIABLES = setOf(
 			KEY_VARIABLE,
 			KEY_UNICODE_VARIABLE,
 			KEY_TONIC_VARIABLE,
 			KEY_TONIC_UNICODE_VARIABLE,
 			KEY_MODE_VARIABLE,
-			KEY_MODE_NAME_VARIABLE
+			KEY_MODE_NAME_VARIABLE,
+			RELATIVE_KEY_VARIABLE,
+			RELATIVE_KEY_UNICODE_VARIABLE,
+			RELATIVE_KEY_TONIC_VARIABLE,
+			RELATIVE_KEY_TONIC_UNICODE_VARIABLE,
+			RELATIVE_KEY_MODE_VARIABLE,
+			RELATIVE_KEY_MODE_NAME_VARIABLE
 		)
 		val RESERVED_NAMES =
 			setOf(TITLE_VARIABLE, USER_VARIABLE, VARIATION_VARIABLE) + KEY_VARIABLES + BPM_VARIABLES
+
+		fun keyVariableValues(keySignature: KeySignature): Map<String, String> {
+			val relativeKey = keySignature.relativeKey
+			return mapOf(
+				KEY_VARIABLE to keySignature.getDisplayString(useUnicodeAccidentals = false, includeExplicitMajor = true),
+				KEY_UNICODE_VARIABLE to keySignature.getDisplayString(useUnicodeAccidentals = true, includeExplicitMajor = true),
+				KEY_TONIC_VARIABLE to keySignature.getTonicDisplayString(useUnicodeAccidentals = false),
+				KEY_TONIC_UNICODE_VARIABLE to keySignature.getTonicDisplayString(useUnicodeAccidentals = true),
+				KEY_MODE_VARIABLE to keySignature.mode,
+				KEY_MODE_NAME_VARIABLE to keySignature.modeName,
+				RELATIVE_KEY_VARIABLE to relativeKey.getDisplayString(useUnicodeAccidentals = false, includeExplicitMajor = true),
+				RELATIVE_KEY_UNICODE_VARIABLE to relativeKey.getDisplayString(useUnicodeAccidentals = true, includeExplicitMajor = true),
+				RELATIVE_KEY_TONIC_VARIABLE to relativeKey.getTonicDisplayString(useUnicodeAccidentals = false),
+				RELATIVE_KEY_TONIC_UNICODE_VARIABLE to relativeKey.getTonicDisplayString(useUnicodeAccidentals = true),
+				RELATIVE_KEY_MODE_VARIABLE to relativeKey.mode,
+				RELATIVE_KEY_MODE_NAME_VARIABLE to relativeKey.modeName
+			)
+		}
 
 		fun formatBpm(bpm: Double): String =
 			if (bpm <= 0.0) "0"

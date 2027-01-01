@@ -191,18 +191,9 @@ class CachedCloudCollection {
 					info.capo,
 					info.transposes
 				)?.also { keySig ->
-					variableValues.getOrPut(VariableTag.KEY_VARIABLE) { mutableSetOf() }
-						.add(keySig.getDisplayString(useUnicodeAccidentals = false, includeExplicitMajor = true))
-					variableValues.getOrPut(VariableTag.KEY_UNICODE_VARIABLE) { mutableSetOf() }
-						.add(keySig.getDisplayString(useUnicodeAccidentals = true, includeExplicitMajor = true))
-					variableValues.getOrPut(VariableTag.KEY_TONIC_VARIABLE) { mutableSetOf() }
-						.add(keySig.getTonicDisplayString(useUnicodeAccidentals = false))
-					variableValues.getOrPut(VariableTag.KEY_TONIC_UNICODE_VARIABLE) { mutableSetOf() }
-						.add(keySig.getTonicDisplayString(useUnicodeAccidentals = true))
-					variableValues.getOrPut(VariableTag.KEY_MODE_VARIABLE) { mutableSetOf() }
-						.add(keySig.mode)
-					variableValues.getOrPut(VariableTag.KEY_MODE_NAME_VARIABLE) { mutableSetOf() }
-						.add(keySig.modeName)
+					VariableTag.keyVariableValues(keySig).forEach { (name, value) ->
+						variableValues.getOrPut(name) { mutableSetOf() }.add(value)
+					}
 				}
 			}
 		}

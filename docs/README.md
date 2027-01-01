@@ -466,20 +466,26 @@ placeholder as optional so it resolves to an empty string instead of triggering 
 unset. Ad-hoc variables can be defined with `{var:name,value}` (or `{variable:name,value}`), and
 the following built-in variables are also provided automatically:
 
-| Variable          | Description                                                                                                                                                                                            |
-|-------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `title`           | The song title defined by `{title}`.                                                                                                                                                                   |
-| `symtitle`        | The song title with whitespace and invalid filename characters removed. Unlike other built-in variables, this can be overridden with `{var:symtitle,...}`.                                             |
-| `user`            | The configured “User Name” preference. Use `[[user?]]` to default to an empty string when no user name is set.                                                                                         |
-| `variation`       | The name of the currently active variation, or “Default” if no variations are defined. Cannot be used inside `{variations}` or in an `{audio}` tag that implicitly defines variations.                 |
-| `key`             | The song/variation’s key with ASCII accidentals (e.g. `A#`, `Ebm`, `CM`), taken from `{key}` or calculated from the chords and updated by any `{transpose}` tag or Play Song dialog transpose setting. |
-| `keyUnicode`      | Same as `key`, but using Unicode accidentals (`♯`/`♭`, e.g. `A♯`, `E♭m`).                                                                                                                          |
-| `keyTonic`        | The tonic note of the key without major/minor mode (e.g. `Eb`, `A#`), using ASCII accidentals.                                                                                                         |
-| `keyTonicUnicode` | Same as `keyTonic`, but using Unicode accidentals (`♯`/`♭`, e.g. `E♭`, `A♯`).                                                                                                                      |
-| `keyMode`         | The major/minor mode of the key: `""` for default major, `m` for minor, or `M` for an explicitly-defined major key (e.g. `CM`, `Cmaj`, `Cmajor`).                                                      |
-| `keyModeName`     | The full name of the key’s major/minor mode: `Major` or `Minor`.                                                                                                                                       |
-| `bpm`             | The initial `{bpm}` value of the song/variation (without trailing `.0`, e.g. `120` or `123.6`), or `0` if no `{bpm}` is defined.                                                                       |
-| `bpmInteger`      | Same as `bpm`, but rounded to the nearest integer (e.g. `123.6` becomes `124`), or `0` if no `{bpm}` is defined.                                                                                       |
+| Variable                  | Description                                                                                                                                                                                            |
+|---------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `title`                   | The song title defined by `{title}`.                                                                                                                                                                   |
+| `symtitle`                | The song title with whitespace and invalid filename characters removed. Unlike other built-in variables, this can be overridden with `{var:symtitle,...}`.                                             |
+| `user`                    | The configured “User Name” preference. Use `[[user?]]` to default to an empty string when no user name is set.                                                                                         |
+| `variation`               | The name of the currently active variation, or “Default” if no variations are defined. Cannot be used inside `{variations}` or in an `{audio}` tag that implicitly defines variations.                 |
+| `key`                     | The song/variation’s key with ASCII accidentals (e.g. `A#`, `Ebm`, `CM`), taken from `{key}` or calculated from the chords and updated by any `{transpose}` tag or Play Song dialog transpose setting. |
+| `keyUnicode`              | Same as `key`, but using Unicode accidentals (`♯`/`♭`, e.g. `A♯`, `E♭m`).                                                                                                                              |
+| `keyTonic`                | The tonic note of the key without major/minor mode (e.g. `Eb`, `A#`), using ASCII accidentals.                                                                                                         |
+| `keyTonicUnicode`         | Same as `keyTonic`, but using Unicode accidentals (`♯`/`♭`, e.g. `E♭`, `A♯`).                                                                                                                          |
+| `keyMode`                 | The major/minor mode of the key: `""` for default major, `m` for minor, or `M` for an explicitly-defined major key (e.g. `CM`, `Cmaj`, `Cmajor`).                                                      |
+| `keyModeName`             | The full name of the key’s major/minor mode: `Major` or `Minor`.                                                                                                                                       |
+| `relativeKey`             | The relative minor/major key with ASCII accidentals (e.g. `Am` for `C`, `Gb` for `Ebm`, `D#m` for `F#`).                                                                                               |
+| `relativeKeyUnicode`      | Same as `relativeKey`, but using Unicode accidentals (`♯`/`♭`, e.g. `G♭`, `D♯m`).                                                                                                                      |
+| `relativeKeyTonic`        | The tonic note of the relative key without major/minor mode (e.g. `A`, `Gb`, `D#`), using ASCII accidentals.                                                                                           |
+| `relativeKeyTonicUnicode` | Same as `relativeKeyTonic`, but using Unicode accidentals (`♯`/`♭`, e.g. `A`, `G♭`, `D♯`).                                                                                                             |
+| `relativeKeyMode`         | The major/minor mode of the relative key: `m` when the song key is major, or `""` when the song key is minor.                                                                                          |
+| `relativeKeyModeName`     | The full name of the relative key’s major/minor mode: `Minor` when the song key is major, or `Major` when the song key is minor.                                                                       |
+| `bpm`                     | The initial `{bpm}` value of the song/variation (without trailing `.0`, e.g. `120` or `123.6`), or `0` if no `{bpm}` is defined.                                                                       |
+| `bpmInteger`              | Same as `bpm`, but rounded to the nearest integer (e.g. `123.6` becomes `124`), or `0` if no `{bpm}` is defined.                                                                                       |
 
 ## Manual Mode
 
