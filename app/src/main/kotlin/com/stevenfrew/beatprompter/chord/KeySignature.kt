@@ -17,6 +17,22 @@ class KeySignature(
 			else -> ""
 		}
 
+	val modeName: String
+		get() = when (chord) {
+			is Chord -> if (chord.isMinor) "Minor" else "Major"
+			else -> "Major"
+		}
+
+	val relativeKey: KeySignature
+		get() = if ((chord as? Chord)?.isMinor == true) {
+			KeySignature(Chord(majorKey), this)
+		} else if (relativeMinor != null) {
+			KeySignature(Chord(relativeMinor, "m"), this)
+		} else {
+			val minorChord = Chord(chromaticScale[Math.floorMod(rank - 3, NUMBER_OF_KEYS)], "m")
+			valueOf(minorChord) ?: KeySignature(minorChord, this)
+		}
+
 	fun getTonicDisplayString(useUnicodeAccidentals: Boolean): String =
 		(chord as? Chord)?.root?.toDisplayString(
 			alwaysUseSharps = false,

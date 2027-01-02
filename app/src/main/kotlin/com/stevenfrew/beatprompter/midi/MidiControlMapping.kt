@@ -7,7 +7,13 @@ enum class MidiControlAction {
 	LineUp,
 	Left,
 	Right,
-	Volume
+	Volume,
+	DrumNextPattern,
+	DrumPreviousPattern,
+	DrumSelectPattern,
+	DrumFill,
+	DrumBreak,
+	DrumEnd
 }
 
 data class MidiControlMapping(
@@ -92,7 +98,13 @@ data class MidiControlMappings(
 	val lineUp: MidiControlMapping? = null,
 	val left: MidiControlMapping? = null,
 	val right: MidiControlMapping? = null,
-	val volume: MidiControlMapping? = null
+	val volume: MidiControlMapping? = null,
+	val drumNextPattern: MidiControlMapping? = null,
+	val drumPreviousPattern: MidiControlMapping? = null,
+	val drumSelectPattern: MidiControlMapping? = null,
+	val drumFill: MidiControlMapping? = null,
+	val drumBreak: MidiControlMapping? = null,
+	val drumEnd: MidiControlMapping? = null
 ) {
 	fun matchingActions(
 		controller: Byte,
@@ -107,5 +119,17 @@ data class MidiControlMappings(
 		if (right?.matches(controller, value, channel) == true) add(MidiControlAction.Right)
 		if (volume?.matches(controller, value, channel, ignoreValue = true) == true)
 			add(MidiControlAction.Volume)
+		if (drumNextPattern?.matches(controller, value, channel) == true)
+			add(MidiControlAction.DrumNextPattern)
+		if (drumPreviousPattern?.matches(controller, value, channel) == true)
+			add(MidiControlAction.DrumPreviousPattern)
+		if (drumSelectPattern?.matches(controller, value, channel, ignoreValue = true) == true)
+			add(MidiControlAction.DrumSelectPattern)
+		if (drumFill?.matches(controller, value, channel) == true)
+			add(MidiControlAction.DrumFill)
+		if (drumBreak?.matches(controller, value, channel) == true)
+			add(MidiControlAction.DrumBreak)
+		if (drumEnd?.matches(controller, value, channel) == true)
+			add(MidiControlAction.DrumEnd)
 	}
 }

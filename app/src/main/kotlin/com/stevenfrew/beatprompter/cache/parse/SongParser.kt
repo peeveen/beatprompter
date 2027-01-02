@@ -36,6 +36,14 @@ import com.stevenfrew.beatprompter.cache.parse.tag.song.ChordTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.CommentTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.CountTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.DeactivateMidiAliasesTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.DrumActionTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.DrumBreakBehaviorTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.DrumBreakTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.DrumEndTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.DrumFillBehaviorTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.DrumFillTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.DrumPatternTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.DrumsTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfChorusTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfHighlightTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfTabTag
@@ -80,12 +88,17 @@ import com.stevenfrew.beatprompter.chord.ChordMap
 import com.stevenfrew.beatprompter.chord.InvalidChordException
 import com.stevenfrew.beatprompter.chord.KeySignatureDefinition
 import com.stevenfrew.beatprompter.comm.midi.message.MidiMessage
+import com.stevenfrew.beatprompter.drums.DrumBeatPoint
+import com.stevenfrew.beatprompter.drums.DrumBreakBehavior
+import com.stevenfrew.beatprompter.drums.DrumFillBehavior
+import com.stevenfrew.beatprompter.drums.DrumTrackConfig
 import com.stevenfrew.beatprompter.events.Events
 import com.stevenfrew.beatprompter.graphics.DisplaySettings
 import com.stevenfrew.beatprompter.graphics.LineGraphic
 import com.stevenfrew.beatprompter.graphics.Rect
 import com.stevenfrew.beatprompter.graphics.ScreenString
 import com.stevenfrew.beatprompter.midi.BeatBlock
+import com.stevenfrew.beatprompter.midi.EventOffset
 import com.stevenfrew.beatprompter.midi.EventOffsetType
 import com.stevenfrew.beatprompter.midi.TriggerOutputContext
 import com.stevenfrew.beatprompter.midi.alias.AliasSet
@@ -97,6 +110,7 @@ import com.stevenfrew.beatprompter.song.event.BaseEvent
 import com.stevenfrew.beatprompter.song.event.BeatEvent
 import com.stevenfrew.beatprompter.song.event.ClickEvent
 import com.stevenfrew.beatprompter.song.event.CommentEvent
+import com.stevenfrew.beatprompter.song.event.DrumEvent
 import com.stevenfrew.beatprompter.song.event.EndEvent
 import com.stevenfrew.beatprompter.song.event.LineEvent
 import com.stevenfrew.beatprompter.song.event.LinkedEvent
@@ -169,7 +183,14 @@ import kotlin.math.roundToInt
 	FragmentTag::class,
 	TitleTag::class,
 	KeyTag::class,
-	CapoTag::class
+	CapoTag::class,
+	DrumsTag::class,
+	DrumPatternTag::class,
+	DrumFillTag::class,
+	DrumBreakTag::class,
+	DrumEndTag::class,
+	DrumFillBehaviorTag::class,
+	DrumBreakBehaviorTag::class
 )
 @IgnoreTags(
 	LegacyTag::class,
@@ -252,6 +273,14 @@ class SongParser(
 	private var pendingAudioTag: AudioTag? = null
 	private var pendingBeatStartTag: BeatStartTag? = null
 	private var audioTagIndex: Int = 0
+	private var drumFileTag: DrumsTag? = null
+	private var drumFileName: String? = null
+	private var drumKitOverride: String? = null
+	private var drumFillBehaviorOverride: DrumFillBehavior? = null
+	private var drumBreakBehaviorOverride: DrumBreakBehavior? = null
+	private val pendingStartupDrumTags = mutableListOf<DrumActionTag>()
+	private val pendingLineEndDrumFillTags = mutableListOf<DrumFillTag>()
+	private val collectedDrumActionTags = mutableListOf<DrumActionTag>()
 	private var emittedLineCount: Int = 0
 	private var timelineOnly: Boolean = false
 	private val syncTimelineBuilder = SyncTimelineBuilder()
@@ -564,6 +593,32 @@ class SongParser(
 							addError(ContentParsingError(it, R.string.midi_offset_before_first_line, blocksAutoSync = false))
 					}
 				}
+				is DrumsTag -> {
+					drumFileTag = it
+					drumFileName = it.drumFileName
+					if (it.kitOverride != null)
+						drumKitOverride = it.kitOverride
+				}
+				is DrumFillBehaviorTag -> drumFillBehaviorOverride = it.behavior
+				is DrumBreakBehaviorTag -> drumBreakBehaviorOverride = it.behavior
+				is DrumActionTag -> {
+					// On non-beat-mode lines (Manual/Smooth), ignore all drum action tags except
+					// an initial {drum_pattern} before or on the first line of the song.
+					val isBeatLine = currentLineBeatInfo.scrollMode === ScrollingMode.Beat
+					if (isBeatLine || (!stopAddingStartupItems && it is DrumPatternTag)) {
+						collectedDrumActionTags.add(it)
+						if (!timelineOnly && !muted && !songLoadInfo.noAudio) {
+							when {
+								!stopAddingStartupItems && !isLineContent && !isPause ->
+									pendingStartupDrumTags.add(it)
+								it is DrumFillTag && (isLineContent || isPause) ->
+									pendingLineEndDrumFillTags.add(it)
+								else ->
+									events.add(it.toDrumEvent(songTime))
+							}
+						}
+					}
+				}
 			}
 		}
 
@@ -651,6 +706,19 @@ class SongParser(
 			}
 			// Clear the pending tag.
 			pendingAudioTag = null
+
+			if (pendingStartupDrumTags.isNotEmpty()) {
+				val isBeatLine = currentLineBeatInfo.scrollMode === ScrollingMode.Beat
+				pendingStartupDrumTags
+					.filter { isBeatLine || it is DrumPatternTag }
+					.forEach { tag ->
+						if (tag is DrumFillTag)
+							pendingLineEndDrumFillTags.add(tag)
+						else
+							events.add(tag.toDrumEvent(songTime))
+					}
+				pendingStartupDrumTags.clear()
+			}
 
 			// Any comments or MIDI events from here will be part of the song,
 			// rather than startup events.
@@ -835,6 +903,10 @@ class SongParser(
 							else
 								songTime += lineDuration
 						}
+						if (pendingLineEndDrumFillTags.isNotEmpty() && pauseEvents == null) {
+							pendingLineEndDrumFillTags.forEach { events.add(it.toDrumEvent(songTime)) }
+							pendingLineEndDrumFillTags.clear()
+						}
 					}
 				}
 			}
@@ -844,6 +916,10 @@ class SongParser(
 					events.addAll(pauseEvents)
 				songTime += pauseTag.duration
 				syncTimelineBuilder.onPause(pauseTag.duration)
+				if (pendingLineEndDrumFillTags.isNotEmpty()) {
+					pendingLineEndDrumFillTags.forEach { events.add(it.toDrumEvent(songTime)) }
+					pendingLineEndDrumFillTags.clear()
+				}
 			}
 		}
 		if (!isLineContent || currentLineBeatInfo.scrollMode !== ScrollingMode.Beat || isPause)
@@ -881,6 +957,17 @@ class SongParser(
 		resolvedSyncWarnings.forEach { addError(it) }
 		val syncedSongContent = resolvedSyncedSongContent
 
+		// Get all required audio info and resolve timed offsets & drum configuration
+		// BEFORE building the start screen so any offset/drum errors are displayed.
+		val audioEvents = events.filterIsInstance<AudioEvent>()
+		// First of all, find beat events that have the "click" flag set and
+		// add a click event (necessary because we want to offset the click by
+		// the audio latency without offsetting the beat).
+		val eventsWithClicks = generateClickEvents(events)
+		// Now offset any MIDI or drum events that have an offset.
+		val midiOffsetEventList = offsetTimedEvents(eventsWithClicks)
+		val drumTrackConfig = buildDrumTrackConfig(audioEvents, midiOffsetEventList)
+
 		val startScreenStrings = createStartScreenStrings()
 		val totalStartScreenTextHeight = startScreenStrings.first.sumOf { it.height }
 
@@ -899,9 +986,6 @@ class SongParser(
 					0
 			else
 				0
-
-		// Get all required audio info ...
-		val audioEvents = events.filterIsInstance<AudioEvent>()
 
 		// Allocate graphics objects.
 		val maxGraphicsRequired = getMaximumGraphicsRequired(nativeDeviceSettings.screenSize.height)
@@ -940,13 +1024,7 @@ class SongParser(
 			beatCounterHeight - (extraMargin + beatCounterTextOverlayScreenString.descenderOffset.toFloat() + vMargin)
 		val songTitleHeaderLocation = PointF(x, y)
 
-		// First of all, find beat events that have the "click" flag set and
-		// add a click event (necessary because we want to offset the click by
-		// the audio latency without offsetting the beat).
-		val eventsWithClicks = generateClickEvents(events)
-		// Now offset any MIDI events that have an offset.
-		val midiOffsetEventList = offsetMIDIEvents(eventsWithClicks)
-		// And offset non-audio events by the audio latency offset.
+		// Offset non-audio events by the audio latency offset.
 		val audioLatencyCompensatedEventList =
 			compensateForAudioLatency(midiOffsetEventList, Utils.milliToNano(audioLatency))
 
@@ -1042,7 +1120,134 @@ class SongParser(
 			mutedFromStart,
 			variationBpm,
 			syncedSongContent,
-			songLoadInfo.manualClockBpm
+			songLoadInfo.manualClockBpm,
+			drumTrackConfig
+		)
+	}
+
+	private fun buildDrumTrackConfig(
+		audioEvents: List<AudioEvent>,
+		offsetEvents: List<BaseEvent>
+	): DrumTrackConfig? {
+		val fileName = drumFileName
+		if (fileName == null) {
+			collectedDrumActionTags.firstOrNull()?.also { tag ->
+				addError(ContentParsingError(tag, R.string.drums_directive_without_file, tag.name, blocksAutoSync = false))
+			}
+			return null
+		}
+		if (songLoadInfo.noAudio || mutedFromStart)
+			return null
+		val fileTag = drumFileTag!!
+		if (audioEvents.isNotEmpty()) {
+			addError(ContentParsingError(fileTag, R.string.drums_and_audio_mutually_exclusive, blocksAutoSync = false))
+			return null
+		}
+		val drumPatternFile = supportFileResolver.getDrumPatternFile(fileName)
+		if (drumPatternFile == null) {
+			addError(ContentParsingError(fileTag, R.string.drums_file_not_found, fileName, blocksAutoSync = false))
+			return null
+		}
+		val program = drumPatternFile.program
+		val kitName = drumKitOverride ?: program.kitName
+		val drumKitFile = supportFileResolver.getDrumKitFile(kitName)
+		if (drumKitFile == null) {
+			addError(ContentParsingError(fileTag, R.string.drum_file_unknown_kit, kitName, blocksAutoSync = false))
+			return null
+		}
+		val kit = drumKitFile.kit
+		val resolution = DrumProgramResolver.resolve(
+			program = program,
+			kit = kit,
+			supportFileResolver = supportFileResolver,
+			errorLineNumber = fileTag.lineNumber,
+			blocksAutoSync = false
+		)
+		resolution.errors.forEach { addError(it) }
+		val resolvedProgram = resolution.program
+		collectedDrumActionTags.forEach { tag ->
+			when (tag) {
+				is DrumPatternTag ->
+					if (resolvedProgram.getPattern(tag.patternId) == null)
+						addError(
+							ContentParsingError(
+								tag,
+								R.string.drums_unknown_pattern,
+								tag.patternId,
+								resolvedProgram.name,
+								blocksAutoSync = false
+							)
+						)
+				is DrumFillTag ->
+					if (tag.fillId != null && resolvedProgram.getFill(tag.fillId) == null)
+						addError(
+							ContentParsingError(
+								tag,
+								R.string.drums_unknown_fill,
+								tag.fillId,
+								resolvedProgram.name,
+								blocksAutoSync = false
+							)
+						)
+				else -> Unit
+			}
+		}
+
+		val sampleFiles = LinkedHashMap<String, java.io.File>()
+		val usedPieces = resolvedProgram.allSequences.flatMap { it.hits }.map { it.normalizedPieceName }.toSet()
+		kit.pieces.values.forEach { piece ->
+			if (!usedPieces.contains(piece.normalizedName))
+				return@forEach
+			val matches = supportFileResolver.getMappedAudioFiles(piece.normalizedAudioFilename)
+			when {
+				matches.isEmpty() || !matches.first().file.exists() ->
+					addError(
+						ContentParsingError(
+							fileTag,
+							R.string.drum_kit_missing_sample,
+							piece.audioFilename,
+							blocksAutoSync = false
+						)
+					)
+				matches.size > 1 ->
+					addError(
+						ContentParsingError(
+							fileTag,
+							R.string.multipleFilenameMatches,
+							piece.audioFilename,
+							blocksAutoSync = false
+						)
+					)
+				else -> sampleFiles[piece.normalizedName] = matches.first().file
+			}
+		}
+
+		val beatTimeline = offsetEvents
+			.asSequence()
+			.filterIsInstance<BeatEvent>()
+			.sortedBy { it.eventTime }
+			.map { DrumBeatPoint(it.eventTime, it.bpm) }
+			.toList()
+		val drumEvents = offsetEvents
+			.asSequence()
+			.filterIsInstance<DrumEvent>()
+			.sortedBy { it.eventTime }
+			.toList()
+		val fallbackBpm = songLoadInfo.manualClockBpm.takeIf { it > 0.0 }
+			?: variationBpm.takeIf { it > 0.0 }
+			?: resolvedProgram.defaultBpm.takeIf { it > 0.0 }
+			?: resolution.midiTempoBpm.takeIf { it > 0.0 }
+			?: DEFAULT_DRUM_BPM
+
+		return DrumTrackConfig(
+			program = resolvedProgram,
+			kit = kit,
+			sampleFiles = sampleFiles,
+			fillBehavior = drumFillBehaviorOverride ?: resolvedProgram.defaultFillBehavior,
+			breakBehavior = drumBreakBehaviorOverride ?: resolvedProgram.defaultBreakBehavior,
+			drumEvents = drumEvents,
+			beatTimeline = beatTimeline,
+			fallbackBpm = fallbackBpm
 		)
 	}
 
@@ -1655,68 +1860,73 @@ class SongParser(
 	}
 
 	/**
-	 * Each MIDIEvent might have an offset. Process that here.
+	 * Each MIDIEvent or DrumEvent might have an offset. Process that here.
 	 */
-	private fun offsetMIDIEvents(
+	private fun offsetTimedEvents(
 		events: List<BaseEvent>
 	): List<BaseEvent> {
 		val beatEvents =
 			events.asSequence().filterIsInstance<BeatEvent>().sortedBy { it.eventTime }.toList()
 		return events.map {
-			if (it is MidiEvent)
-				offsetMIDIEvent(it, beatEvents)
-			else
-				it
+			when (it) {
+				is MidiEvent -> MidiEvent(
+					computeOffsetTime(it.eventTime, it.offset, beatEvents, R.string.midi_offset_is_before_start_of_song),
+					it.messages
+				)
+				is DrumEvent -> DrumEvent(
+					computeOffsetTime(it.eventTime, it.offset, beatEvents, R.string.drums_offset_before_start_of_song),
+					it.action
+				)
+				else -> it
+			}
 		}
 	}
 
-	/**
-	 * Each MIDIEvent might have an offset. Process that here.
-	 */
-	private fun offsetMIDIEvent(
-		midiEvent: MidiEvent,
-		beatEvents: List<BeatEvent>
-	): MidiEvent =
-		if (midiEvent.offset.amount != 0) {
-			// OK, this event needs moved.
-			var newTime: Long = -1
-			if (midiEvent.offset.offsetType === EventOffsetType.Milliseconds) {
-				val offset = Utils.milliToNano(midiEvent.offset.amount)
-				newTime = midiEvent.eventTime + offset
-			} else {
-				// Offset by beat count.
-				val beatCount = midiEvent.offset.amount
-				val beatsBeforeOrAfterThisMIDIEvent = beatEvents.filter {
-					if (beatCount >= 0)
-						it.eventTime > midiEvent.eventTime
-					else
-						it.eventTime < midiEvent.eventTime
-				}
-				val beatsInOrder =
-					if (beatCount < 0)
-						beatsBeforeOrAfterThisMIDIEvent.reversed()
-					else
-						beatsBeforeOrAfterThisMIDIEvent
-				val beatWeWant = beatsInOrder.asSequence().take(beatCount.absoluteValue).lastOrNull()
-				if (beatWeWant != null)
-					newTime = beatWeWant.eventTime
+	private fun computeOffsetTime(
+		eventTime: Long,
+		offset: EventOffset,
+		beatEvents: List<BeatEvent>,
+		beforeStartErrorResId: Int
+	): Long {
+		if (offset.amount == 0)
+			return eventTime
+		var newTime: Long = -1
+		if (offset.offsetType === EventOffsetType.Milliseconds) {
+			val offsetNano = Utils.milliToNano(offset.amount)
+			newTime = eventTime + offsetNano
+		} else {
+			val beatCount = offset.amount
+			val beatsBeforeOrAfter = beatEvents.filter {
+				if (beatCount >= 0)
+					it.eventTime > eventTime
+				else
+					it.eventTime < eventTime
 			}
-			if (newTime < 0) {
-				addError(
-					ContentParsingError(
-						midiEvent.offset.sourceFileLineNumber,
-						midiEvent.offset.sourceFile,
-						R.string.midi_offset_is_before_start_of_song,
-						blocksAutoSync = false
-					)
+			val beatsInOrder =
+				if (beatCount < 0)
+					beatsBeforeOrAfter.reversed()
+				else
+					beatsBeforeOrAfter
+			val beatWeWant = beatsInOrder.asSequence().take(beatCount.absoluteValue).lastOrNull()
+			if (beatWeWant != null)
+				newTime = beatWeWant.eventTime
+		}
+		if (newTime < 0) {
+			addError(
+				ContentParsingError(
+					offset.sourceFileLineNumber,
+					offset.sourceFile,
+					beforeStartErrorResId,
+					blocksAutoSync = false
 				)
-				newTime = 0
-			}
-			MidiEvent(newTime, midiEvent.messages)
-		} else
-			midiEvent
+			)
+			newTime = 0
+		}
+		return newTime
+	}
 
 	companion object {
+		private const val DEFAULT_DRUM_BPM = 120.0
 		private val ONE_DECISECOND_IN_NANOSECONDS = Utils.milliToNano(100)
 
 		private const val DEFAULT_START_SCREEN_COMMENT_COLOR = Color.WHITE
@@ -1730,7 +1940,7 @@ class SongParser(
 		private const val START_SCREEN_TAP_TO_START_COLOR = Color.GREEN
 
 		private fun BaseEvent.shouldCompensateForAudioLatency(lineEventFound: Boolean): Boolean =
-			!(this is AudioEvent || this is StartEvent || this is ClickEvent || (this is LineEvent && !lineEventFound))
+			!(this is AudioEvent || this is DrumEvent || this is StartEvent || this is ClickEvent || (this is LineEvent && !lineEventFound))
 
 		private fun compensateForAudioLatency(
 			events: List<BaseEvent>,

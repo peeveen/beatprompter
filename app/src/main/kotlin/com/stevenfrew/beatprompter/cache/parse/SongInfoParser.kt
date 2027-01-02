@@ -27,6 +27,13 @@ import com.stevenfrew.beatprompter.cache.parse.tag.song.CommentTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.ConditionalSectionType
 import com.stevenfrew.beatprompter.cache.parse.tag.song.CountTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.DeactivateMidiAliasesTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.DrumBreakBehaviorTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.DrumBreakTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.DrumEndTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.DrumFillBehaviorTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.DrumFillTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.DrumPatternTag
+import com.stevenfrew.beatprompter.cache.parse.tag.song.DrumsTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfHighlightTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfTabTag
 import com.stevenfrew.beatprompter.cache.parse.tag.song.EndOfUserExclusionTag
@@ -127,7 +134,14 @@ import kotlin.reflect.KClass
 	EndOfHighlightTag::class,
 	ActivateMidiAliasesTag::class,
 	DeactivateMidiAliasesTag::class,
-	MuteTag::class
+	MuteTag::class,
+	DrumsTag::class,
+	DrumPatternTag::class,
+	DrumFillTag::class,
+	DrumBreakTag::class,
+	DrumEndTag::class,
+	DrumFillBehaviorTag::class,
+	DrumBreakBehaviorTag::class
 )
 /**
  * Song file parser. This returns ENOUGH information to display the songs in the song list.

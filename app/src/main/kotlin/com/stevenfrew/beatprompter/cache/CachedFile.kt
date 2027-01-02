@@ -2,6 +2,8 @@ package com.stevenfrew.beatprompter.cache
 
 import com.stevenfrew.beatprompter.cache.parse.AudioFileParser
 import com.stevenfrew.beatprompter.cache.parse.CircularIncludeException
+import com.stevenfrew.beatprompter.cache.parse.DrumKitFileParser
+import com.stevenfrew.beatprompter.cache.parse.DrumPatternFileParser
 import com.stevenfrew.beatprompter.cache.parse.FragmentFileParser
 import com.stevenfrew.beatprompter.cache.parse.FragmentNotFoundException
 import com.stevenfrew.beatprompter.cache.parse.ImageFileParser
@@ -10,6 +12,7 @@ import com.stevenfrew.beatprompter.cache.parse.InlineIncludeException
 import com.stevenfrew.beatprompter.cache.parse.InvalidBeatPrompterFileException
 import com.stevenfrew.beatprompter.cache.parse.MidiAliasFileParser
 import com.stevenfrew.beatprompter.cache.parse.MidiCommandPaletteFileParser
+import com.stevenfrew.beatprompter.cache.parse.MidiFileParser
 import com.stevenfrew.beatprompter.cache.parse.SetListFileParser
 import com.stevenfrew.beatprompter.cache.parse.SongInfoParser
 import com.stevenfrew.beatprompter.cache.parse.TextContentProvider
@@ -89,35 +92,53 @@ open class CachedFile : CachedItem, TextContentProvider {
 			}
 
 		fun createCachedCloudFile(result: SuccessfulDownloadResult): CachedFile =
-			try {
-				AudioFileParser(result.cachedCloudFile).parse()
-			} catch (_: InvalidBeatPrompterFileException) {
+			createCachedCloudFile(result.cachedCloudFile)
+
+		fun createCachedCloudFile(cachedFile: CachedFile): CachedFile =
+			if (!cachedFile.file.exists())
+				IrrelevantFile(cachedFile)
+			else
 				try {
-					ImageFileParser(result.cachedCloudFile).parse()
+					MidiFileParser(cachedFile).parse()
 				} catch (_: InvalidBeatPrompterFileException) {
 					try {
-						FragmentFileParser(result.cachedCloudFile).parse()
+						AudioFileParser(cachedFile).parse()
 					} catch (_: InvalidBeatPrompterFileException) {
 						try {
-							MidiAliasFileParser(result.cachedCloudFile).parse()
+							ImageFileParser(cachedFile).parse()
 						} catch (_: InvalidBeatPrompterFileException) {
 							try {
-								MidiCommandPaletteFileParser(result.cachedCloudFile).parse()
+								FragmentFileParser(cachedFile).parse()
 							} catch (_: InvalidBeatPrompterFileException) {
 								try {
-									SongInfoParser(result.cachedCloudFile).parse()
+									MidiAliasFileParser(cachedFile).parse()
 								} catch (_: InvalidBeatPrompterFileException) {
 									try {
-										SetListFileParser(result.cachedCloudFile).parse()
+										MidiCommandPaletteFileParser(cachedFile).parse()
 									} catch (_: InvalidBeatPrompterFileException) {
-										IrrelevantFile(result.cachedCloudFile)
+										try {
+											DrumKitFileParser(cachedFile).parse()
+										} catch (_: InvalidBeatPrompterFileException) {
+											try {
+												DrumPatternFileParser(cachedFile).parse()
+											} catch (_: InvalidBeatPrompterFileException) {
+												try {
+													SongInfoParser(cachedFile).parse()
+												} catch (_: InvalidBeatPrompterFileException) {
+													try {
+														SetListFileParser(cachedFile).parse()
+													} catch (_: InvalidBeatPrompterFileException) {
+														IrrelevantFile(cachedFile)
+													}
+												}
+											}
+										}
 									}
 								}
 							}
 						}
 					}
 				}
-			}
 
 		fun expandIncludes(
 			lines: List<SourceLine>,

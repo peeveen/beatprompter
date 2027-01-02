@@ -96,11 +96,11 @@ class TestKeyPlaceholders {
 			"""
 			{title: A Sharp Song}
 			{key: A#}
-			[[key]]|[[keyUnicode]]|[[keyTonic]]|[[keyTonicUnicode]]|[[keyMode]]
+			[[key]]|[[keyUnicode]]|[[keyTonic]]|[[keyTonicUnicode]]|[[keyMode]]|[[keyModeName]]
 			"""
 		)
 		assertTrue(aSharpErrors.isEmpty(), "Unexpected errors: $aSharpErrors")
-		assertEquals(listOf("A#|A♯|A#|A♯|"), aSharpLines)
+		assertEquals(listOf("A#|A♯|A#|A♯||Major"), aSharpLines)
 
 		// Minor with flat (Ebm)
 		val [ebmLines, ebmErrors] = parseTextLines(
@@ -108,11 +108,11 @@ class TestKeyPlaceholders {
 			"""
 			{title: Ebm Song}
 			{key: Ebm}
-			[[key]]|[[keyUnicode]]|[[keyTonic]]|[[keyTonicUnicode]]|[[keyMode]]
+			[[key]]|[[keyUnicode]]|[[keyTonic]]|[[keyTonicUnicode]]|[[keyMode]]|[[keyModeName]]
 			"""
 		)
 		assertTrue(ebmErrors.isEmpty(), "Unexpected errors: $ebmErrors")
-		assertEquals(listOf("Ebm|E♭m|Eb|E♭|m"), ebmLines)
+		assertEquals(listOf("Ebm|E♭m|Eb|E♭|m|Minor"), ebmLines)
 
 		// Unicode input in {key} still produces ASCII for key/keyTonic and Unicode for Unicode variants
 		val [unicodeInputLines, unicodeInputErrors] = parseTextLines(
@@ -120,11 +120,11 @@ class TestKeyPlaceholders {
 			"""
 			{title: Unicode Input}
 			{key: E♭m}
-			[[key]]|[[keyUnicode]]|[[keyTonic]]|[[keyTonicUnicode]]|[[keyMode]]
+			[[key]]|[[keyUnicode]]|[[keyTonic]]|[[keyTonicUnicode]]|[[keyMode]]|[[keyModeName]]
 			"""
 		)
 		assertTrue(unicodeInputErrors.isEmpty(), "Unexpected errors: $unicodeInputErrors")
-		assertEquals(listOf("Ebm|E♭m|Eb|E♭|m"), unicodeInputLines)
+		assertEquals(listOf("Ebm|E♭m|Eb|E♭|m|Minor"), unicodeInputLines)
 
 		// Explicit major ("M", "maj", "major")
 		for (keyDef in listOf("F#M", "F#maj", "F#major")) {
@@ -133,27 +133,27 @@ class TestKeyPlaceholders {
 				"""
 				{title: Explicit Major}
 				{key: $keyDef}
-				[[key]]|[[keyUnicode]]|[[keyTonic]]|[[keyTonicUnicode]]|[[keyMode]]
+				[[key]]|[[keyUnicode]]|[[keyTonic]]|[[keyTonicUnicode]]|[[keyMode]]|[[keyModeName]]
 				"""
 			)
 			assertTrue(majErrors.isEmpty(), "Unexpected errors for $keyDef: $majErrors")
-			assertEquals(listOf("F#M|F♯M|F#|F♯|M"), majLines, "Failed for {key: $keyDef}")
+			assertEquals(listOf("F#M|F♯M|F#|F♯|M|Major"), majLines, "Failed for {key: $keyDef}")
 		}
 
 		// Enharmonic sharp keys preserved verbatim without collapsing to flat equivalents
 		for ([keyDef, expected] in listOf(
-			"F#" to "F#|F♯|F#|F♯|",
-			"C#" to "C#|C♯|C#|C♯|",
-			"D#m" to "D#m|D♯m|D#|D♯|m",
-			"A#m" to "A#m|A♯m|A#|A♯|m",
-			"Cb" to "Cb|C♭|Cb|C♭|"
+			"F#" to "F#|F♯|F#|F♯||Major",
+			"C#" to "C#|C♯|C#|C♯||Major",
+			"D#m" to "D#m|D♯m|D#|D♯|m|Minor",
+			"A#m" to "A#m|A♯m|A#|A♯|m|Minor",
+			"Cb" to "Cb|C♭|Cb|C♭||Major"
 		)) {
 			val [lines, errors] = parseTextLines(
 				"key_enharmonic_$keyDef",
 				"""
 				{title: Enharmonic}
 				{key: $keyDef}
-				[[key]]|[[keyUnicode]]|[[keyTonic]]|[[keyTonicUnicode]]|[[keyMode]]
+				[[key]]|[[keyUnicode]]|[[keyTonic]]|[[keyTonicUnicode]]|[[keyMode]]|[[keyModeName]]
 				"""
 			)
 			assertTrue(errors.isEmpty(), "Unexpected errors for $keyDef: $errors")
@@ -192,8 +192,8 @@ class TestKeyPlaceholders {
 			"""
 			{title: Inferred Minor}
 			{audio: track_[[key]].mp3}
-			{c: Intro [[keyUnicode]] ([[keyTonic]] / [[keyMode]])}
-			[Ebm7]Line in [[key]] / [[keyUnicode]] / [[keyTonic]] / [[keyTonicUnicode]] / [[keyMode]]
+			{c: Intro [[keyUnicode]] ([[keyTonic]] / [[keyMode]] / [[keyModeName]])}
+			[Ebm7]Line in [[key]] / [[keyUnicode]] / [[keyTonic]] / [[keyTonicUnicode]] / [[keyMode]] / [[keyModeName]]
 			"""
 		)
 		val [minorSong, minorErrors] = TestUtils.parseSong(minorFile) { songInfo ->
@@ -201,22 +201,22 @@ class TestKeyPlaceholders {
 			assertEquals(listOf("track_ebm.mp3"), songInfo.getAudioFiles(songInfo.defaultVariation))
 		}
 		assertTrue(minorErrors.isEmpty(), "Unexpected errors: $minorErrors")
-		assertTrue(minorSong.startScreenStrings.any { it.text == "Intro E♭m (Eb / m)" })
+		assertTrue(minorSong.startScreenStrings.any { it.text == "Intro E♭m (Eb / m / Minor)" })
 		assertEquals(
-			listOf("Line in Ebm / E♭m / Eb / E♭ / m"),
+			listOf("Line in Ebm / E♭m / Eb / E♭ / m / Minor"),
 			minorSong.lines.filterIsInstance<TextLine>().map { it.text }
 		)
 
-		// Inferred major key from [Cmaj7] uses default major mode "" (NOT "M")
+		// Inferred major key from [Cmaj7] uses default major mode "" (NOT "M"), while keyModeName is "Major"
 		val [maj7Lines, maj7Errors] = parseTextLines(
 			"key_inferred_maj7",
 			"""
 			{title: Inferred Maj7}
-			[Cmaj7][[key]]|[[keyTonic]]|[[keyMode]]
+			[Cmaj7][[key]]|[[keyTonic]]|[[keyMode]]|[[keyModeName]]
 			"""
 		)
 		assertTrue(maj7Errors.isEmpty(), "Unexpected errors: $maj7Errors")
-		assertEquals(listOf("C|C|"), maj7Lines)
+		assertEquals(listOf("C|C||Major"), maj7Lines)
 
 		// Inferred key with {capo: 2}
 		val [capoLines, capoErrors] = parseTextLines(
@@ -224,11 +224,11 @@ class TestKeyPlaceholders {
 			"""
 			{title: Capo Inferred}
 			{capo: 2}
-			[G][[key]]|[[keyTonic]]|[[keyMode]]
+			[G][[key]]|[[keyTonic]]|[[keyMode]]|[[keyModeName]]
 			"""
 		)
 		assertTrue(capoErrors.isEmpty(), "Unexpected errors: $capoErrors")
-		assertEquals(listOf("A|A|"), capoLines)
+		assertEquals(listOf("A|A||Major"), capoLines)
 
 		// Inferred key with {capo: 2} + {transpose: -2} -> sounding key remains A
 		val [capoTransposeLines, capoTransposeErrors] = parseTextLines(
@@ -237,11 +237,11 @@ class TestKeyPlaceholders {
 			{title: Capo Plus Transpose}
 			{capo: 2}
 			{transpose: -2}
-			[A][[key]]|[[keyTonic]]|[[keyMode]]
+			[A][[key]]|[[keyTonic]]|[[keyMode]]|[[keyModeName]]
 			"""
 		)
 		assertTrue(capoTransposeErrors.isEmpty(), "Unexpected errors: $capoTransposeErrors")
-		assertEquals(listOf("A|A|"), capoTransposeLines)
+		assertEquals(listOf("A|A||Major"), capoTransposeLines)
 	}
 
 	@Test
@@ -283,16 +283,16 @@ class TestKeyPlaceholders {
 			{title: Target Key Transpose}
 			{key: G}
 			{transpose: D}
-			[G]After target key: [[key]]|[[keyTonic]]|[[keyMode]]
+			[G]After target key: [[key]]|[[keyTonic]]|[[keyMode]]|[[keyModeName]]
 			{transpose: AM}
-			[G]After explicit major target: [[key]]|[[keyTonic]]|[[keyMode]]
+			[G]After explicit major target: [[key]]|[[keyTonic]]|[[keyMode]]|[[keyModeName]]
 		"""
 		val [targetLines, targetErrors] = parseTextLines("key_target_2", targetKeyContent, transposeShift = 2)
 		assertTrue(targetErrors.isEmpty(), "Unexpected errors: $targetErrors")
 		assertEquals(
 			listOf(
-				"After target key: E|E|",
-				"After explicit major target: BM|B|M"
+				"After target key: E|E||Major",
+				"After explicit major target: BM|B|M|Major"
 			),
 			targetLines
 		)
@@ -304,11 +304,11 @@ class TestKeyPlaceholders {
 			{title: Transpose Before Key}
 			{transpose: +2}
 			{key: A#}
-			[[key]]|[[keyUnicode]]|[[keyTonic]]|[[keyTonicUnicode]]|[[keyMode]]
+			[[key]]|[[keyUnicode]]|[[keyTonic]]|[[keyTonicUnicode]]|[[keyMode]]|[[keyModeName]]
 			"""
 		)
 		assertTrue(transposeBeforeKeyErrors.isEmpty(), "Unexpected errors: $transposeBeforeKeyErrors")
-		assertEquals(listOf("C|C|C|C|"), transposeBeforeKeyLines)
+		assertEquals(listOf("C|C|C|C||Major"), transposeBeforeKeyLines)
 	}
 
 	@Test
@@ -407,11 +407,11 @@ class TestKeyPlaceholders {
 			"key_none_optional",
 			"""
 			{title: Lyrics Only Optional}
-			[[key?]]|[[keyUnicode?]]|[[keyTonic?]]|[[keyTonicUnicode?]]|[[keyMode?]]
+			[[key?]]|[[keyUnicode?]]|[[keyTonic?]]|[[keyTonicUnicode?]]|[[keyMode?]]|[[keyModeName?]]|[[relativeKey?]]|[[relativeKeyUnicode?]]|[[relativeKeyTonic?]]|[[relativeKeyTonicUnicode?]]|[[relativeKeyMode?]]|[[relativeKeyModeName?]]
 			"""
 		)
 		assertTrue(optErrors.isEmpty(), "Unexpected errors: $optErrors")
-		assertEquals(listOf("||||"), optLines)
+		assertEquals(listOf("|||||||||||"), optLines)
 
 		// Required key placeholder reports placeholder_not_yet_available when song has no key or chords
 		val reqFile = tempSongFile(
@@ -429,7 +429,20 @@ class TestKeyPlaceholders {
 		)
 
 		// Redefining any built-in key variable via {var:...} is rejected as reserved
-		for (reserved in listOf("key", "keyUnicode", "keyTonic", "keyTonicUnicode", "keyMode")) {
+		for (reserved in listOf(
+			"key",
+			"keyUnicode",
+			"keyTonic",
+			"keyTonicUnicode",
+			"keyMode",
+			"keyModeName",
+			"relativeKey",
+			"relativeKeyUnicode",
+			"relativeKeyTonic",
+			"relativeKeyTonicUnicode",
+			"relativeKeyMode",
+			"relativeKeyModeName"
+		)) {
 			val resFile = tempSongFile(
 				"key_reserved_$reserved",
 				"""
@@ -448,12 +461,126 @@ class TestKeyPlaceholders {
 	}
 
 	@Test
+	fun testRelativeKeyPlaceholders() {
+		// Major -> relative minor (standard, explicit major, enharmonic, and sharp-only keys)
+		for ([keyDef, expected] in listOf(
+			"C" to "Am|Am|A|A|m|Minor",
+			"CM" to "Am|Am|A|A|m|Minor",
+			"Cmaj" to "Am|Am|A|A|m|Minor",
+			"Cmajor" to "Am|Am|A|A|m|Minor",
+			"G" to "Em|Em|E|E|m|Minor",
+			"D" to "Bm|Bm|B|B|m|Minor",
+			"A" to "F#m|F♯m|F#|F♯|m|Minor",
+			"E" to "C#m|C♯m|C#|C♯|m|Minor",
+			"B" to "G#m|G♯m|G#|G♯|m|Minor",
+			"F#" to "D#m|D♯m|D#|D♯|m|Minor",
+			"C#" to "A#m|A♯m|A#|A♯|m|Minor",
+			"F" to "Dm|Dm|D|D|m|Minor",
+			"Bb" to "Gm|Gm|G|G|m|Minor",
+			"Eb" to "Cm|Cm|C|C|m|Minor",
+			"Ab" to "Fm|Fm|F|F|m|Minor",
+			"Db" to "Bbm|B♭m|Bb|B♭|m|Minor",
+			"Gb" to "Ebm|E♭m|Eb|E♭|m|Minor",
+			"Cb" to "Abm|A♭m|Ab|A♭|m|Minor",
+			"D#" to "Cm|Cm|C|C|m|Minor",
+			"G#" to "Fm|Fm|F|F|m|Minor",
+			"A#" to "Gm|Gm|G|G|m|Minor"
+		)) {
+			val [lines, errors] = parseTextLines(
+				"rel_major_$keyDef",
+				"""
+				{title: Relative Minor of $keyDef}
+				{key: $keyDef}
+				[[relativeKey]]|[[relativeKeyUnicode]]|[[relativeKeyTonic]]|[[relativeKeyTonicUnicode]]|[[relativeKeyMode]]|[[relativeKeyModeName]]
+				"""
+			)
+			assertTrue(errors.isEmpty(), "Unexpected errors for $keyDef: $errors")
+			assertEquals(listOf(expected), lines, "Failed for {key: $keyDef}")
+		}
+
+		// Minor -> relative major (ASCII and Unicode input)
+		for ([keyDef, expected] in listOf(
+			"Am" to "C|C|C|C||Major",
+			"Em" to "G|G|G|G||Major",
+			"F#m" to "A|A|A|A||Major",
+			"C#m" to "E|E|E|E||Major",
+			"G#m" to "B|B|B|B||Major",
+			"D#m" to "F#|F♯|F#|F♯||Major",
+			"A#m" to "C#|C♯|C#|C♯||Major",
+			"Dm" to "F|F|F|F||Major",
+			"Gm" to "Bb|B♭|Bb|B♭||Major",
+			"Cm" to "Eb|E♭|Eb|E♭||Major",
+			"Fm" to "Ab|A♭|Ab|A♭||Major",
+			"Bbm" to "Db|D♭|Db|D♭||Major",
+			"Ebm" to "Gb|G♭|Gb|G♭||Major",
+			"E♭m" to "Gb|G♭|Gb|G♭||Major",
+			"Abm" to "Cb|C♭|Cb|C♭||Major"
+		)) {
+			val [lines, errors] = parseTextLines(
+				"rel_minor_$keyDef",
+				"""
+				{title: Relative Major of $keyDef}
+				{key: $keyDef}
+				[[relativeKey]]|[[relativeKeyUnicode]]|[[relativeKeyTonic]]|[[relativeKeyTonicUnicode]]|[[relativeKeyMode]]|[[relativeKeyModeName]]
+				"""
+			)
+			assertTrue(errors.isEmpty(), "Unexpected errors for $keyDef: $errors")
+			assertEquals(listOf(expected), lines, "Failed for {key: $keyDef}")
+		}
+
+		// Transposes update relative key variables alongside key variables
+		val [transposeLines, transposeErrors] = parseTextLines(
+			"rel_transpose",
+			"""
+			{title: Relative Key Transpose}
+			{key: Ebm}
+			[[key]]->[[relativeKey]]|[[relativeKeyUnicode]]|[[relativeKeyModeName]]
+			{transpose: +2}
+			[Ebm][[key]]->[[relativeKey]]|[[relativeKeyUnicode]]|[[relativeKeyModeName]]
+			{transpose: +1}
+			[Ebm][[key]]->[[relativeKey]]|[[relativeKeyUnicode]]|[[relativeKeyModeName]]
+			""",
+			transposeShift = 0
+		)
+		assertTrue(transposeErrors.isEmpty(), "Unexpected errors: $transposeErrors")
+		assertEquals(
+			listOf(
+				"Ebm->Gb|G♭|Major",
+				"Fm->Ab|A♭|Major",
+				"F#m->A|A|Major"
+			),
+			transposeLines
+		)
+
+		// Forward reference before inferred chord resolves relative key variables
+		val inferredFile = tempSongFile(
+			"rel_inferred_forward",
+			"""
+			{title: Relative Inferred}
+			{audio: track_[[relativeKey]].mp3}
+			{c: Relative [[relativeKeyUnicode]] ([[relativeKeyModeName]])}
+			[Ebm7]Key [[key]] / Relative [[relativeKey]]
+			"""
+		)
+		val [inferredSong, inferredErrors] = TestUtils.parseSong(inferredFile) { songInfo ->
+			assertTrue(songInfo.errors.isEmpty(), "Unexpected SongInfo errors: ${songInfo.errors}")
+			assertEquals(listOf("track_gb.mp3"), songInfo.getAudioFiles(songInfo.defaultVariation))
+		}
+		assertTrue(inferredErrors.isEmpty(), "Unexpected errors: $inferredErrors")
+		assertTrue(inferredSong.startScreenStrings.any { it.text == "Relative G♭ (Major)" })
+		assertEquals(
+			listOf("Key Ebm / Relative Gb"),
+			inferredSong.lines.filterIsInstance<TextLine>().map { it.text }
+		)
+	}
+
+	@Test
 	fun testKeyPlaceholderInFragmentIncludeAndDependencyDiscovery() {
 		val fragEb = createFragmentFile(
-			"KeyFrag_Eb",
+			"KeyFrag_Eb_Minor_Gb_Major",
 			"""
-			{fragment: KeyFrag_Eb}
-			Fragment for [[keyUnicode]]
+			{fragment: KeyFrag_Eb_Minor_Gb_Major}
+			Fragment for [[keyUnicode]] ([[keyModeName]]) / [[relativeKeyUnicode]] ([[relativeKeyModeName]])
 			"""
 		)
 		val songFile = tempSongFile(
@@ -461,7 +588,7 @@ class TestKeyPlaceholders {
 			"""
 			{title: Key Fragment Song}
 			{key: Ebm}
-			{include: KeyFrag_[[keyTonic]]}
+			{include: KeyFrag_[[keyTonic]]_[[keyModeName]]_[[relativeKeyTonic]]_[[relativeKeyModeName]]}
 			[Ebm]Main line
 			"""
 		)
@@ -470,12 +597,12 @@ class TestKeyPlaceholders {
 			val parsedInfo = SongInfoParser(cachedFile).parse()
 			assertTrue(parsedInfo.errors.isEmpty(), "Unexpected SongInfo errors: ${parsedInfo.errors}")
 			val referenced = Cache.cachedCloudItems.getReferencedFragmentFiles(parsedInfo)
-			assertTrue(referenced.any { it.id == fragEb.id }, "Expected KeyFrag_Eb in referenced fragments")
+			assertTrue(referenced.any { it.id == fragEb.id }, "Expected KeyFrag_Eb_Minor_Gb_Major in referenced fragments")
 
 			val [song, errors] = TestUtils.parseSong(songFile)
 			assertTrue(errors.isEmpty(), "Unexpected errors: $errors")
 			assertEquals(
-				listOf("Fragment for E♭m", "Main line"),
+				listOf("Fragment for E♭m (Minor) / G♭ (Major)", "Main line"),
 				song.lines.filterIsInstance<TextLine>().map { it.text }
 			)
 		}

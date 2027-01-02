@@ -66,4 +66,63 @@
 		android:title="@string/pref_midiControlVolume_title"
 		app:iconSpaceReserved="false"
 		sf:isContinuous="true" />
+	<PreferenceCategory
+		android:title="@string/pref_midiControlDrumCategory_title"
+		app:iconSpaceReserved="false">
+		<com.stevenfrew.beatprompter.ui.pref.MidiControlMappingPreference
+			android:defaultValue=""
+			android:dialogLayout="@layout/midi_control_mapping_dialog"
+			android:key="@string/pref_midiControlDrumNextPattern_key"
+			android:negativeButtonText="@android:string/cancel"
+			android:positiveButtonText="@android:string/ok"
+			android:summary="@string/pref_midiControlDrumNextPattern_summary"
+			android:title="@string/pref_midiControlDrumNextPattern_title"
+			app:iconSpaceReserved="false" />
+		<com.stevenfrew.beatprompter.ui.pref.MidiControlMappingPreference
+			android:defaultValue=""
+			android:dialogLayout="@layout/midi_control_mapping_dialog"
+			android:key="@string/pref_midiControlDrumPrevPattern_key"
+			android:negativeButtonText="@android:string/cancel"
+			android:positiveButtonText="@android:string/ok"
+			android:summary="@string/pref_midiControlDrumPrevPattern_summary"
+			android:title="@string/pref_midiControlDrumPrevPattern_title"
+			app:iconSpaceReserved="false" />
+		<com.stevenfrew.beatprompter.ui.pref.MidiControlMappingPreference
+			android:defaultValue=""
+			android:dialogLayout="@layout/midi_control_mapping_dialog"
+			android:key="@string/pref_midiControlDrumSelectPattern_key"
+			android:negativeButtonText="@android:string/cancel"
+			android:positiveButtonText="@android:string/ok"
+			android:summary="@string/pref_midiControlDrumSelectPattern_summary"
+			android:title="@string/pref_midiControlDrumSelectPattern_title"
+			app:iconSpaceReserved="false"
+			sf:isContinuous="true" />
+		<com.stevenfrew.beatprompter.ui.pref.MidiControlMappingPreference
+			android:defaultValue=""
+			android:dialogLayout="@layout/midi_control_mapping_dialog"
+			android:key="@string/pref_midiControlDrumFill_key"
+			android:negativeButtonText="@android:string/cancel"
+			android:positiveButtonText="@android:string/ok"
+			android:summary="@string/pref_midiControlDrumFill_summary"
+			android:title="@string/pref_midiControlDrumFill_title"
+			app:iconSpaceReserved="false" />
+		<com.stevenfrew.beatprompter.ui.pref.MidiControlMappingPreference
+			android:defaultValue=""
+			android:dialogLayout="@layout/midi_control_mapping_dialog"
+			android:key="@string/pref_midiControlDrumBreak_key"
+			android:negativeButtonText="@android:string/cancel"
+			android:positiveButtonText="@android:string/ok"
+			android:summary="@string/pref_midiControlDrumBreak_summary"
+			android:title="@string/pref_midiControlDrumBreak_title"
+			app:iconSpaceReserved="false" />
+		<com.stevenfrew.beatprompter.ui.pref.MidiControlMappingPreference
+			android:defaultValue=""
+			android:dialogLayout="@layout/midi_control_mapping_dialog"
+			android:key="@string/pref_midiControlDrumEnd_key"
+			android:negativeButtonText="@android:string/cancel"
+			android:positiveButtonText="@android:string/ok"
+			android:summary="@string/pref_midiControlDrumEnd_summary"
+			android:title="@string/pref_midiControlDrumEnd_title"
+			app:iconSpaceReserved="false" />
+	</PreferenceCategory>
 </PreferenceScreen>

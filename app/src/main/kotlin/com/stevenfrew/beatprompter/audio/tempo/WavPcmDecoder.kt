@@ -6,6 +6,8 @@ import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
+import kotlin.math.roundToLong
+
 /**
  * Streaming RIFF/WAVE decoder supporting 8/16/24/32-bit PCM and 32/64-bit IEEE float
  * (including WAVE_FORMAT_EXTENSIBLE), mixing channels down to mono in fixed-size chunks.
@@ -15,6 +17,18 @@ object WavPcmDecoder : AudioPcmDecoder {
 	private const val FORMAT_IEEE_FLOAT = 3
 	private const val FORMAT_EXTENSIBLE = 0xFFFE
 	private const val CHUNK_FRAMES = 4096
+
+	private data class WavHeader(
+		val format: Int,
+		val channels: Int,
+		val sampleRate: Int,
+		val bitsPerSample: Int,
+		val dataOffset: Long,
+		val dataSize: Long
+	) {
+		val bytesPerSample: Int get() = bitsPerSample / 8
+		val frameBytes: Int get() = bytesPerSample * channels
+	}
 
 	fun isWavFile(file: File): Boolean {
 		if (!file.exists() || file.length() < 12)
@@ -30,6 +44,82 @@ object WavPcmDecoder : AudioPcmDecoder {
 			header[10] == 'V'.code.toByte() && header[11] == 'E'.code.toByte()
 	}
 
+	/**
+	 * Reads the RIFF/WAVE header of [file] and returns its duration in nanoseconds, or `null` if
+	 * [file] is not a valid supported WAV file. Avoids allocating native Android media extractors
+	 * when indexing large libraries of WAV samples.
+	 */
+	fun readDurationNanos(file: File): Long? {
+		if (!isWavFile(file))
+			return null
+		return try {
+			RandomAccessFile(file, "r").use { raf ->
+				val wav = readHeader(raf, file.name)
+				val totalFrames = wav.dataSize / wav.frameBytes
+				(totalFrames.toDouble() * 1_000_000_000.0 / wav.sampleRate.toDouble()).roundToLong()
+			}
+		} catch (_: Exception) {
+			null
+		}
+	}
+
+	private fun readHeader(raf: RandomAccessFile, fileName: String): WavHeader {
+		val header = ByteArray(12)
+		if (raf.read(header) < 12)
+			throw IOException("'$fileName' is too short to be a WAV file.")
+		val riff = String(header, 0, 4, Charsets.US_ASCII)
+		val wave = String(header, 8, 4, Charsets.US_ASCII)
+		if (riff != "RIFF" || wave != "WAVE")
+			throw IOException("'$fileName' is not a RIFF/WAVE file.")
+
+		var format = 0
+		var channels = 0
+		var sampleRate = 0
+		var bitsPerSample = 0
+		var dataOffset = -1L
+		var dataSize = 0L
+
+		val chunkHeader = ByteArray(8)
+		val chunkBuf = ByteBuffer.wrap(chunkHeader).order(ByteOrder.LITTLE_ENDIAN)
+		val fileLength = raf.length()
+
+		while (raf.filePointer + 8 <= fileLength) {
+			if (raf.read(chunkHeader) < 8)
+				break
+			val id = String(chunkHeader, 0, 4, Charsets.US_ASCII)
+			val size = chunkBuf.getInt(4).toLong() and 0xFFFFFFFFL
+			val payloadStart = raf.filePointer
+			val next = payloadStart + size + (size and 1L)
+
+			if (id == "fmt " && size >= 16) {
+				val fmtBytes = ByteArray(minOf(size, 40L).toInt())
+				raf.readFully(fmtBytes)
+				val fmt = ByteBuffer.wrap(fmtBytes).order(ByteOrder.LITTLE_ENDIAN)
+				format = fmt.getShort(0).toInt() and 0xFFFF
+				channels = fmt.getShort(2).toInt() and 0xFFFF
+				sampleRate = fmt.getInt(4)
+				bitsPerSample = fmt.getShort(14).toInt() and 0xFFFF
+				if (format == FORMAT_EXTENSIBLE && fmtBytes.size >= 26)
+					format = fmt.getShort(24).toInt() and 0xFFFF
+			} else if (id == "data") {
+				dataOffset = payloadStart
+				dataSize = minOf(size, fileLength - payloadStart)
+			}
+
+			if (next <= payloadStart || next > fileLength)
+				break
+			raf.seek(next)
+		}
+
+		if (dataOffset < 0 || channels < 1 || sampleRate < 1 || bitsPerSample < 8)
+			throw IOException("WAV file '$fileName' is missing valid 'fmt ' or 'data' chunks.")
+
+		val wav = WavHeader(format, channels, sampleRate, bitsPerSample, dataOffset, dataSize)
+		if (!isSupportedFormat(format, bitsPerSample) || wav.frameBytes <= 0)
+			throw IOException("Unsupported WAV format $format at $bitsPerSample bits.")
+		return wav
+	}
+
 	override fun decode(
 		file: File,
 		isCancelled: () -> Boolean,
@@ -37,68 +127,21 @@ object WavPcmDecoder : AudioPcmDecoder {
 		consumer: PcmChunkConsumer
 	) {
 		RandomAccessFile(file, "r").use { raf ->
-			val header = ByteArray(12)
-			if (raf.read(header) < 12)
-				throw IOException("'${file.name}' is too short to be a WAV file.")
-			val riff = String(header, 0, 4, Charsets.US_ASCII)
-			val wave = String(header, 8, 4, Charsets.US_ASCII)
-			if (riff != "RIFF" || wave != "WAVE")
-				throw IOException("'${file.name}' is not a RIFF/WAVE file.")
-
-			var format = 0
-			var channels = 0
-			var sampleRate = 0
-			var bitsPerSample = 0
-			var dataOffset = -1L
-			var dataSize = 0L
-
-			val chunkHeader = ByteArray(8)
-			val chunkBuf = ByteBuffer.wrap(chunkHeader).order(ByteOrder.LITTLE_ENDIAN)
-			val fileLength = raf.length()
-
-			while (raf.filePointer + 8 <= fileLength) {
-				if (raf.read(chunkHeader) < 8)
-					break
-				val id = String(chunkHeader, 0, 4, Charsets.US_ASCII)
-				val size = chunkBuf.getInt(4).toLong() and 0xFFFFFFFFL
-				val payloadStart = raf.filePointer
-				val next = payloadStart + size + (size and 1L)
-
-				if (id == "fmt " && size >= 16) {
-					val fmtBytes = ByteArray(minOf(size, 40L).toInt())
-					raf.readFully(fmtBytes)
-					val fmt = ByteBuffer.wrap(fmtBytes).order(ByteOrder.LITTLE_ENDIAN)
-					format = fmt.getShort(0).toInt() and 0xFFFF
-					channels = fmt.getShort(2).toInt() and 0xFFFF
-					sampleRate = fmt.getInt(4)
-					bitsPerSample = fmt.getShort(14).toInt() and 0xFFFF
-					if (format == FORMAT_EXTENSIBLE && fmtBytes.size >= 26)
-						format = fmt.getShort(24).toInt() and 0xFFFF
-				} else if (id == "data") {
-					dataOffset = payloadStart
-					dataSize = minOf(size, fileLength - payloadStart)
-				}
-
-				if (next <= payloadStart || next > fileLength)
-					break
-				raf.seek(next)
-			}
-
-			if (dataOffset < 0 || channels < 1 || sampleRate < 1 || bitsPerSample < 8)
-				throw IOException("WAV file '${file.name}' is missing valid 'fmt ' or 'data' chunks.")
-
-			val bytesPerSample = bitsPerSample / 8
-			val frameBytes = bytesPerSample * channels
-			if (!isSupportedFormat(format, bitsPerSample) || frameBytes <= 0)
-				throw IOException("Unsupported WAV format $format at $bitsPerSample bits.")
+			val wav = readHeader(raf, file.name)
+			val format = wav.format
+			val channels = wav.channels
+			val sampleRate = wav.sampleRate
+			val bitsPerSample = wav.bitsPerSample
+			val bytesPerSample = wav.bytesPerSample
+			val frameBytes = wav.frameBytes
 
 			onFormat(sampleRate)
-			raf.seek(dataOffset)
+			raf.seek(wav.dataOffset)
 
 			val rawBuf = ByteArray(CHUNK_FRAMES * frameBytes)
 			val bb = ByteBuffer.wrap(rawBuf).order(ByteOrder.LITTLE_ENDIAN)
 			val monoBuf = FloatArray(CHUNK_FRAMES)
-			var remaining = dataSize
+			var remaining = wav.dataSize
 
 			while (remaining >= frameBytes && !isCancelled()) {
 				val toRead = minOf(remaining, rawBuf.size.toLong()).toInt()

@@ -67,6 +67,18 @@ class CachedCloudCollection {
 	val activeMidiCommandPalettes: List<MidiCommandPaletteEntry>
 		get() = sortedMidiCommandPalettes.filter { it.palette.buttons.isNotEmpty() }
 
+	val drumKitFiles: List<DrumKitFile>
+		get() = items.values.filterIsInstance<DrumKitFile>()
+
+	fun getDrumKitFile(name: String): DrumKitFile? =
+		drumKitFiles.firstOrNull { it.normalizedKitName == name.normalize() }
+
+	val drumPatternFiles: List<DrumPatternFile>
+		get() = items.values.filterIsInstance<DrumPatternFile>()
+
+	fun getDrumPatternFile(name: String): DrumPatternFile? =
+		drumPatternFiles.firstOrNull { it.normalizedDrumFileName == name.normalize() }
+
 	private val audioFiles: List<AudioFile>
 		get() =
 			items.values.filterIsInstance<AudioFile>()
@@ -74,6 +86,10 @@ class CachedCloudCollection {
 	val imageFiles: List<ImageFile>
 		get() =
 			items.values.filterIsInstance<ImageFile>()
+
+	private val midiFiles: List<MidiFile>
+		get() =
+			items.values.filterIsInstance<MidiFile>()
 
 	val initialMidiMessages: List<MidiMessage>
 		get() =
@@ -171,6 +187,9 @@ class CachedCloudCollection {
 	fun getMappedImageFiles(vararg filenames: String): List<ImageFile> =
 		getMappedFiles(imageFiles, filenames)
 
+	fun getMappedMidiFiles(vararg filenames: String): List<MidiFile> =
+		getMappedFiles(midiFiles, filenames)
+
 	fun getReferencedFragmentFiles(
 		cachedFile: CachedFile,
 		visitedFragmentNames: MutableSet<String> = mutableSetOf()
@@ -191,16 +210,9 @@ class CachedCloudCollection {
 					info.capo,
 					info.transposes
 				)?.also { keySig ->
-					variableValues.getOrPut(VariableTag.KEY_VARIABLE) { mutableSetOf() }
-						.add(keySig.getDisplayString(useUnicodeAccidentals = false, includeExplicitMajor = true))
-					variableValues.getOrPut(VariableTag.KEY_UNICODE_VARIABLE) { mutableSetOf() }
-						.add(keySig.getDisplayString(useUnicodeAccidentals = true, includeExplicitMajor = true))
-					variableValues.getOrPut(VariableTag.KEY_TONIC_VARIABLE) { mutableSetOf() }
-						.add(keySig.getTonicDisplayString(useUnicodeAccidentals = false))
-					variableValues.getOrPut(VariableTag.KEY_TONIC_UNICODE_VARIABLE) { mutableSetOf() }
-						.add(keySig.getTonicDisplayString(useUnicodeAccidentals = true))
-					variableValues.getOrPut(VariableTag.KEY_MODE_VARIABLE) { mutableSetOf() }
-						.add(keySig.mode)
+					VariableTag.keyVariableValues(keySig).forEach { (name, value) ->
+						variableValues.getOrPut(name) { mutableSetOf() }.add(value)
+					}
 				}
 			}
 		}

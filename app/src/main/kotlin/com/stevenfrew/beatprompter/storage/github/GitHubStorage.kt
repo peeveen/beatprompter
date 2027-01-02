@@ -519,7 +519,7 @@ class GitHubStorage(
 		private const val MAX_POLL_IO_ERRORS = 3
 		private const val MAX_CACHE_FILENAME_LENGTH = 200
 		private val EXTENSIONS_TO_DOWNLOAD = setOf(
-			"txt", "mp3", "wav", "m4a", "aac", "ogg",
+			"txt", "mid", "smf", "mp3", "wav", "m4a", "aac", "ogg",
 			"png", "jpg", "bmp", "tif", "tiff", "jpeg", "jpe", "pcx"
 		)
 

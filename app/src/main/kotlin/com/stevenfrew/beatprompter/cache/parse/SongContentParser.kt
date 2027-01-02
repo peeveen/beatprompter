@@ -509,36 +509,9 @@ abstract class SongContentParser<TResultType>(
 	) {
 		if (keySignature == null)
 			return
-		variableStore.setVariableValue(
-			VariableTag.KEY_VARIABLE,
-			keySignature.getDisplayString(useUnicodeAccidentals = false, includeExplicitMajor = true),
-			conditionals,
-			inBranch
-		)
-		variableStore.setVariableValue(
-			VariableTag.KEY_UNICODE_VARIABLE,
-			keySignature.getDisplayString(useUnicodeAccidentals = true, includeExplicitMajor = true),
-			conditionals,
-			inBranch
-		)
-		variableStore.setVariableValue(
-			VariableTag.KEY_TONIC_VARIABLE,
-			keySignature.getTonicDisplayString(useUnicodeAccidentals = false),
-			conditionals,
-			inBranch
-		)
-		variableStore.setVariableValue(
-			VariableTag.KEY_TONIC_UNICODE_VARIABLE,
-			keySignature.getTonicDisplayString(useUnicodeAccidentals = true),
-			conditionals,
-			inBranch
-		)
-		variableStore.setVariableValue(
-			VariableTag.KEY_MODE_VARIABLE,
-			keySignature.mode,
-			conditionals,
-			inBranch
-		)
+		VariableTag.keyVariableValues(keySignature).forEach { (name, value) ->
+			variableStore.setVariableValue(name, value, conditionals, inBranch)
+		}
 	}
 
 	private fun recordAudioTags(audioTags: List<AudioTag>, lineNumber: Int, sourceFile: String?) {

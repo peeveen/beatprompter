@@ -72,7 +72,13 @@ class TestMidiControlMapping {
 			lineUp = MidiControlMapping(23, 127, null),
 			left = MidiControlMapping(24, 127, null),
 			right = MidiControlMapping(25, 127, null),
-			volume = MidiControlMapping(7, null, 0)
+			volume = MidiControlMapping(7, null, 0),
+			drumNextPattern = MidiControlMapping(30, 127, 0),
+			drumPreviousPattern = MidiControlMapping(31, 127, 0),
+			drumSelectPattern = MidiControlMapping(33, null, 0),
+			drumFill = MidiControlMapping(34, 127, null),
+			drumBreak = MidiControlMapping(35, 127, null),
+			drumEnd = MidiControlMapping(36, 127, null)
 		)
 
 		assertEquals(listOf(MidiControlAction.PageDown), mappings.matchingActions(20, 127, 0))
@@ -84,6 +90,13 @@ class TestMidiControlMapping {
 		assertEquals(listOf(MidiControlAction.Right), mappings.matchingActions(25, 127, 1))
 		assertEquals(listOf(MidiControlAction.Volume), mappings.matchingActions(7, 90, 0))
 		assertEquals(emptyList(), mappings.matchingActions(7, 90, 1))
+		assertEquals(listOf(MidiControlAction.DrumNextPattern), mappings.matchingActions(30, 127, 0))
+		assertEquals(listOf(MidiControlAction.DrumPreviousPattern), mappings.matchingActions(31, 127, 0))
+		assertEquals(listOf(MidiControlAction.DrumSelectPattern), mappings.matchingActions(33, 3, 0))
+		assertEquals(emptyList(), mappings.matchingActions(33, 3, 1))
+		assertEquals(listOf(MidiControlAction.DrumFill), mappings.matchingActions(34, 127, 4))
+		assertEquals(listOf(MidiControlAction.DrumBreak), mappings.matchingActions(35, 127, 4))
+		assertEquals(listOf(MidiControlAction.DrumEnd), mappings.matchingActions(36, 127, 4))
 	}
 
 	@Test

@@ -466,19 +466,26 @@ placeholder as optional so it resolves to an empty string instead of triggering 
 unset. Ad-hoc variables can be defined with `{var:name,value}` (or `{variable:name,value}`), and
 the following built-in variables are also provided automatically:
 
-| Variable          | Description                                                                                                                                                                                            |
-|-------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `title`           | The song title defined by `{title}`.                                                                                                                                                                   |
-| `symtitle`        | The song title with whitespace and invalid filename characters removed. Unlike other built-in variables, this can be overridden with `{var:symtitle,...}`.                                             |
-| `user`            | The configured “User Name” preference. Use `[[user?]]` to default to an empty string when no user name is set.                                                                                         |
-| `variation`       | The name of the currently active variation, or “Default” if no variations are defined. Cannot be used inside `{variations}` or in an `{audio}` tag that implicitly defines variations.                 |
-| `key`             | The song/variation’s key with ASCII accidentals (e.g. `A#`, `Ebm`, `CM`), taken from `{key}` or calculated from the chords and updated by any `{transpose}` tag or Play Song dialog transpose setting. |
-| `keyUnicode`      | Same as `key`, but using Unicode accidentals (`♯`/`♭`, e.g. `A♯`, `E♭m`).                                                                                                                          |
-| `keyTonic`        | The tonic note of the key without major/minor mode (e.g. `Eb`, `A#`), using ASCII accidentals.                                                                                                         |
-| `keyTonicUnicode` | Same as `keyTonic`, but using Unicode accidentals (`♯`/`♭`, e.g. `E♭`, `A♯`).                                                                                                                      |
-| `keyMode`         | The major/minor mode of the key: `""` for default major, `m` for minor, or `M` for an explicitly-defined major key (e.g. `CM`, `Cmaj`, `Cmajor`).                                                      |
-| `bpm`             | The initial `{bpm}` value of the song/variation (without trailing `.0`, e.g. `120` or `123.6`), or `0` if no `{bpm}` is defined.                                                                       |
-| `bpmInteger`      | Same as `bpm`, but rounded to the nearest integer (e.g. `123.6` becomes `124`), or `0` if no `{bpm}` is defined.                                                                                       |
+| Variable                  | Description                                                                                                                                                                                            |
+|---------------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `title`                   | The song title defined by `{title}`.                                                                                                                                                                   |
+| `symtitle`                | The song title with whitespace and invalid filename characters removed. Unlike other built-in variables, this can be overridden with `{var:symtitle,...}`.                                             |
+| `user`                    | The configured “User Name” preference. Use `[[user?]]` to default to an empty string when no user name is set.                                                                                         |
+| `variation`               | The name of the currently active variation, or “Default” if no variations are defined. Cannot be used inside `{variations}` or in an `{audio}` tag that implicitly defines variations.                 |
+| `key`                     | The song/variation’s key with ASCII accidentals (e.g. `A#`, `Ebm`, `CM`), taken from `{key}` or calculated from the chords and updated by any `{transpose}` tag or Play Song dialog transpose setting. |
+| `keyUnicode`              | Same as `key`, but using Unicode accidentals (`♯`/`♭`, e.g. `A♯`, `E♭m`).                                                                                                                              |
+| `keyTonic`                | The tonic note of the key without major/minor mode (e.g. `Eb`, `A#`), using ASCII accidentals.                                                                                                         |
+| `keyTonicUnicode`         | Same as `keyTonic`, but using Unicode accidentals (`♯`/`♭`, e.g. `E♭`, `A♯`).                                                                                                                          |
+| `keyMode`                 | The major/minor mode of the key: `""` for default major, `m` for minor, or `M` for an explicitly-defined major key (e.g. `CM`, `Cmaj`, `Cmajor`).                                                      |
+| `keyModeName`             | The full name of the key’s major/minor mode: `Major` or `Minor`.                                                                                                                                       |
+| `relativeKey`             | The relative minor/major key with ASCII accidentals (e.g. `Am` for `C`, `Gb` for `Ebm`, `D#m` for `F#`).                                                                                               |
+| `relativeKeyUnicode`      | Same as `relativeKey`, but using Unicode accidentals (`♯`/`♭`, e.g. `G♭`, `D♯m`).                                                                                                                      |
+| `relativeKeyTonic`        | The tonic note of the relative key without major/minor mode (e.g. `A`, `Gb`, `D#`), using ASCII accidentals.                                                                                           |
+| `relativeKeyTonicUnicode` | Same as `relativeKeyTonic`, but using Unicode accidentals (`♯`/`♭`, e.g. `A`, `G♭`, `D♯`).                                                                                                             |
+| `relativeKeyMode`         | The major/minor mode of the relative key: `m` when the song key is major, or `""` when the song key is minor.                                                                                          |
+| `relativeKeyModeName`     | The full name of the relative key’s major/minor mode: `Minor` when the song key is major, or `Major` when the song key is minor.                                                                       |
+| `bpm`                     | The initial `{bpm}` value of the song/variation (without trailing `.0`, e.g. `120` or `123.6`), or `0` if no `{bpm}` is defined.                                                                       |
+| `bpmInteger`              | Same as `bpm`, but rounded to the nearest integer (e.g. `123.6` becomes `124`), or `0` if no `{bpm}` is defined.                                                                                       |
 
 ## Manual Mode
 
@@ -725,6 +732,151 @@ track):
 	supported by Android (such as MP3, AAC/M4A, OGG, FLAC) are decoded internally on the device.
 - **Song structure**: Respects `{beatstart}` / `{beatstop}`, `{pause}`, intentional `{bpm}`
 	changes, and multiple `{audio}` tracks within a song.
+
+## Built-in Drum Machine
+
+BeatPrompter includes a built-in, sample-accurate drum machine that plays user-authored drum patterns
+using your own drum sample audio files (WAV, MP3, M4A, OGG, FLAC). It is mutually exclusive with
+`{audio}` backing tracks in the same song and uses the same backing-track volume controls (default
+track volume, on-screen volume gestures, Bluetooth/hardware footpedal volume up/down, and MIDI CC
+volume).
+
+### 1. Drum Kit Files
+
+Drum kits are defined in reusable text files (or Google Docs when using Google Drive) stored
+alongside your songs and samples in your cloud or local storage:
+
+```custom
+{drum_kit:StandardRock}
+{piece:kick, kick.wav, notes=35,36, volume=100}
+{piece:snare, snare.wav, notes=38,40, volume=95}
+{piece:hh_closed, hihat_closed.wav, notes=42,44, choke=hihat, volume=80, pan=-25}
+{piece:hh_open, hihat_open.wav, note=46, choke=hihat, volume=80, pan=-25}
+{piece:crash, crash.wav, note=49, choke=crash, volume=85, pan=30}
+{piece:tom1, tom_high.wav, note=50, pan=-15}
+{piece:tom2, tom_low.wav, note=45, pan=20}
+```
+
+- `{drum_kit:Name}` (or `{drumkit:Name}`) names the kit.
+- `{piece:pieceName, sampleFile[, choke=group][, volume=0..200][, pan=-100..100][, notes=n1,n2,...]}`
+  maps each drum piece name to an audio sample file in your BeatPrompter library.
+- Pieces sharing the same `choke` group smoothly mute each other when triggered (e.g., a closed
+  hi-hat cleanly chokes a ringing open hi-hat).
+- `note=` / `notes=` / `midi=` optionally maps one or more MIDI note numbers (`0–127`) to the
+  piece when playing Standard MIDI File (`.mid` / `.smf`) drum sections. Pieces without explicit
+  note assignments automatically fall back to standard General MIDI (GM) drum note mappings based on
+  common piece names (such as `kick`, `snare`, `hh_closed`, `hh_open`, `crash`, `ride`, etc.).
+
+### 2. Drum Pattern Files
+
+Drum pattern files are separate text files (or Google Docs when using Google Drive) referencing a
+kit and defining sections using either ASCII step-grid notation or Standard MIDI Files
+(`.mid` / `.smf`):
+
+```custom
+{drum_file:RockGroove}
+{kit:StandardRock}
+{bpm:120}
+{fill_behavior:cycle}
+{break_behavior:ring}
+
+{intro:subdivision=4}
+hh_closed: x... | x... | x... | x...
+
+{pattern:1, subdivision=4, fills=1,2, transitions=1}
+hh_closed: x.x. | x.x. | x.x. | x.x.
+snare:     .... | X... | .... | X...
+kick:      X... | ..x. | X... | ....
+
+{pattern:2, subdivision=4, fills=2, transitions=1}
+crash:     X... | .... | .... | ....
+hh_open:   ..x. | x.x. | x.x. | x.x.
+snare:     .... | X... | .... | X...
+kick:      X..x | ..x. | X..x | ....
+
+{fill:1, subdivision=4}
+snare:     .... | x.x. | xxxx | XXXX
+
+{fill:2, subdivision=4}
+tom1:      .... | xx.. | .... | ....
+tom2:      .... | ..xx | xx.. | ....
+snare:     .... | .... | ..xx | XXXX
+
+{transition:1, subdivision=4}
+snare:     x.x. | xxxx
+kick:      X... | ....
+
+{outro:subdivision=4}
+crash:     X... | .... | .... | ....
+kick:      X... | .... | .... | ....
+```
+
+Any section can instead reference a cached `.mid` or `.smf` Standard MIDI File (Format 0 or 1), and
+MIDI sections can be freely mixed with ASCII sections in the same drum pattern file:
+
+```custom
+{drum_file:RockGrooveMidi}
+{kit:StandardRock}
+
+{intro:midi=rock_intro.mid}
+{pattern:1, midi=rock_verse.mid, fills=1, transitions=1}
+{pattern:2, midi=rock_chorus.mid, fills=1, transitions=1}
+{fill:1, midi=rock_fill.mid, beats=2}
+{transition:1, midi=rock_transition.mid}
+{outro:midi=rock_outro.mid}
+```
+
+- **Optional header defaults**: `{bpm:n}` (or `{tempo:n}`) sets the default tempo used when a Manual/Smooth song does not specify its own `{bpm}`; `{fill_behavior:cycle|random}` and `{break_behavior:ring|cut}` set the default fill and break behaviors.
+- **Sections**: `{intro}`, `{pattern:id}`, `{fill[:id]}`, `{transition[:id]}`, and `{outro}` / `{end}`.
+  - `midi=file.mid` (or `smf=file.smf`): loads drum Note-On hits from a Standard MIDI File in your
+    library instead of an ASCII grid, preserving micro-timing and full `1–127` MIDI velocities. If a
+    multi-track MIDI file contains notes on MIDI channel 10 (GM drums), only channel 10 is used;
+    otherwise all note events are read. Unmapped MIDI notes are safely ignored.
+  - `beats=N`: optional explicit section length in beats (`0.25–64`, useful for overriding a MIDI
+    file's derived loop length).
+  - `subdivision=N`: steps per beat for ASCII grid sections (default `4`, i.e. 16th notes; use `3`
+    for triplets, `2` for 8th notes).
+  - `swing=50..75`: optional swing percentage applied to odd steps of ASCII grid sections (default
+    `50` = straight).
+  - `fills=1,2`: comma-separated fill IDs associated with a pattern.
+  - `transitions=1` (or `transition=none`): transition ID(s) associated with a pattern, or name a
+    transition `{transition:1->2}` for a specific pattern-to-pattern transition.
+- **Step grid characters** (`|` grouping bars and spaces are optional and ignored):
+  - `.` or `-`: rest
+  - `g` / `G`: ghost note (35% velocity)
+  - `x` / `o`: normal hit (75% velocity)
+  - `X` / `O`: accent hit (100% velocity)
+  - `1`–`9`: explicit velocity (`1/9` to `9/9`)
+
+### 3. Song Tags
+
+Add drum tags to any song file (as with other tags, underscored drum tags can also be written
+without underscores, e.g. `{drumpattern:1}`):
+
+| Tag | Description |
+|---|---|
+| `{drums:Name}` / `{drums:Name, KitName}` | Selects the drum pattern file for the song (cannot be combined with `{audio}`). Optionally pass a second comma-separated `KitName` to override the drum kit defined by the drum file. |
+| `{drum_fill_behavior:cycle\|random}` | Controls how `{drum_fill}` (without an explicit fill ID) and live MIDI fills pick from multiple associated fills (`cycle` sequentially by default, or `random`). |
+| `{drum_break_behavior:ring\|cut}` | Controls whether `{drum_break}` and live MIDI breaks let ringing drums decay naturally (`ring`, default) or mute them immediately (`cut`). |
+| `{drum_pattern:n}` / `{drum_pattern:n, true\|false}` | Starts or switches to pattern `n`. When no drums are playing yet, implicitly plays the drum file's `{intro}` starting on this tag's line before entering pattern `n`; on subsequent pattern changes, implicitly plays any associated `{transition}` **leading into** this line so pattern `n` starts right on the line. Pass `false` as a second parameter (default `true`) to skip the `{intro}` or `{transition}` for a seamless switch (useful e.g. for an odd-length bar). |
+| `{drum_fill}` / `{drum_fill:id}` | Plays an associated fill (or the specific fill `id`) aligned to the **end of the tag's line** (so e.g. a 2-beat fill on a 4-beat line plays on beats 3–4, finishing right as the next line begins), then resumes the active pattern in phase. Supports beat offsets (`>` / `<`) such as `{drum_fill;<<}` or `{drum_fill:2;>}` to shift it earlier or later. |
+| `{drum_break}` / `{drum_break:true\|false}` | Silences drum hits until beat 1 of the next loop of the active pattern. Pass `true`/`cut` to mute ringing drums or `false`/`ring` to let them ring out (overrides `drum_break_behavior`). Supports beat offsets (`>` / `<`) such as `{drum_break;<<<}` or `{drum_break:true;<<<}`. |
+| `{drum_end}` | Plays the `{outro}` (if defined) and stops the drum machine. |
+
+### 4. Live MIDI Control
+
+You can also control the drum machine live using incoming MIDI CC messages configured in
+**Settings → MIDI → MIDI Controls** (**Drum Next Pattern**, **Drum Previous Pattern**, **Drum
+Select Pattern**, **Drum Fill**, **Drum Break**, **Drum End**).
+
+In Manual or Smooth mode, any drum action tags after the start of the song are ignored, matching
+how `{audio}` behaves: if an initial `{drum_pattern:n}` is placed before or on the first line, the
+drums start automatically when the song is started (Smooth mode) or when the screen is tapped
+(Manual mode), running at the song's BPM (falling back to the drum file's `{bpm}`, the tempo of a
+referenced MIDI file, or `120` BPM if none is set); otherwise, the drum machine remains silent until
+a live MIDI trigger starts it.
+Similarly, in mixed-mode songs, drum action tags on manual lines (outside `{beat_start}`…`{beat_stop}`
+sections) are ignored after the start of the song.
 
 ## Setlists
 

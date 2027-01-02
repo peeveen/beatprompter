@@ -1,127 +1,127 @@
 plugins {
-	alias(libs.plugins.android.application)
+    alias(libs.plugins.android.application)
 }
 
 android {
-	compileSdk = 37
-	buildFeatures {
-		buildConfig = true
-		viewBinding = true
-	}
-	defaultConfig {
-		applicationId = "com.stevenfrew.beatprompter"
-		minSdk = 26
-		targetSdk = 37
-		resourceConfigurations += ['en', 'fr', 'pt', 'de', 'es', 'it', 'sv', 'pl', 'nl', 'el', 'ru']
-		versionCode = 630
-		versionName = "1.85"
-	}
-	signingConfigs {
-		debug {
-			storeFile = file("beatprompter.keystore")
-			storePassword = "beatprompter"
-			keyAlias = "beatprompter"
-			keyPassword = "beatprompter"
-		}
-		release {
-			storeFile = file("beatprompter.keystore")
-			storePassword = "beatprompter"
-			keyAlias = "beatprompter"
-			keyPassword = "beatprompter"
-		}
-	}
-	buildTypes {
-		debug {
-			debuggable = true
-		}
-		release {
-			minifyEnabled = true
-			proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
-			signingConfig = signingConfigs.release
-		}
-	}
-	packaging {
-		resources {
-			excludes += ['META-INF/LICENSE']
-			pickFirsts += ['META-INF/DEPENDENCIES']
-		}
-	}
-	compileOptions {
-		sourceCompatibility = JavaVersion.VERSION_21
-		targetCompatibility = JavaVersion.VERSION_21
-	}
-	sourceSets {
-		test.resources.directories.add('src/test/data')
-	}
-	namespace = 'com.stevenfrew.beatprompter'
-	testOptions {
-		unitTests.all {
-			def corpusProps = [
-				'autoSyncCorpusDir',
-				'autoSyncCorpusAudioDir',
-				'autoSyncCorpusFragmentsDir',
-				'autoSyncCorpusMidiAliasesDir',
-				'autoSyncCorpusFilter',
-				'autoSyncCorpusUser',
-				'autoSyncCorpusWriteOutput',
-				'autoSyncCorpusDumpRequests',
-				'autoSyncCorpusIgnoreParseErrors',
-				'autoSyncMatcherCommand'
-			]
-			def localProps = new Properties()
-			def localPropsFile = rootProject.file('local.properties')
-			if (localPropsFile.exists()) {
-				localPropsFile.withInputStream { localProps.load(it) }
-			}
-			def targetedCorpusTest = gradle.startParameter.taskRequests.any { req ->
-				req.args.any { arg -> arg.contains('TestAutoSyncCorpus') }
-			}
-			def explicitCorpusDir = project.hasProperty('autoSyncCorpusDir')
-			if (explicitCorpusDir || targetedCorpusTest) {
-				corpusProps.each { key ->
-					def value = project.findProperty(key)?.toString() ?: localProps.getProperty(key)
-					if (value != null && !value.isEmpty()) {
-						systemProperty key, value
-					}
-				}
-			}
-		}
-	}
+    compileSdk = 37
+    buildFeatures {
+        buildConfig = true
+        viewBinding = true
+    }
+    defaultConfig {
+        applicationId = "com.stevenfrew.beatprompter"
+        minSdk = 26
+        targetSdk = 37
+        resourceConfigurations += ['en', 'fr', 'pt', 'de', 'es', 'it', 'sv', 'pl', 'nl', 'el', 'ru']
+        versionCode = 631
+        versionName = "1.85"
+    }
+    signingConfigs {
+        debug {
+            storeFile = file("beatprompter.keystore")
+            storePassword = "beatprompter"
+            keyAlias = "beatprompter"
+            keyPassword = "beatprompter"
+        }
+        release {
+            storeFile = file("beatprompter.keystore")
+            storePassword = "beatprompter"
+            keyAlias = "beatprompter"
+            keyPassword = "beatprompter"
+        }
+    }
+    buildTypes {
+        debug {
+            debuggable = true
+        }
+        release {
+            minifyEnabled = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            signingConfig = signingConfigs.release
+        }
+    }
+    packaging {
+        resources {
+            excludes += ['META-INF/LICENSE']
+            pickFirsts += ['META-INF/DEPENDENCIES']
+        }
+    }
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_21
+        targetCompatibility = JavaVersion.VERSION_21
+    }
+    sourceSets {
+        test.resources.directories.add('src/test/data')
+    }
+    namespace = 'com.stevenfrew.beatprompter'
+    testOptions {
+        unitTests.all {
+            def corpusProps = [
+                    'autoSyncCorpusDir',
+                    'autoSyncCorpusAudioDir',
+                    'autoSyncCorpusFragmentsDir',
+                    'autoSyncCorpusMidiAliasesDir',
+                    'autoSyncCorpusFilter',
+                    'autoSyncCorpusUser',
+                    'autoSyncCorpusWriteOutput',
+                    'autoSyncCorpusDumpRequests',
+                    'autoSyncCorpusIgnoreParseErrors',
+                    'autoSyncMatcherCommand'
+            ]
+            def localProps = new Properties()
+            def localPropsFile = rootProject.file('local.properties')
+            if (localPropsFile.exists()) {
+                localPropsFile.withInputStream { localProps.load(it) }
+            }
+            def targetedCorpusTest = gradle.startParameter.taskRequests.any { req ->
+                req.args.any { arg -> arg.contains('TestAutoSyncCorpus') }
+            }
+            def explicitCorpusDir = project.hasProperty('autoSyncCorpusDir')
+            if (explicitCorpusDir || targetedCorpusTest) {
+                corpusProps.each { key ->
+                    def value = project.findProperty(key)?.toString() ?: localProps.getProperty(key)
+                    if (value != null && !value.isEmpty()) {
+                        systemProperty key, value
+                    }
+                }
+            }
+        }
+    }
 }
 
 dependencies {
-	implementation fileTree(dir: 'libs', include: ['*.jar'])
-	implementation(libs.google.api.client.android)
-	implementation(libs.google.api.services.drive)
-	implementation libs.play.services.auth
-	implementation libs.play.services.plus
-	implementation libs.androidx.legacy.support.v4
-	implementation libs.androidx.media
-	implementation libs.androidx.appcompat
-	implementation libs.androidx.browser
-	implementation libs.material
-	implementation libs.hsv.alpha.color.picker.android
-	implementation libs.appintro
-	implementation libs.dropbox.core.sdk
-	implementation libs.dropbox.android.sdk
-	implementation libs.rxjava
-	implementation libs.commons.io
-	implementation libs.gson
-	implementation libs.msal
-	implementation libs.kotlin.stdlib.jdk7
-	implementation libs.kotlin.reflect
-	implementation libs.kotlinx.coroutines.core
-	implementation libs.kotlinx.coroutines.android
-	implementation libs.listenablefuture
-	implementation libs.androidx.media3.exoplayer
-	implementation libs.androidx.preference.ktx
-	implementation libs.androidx.viewpager2
-	implementation libs.androidx.lifecycle.viewmodel.android
-	implementation libs.ultimateguitar
+    implementation fileTree(dir: 'libs', include: ['*.jar'])
+    implementation(libs.google.api.client.android)
+    implementation(libs.google.api.services.drive)
+    implementation libs.play.services.auth
+    implementation libs.play.services.plus
+    implementation libs.androidx.legacy.support.v4
+    implementation libs.androidx.media
+    implementation libs.androidx.appcompat
+    implementation libs.androidx.browser
+    implementation libs.material
+    implementation libs.hsv.alpha.color.picker.android
+    implementation libs.appintro
+    implementation libs.dropbox.core.sdk
+    implementation libs.dropbox.android.sdk
+    implementation libs.rxjava
+    implementation libs.commons.io
+    implementation libs.gson
+    implementation libs.msal
+    implementation libs.kotlin.stdlib.jdk7
+    implementation libs.kotlin.reflect
+    implementation libs.kotlinx.coroutines.core
+    implementation libs.kotlinx.coroutines.android
+    implementation libs.listenablefuture
+    implementation libs.androidx.media3.exoplayer
+    implementation libs.androidx.preference.ktx
+    implementation libs.androidx.viewpager2
+    implementation libs.androidx.lifecycle.viewmodel.android
+    implementation libs.ultimateguitar
 
-	testImplementation libs.junit
-	testImplementation libs.kotlin.test
-	testImplementation libs.junit.jupiter
-	testImplementation libs.io.mockk
-	androidTestImplementation libs.androidx.junit
+    testImplementation libs.junit
+    testImplementation libs.kotlin.test
+    testImplementation libs.junit.jupiter
+    testImplementation libs.io.mockk
+    androidTestImplementation libs.androidx.junit
 }

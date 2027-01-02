@@ -129,9 +129,13 @@ class OneDriveStorage(parentFragment: Fragment) :
 			mItemSource.onComplete()
 		}
 
-		private fun isSuitableFileToDownload(childItem: GraphDriveItem): Boolean =
-			childItem.audio != null || childItem.image != null || childItem.name.lowercase()
-				.endsWith(".txt")
+		private fun isSuitableFileToDownload(childItem: GraphDriveItem): Boolean {
+			val lower = childItem.name.lowercase()
+			return childItem.audio != null || childItem.image != null ||
+				lower.endsWith(".txt") || lower.endsWith(".mid") || lower.endsWith(".smf") ||
+				lower.endsWith(".wav") || lower.endsWith(".mp3") || lower.endsWith(".m4a") ||
+				lower.endsWith(".aac") || lower.endsWith(".ogg")
+		}
 	}
 
 	private inner class DownloadOneDriveFilesTask(

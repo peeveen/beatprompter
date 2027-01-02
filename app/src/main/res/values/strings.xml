@@ -298,6 +298,10 @@
     <string name="pref_chorusSectionHighlightColor_summary">Highlight color for choruses.</string>
     <string name="pref_chorusSectionHighlightColor_default" translatable="false">#ff888888</string>
 
+    <string name="pref_rebuildDatabase_key" translatable="false">pref_rebuildDatabase</string>
+    <string name="pref_rebuildDatabase_title">Regenerate database</string>
+    <string name="pref_rebuildDatabase_summary">Re-parses all cached files without re-downloading them.</string>
+
     <string name="pref_clearCache_key" translatable="false">pref_clearCache</string>
     <string name="pref_clearCache_title">Clear cache</string>
     <string name="pref_clearCache_summary">Deletes all cached files.</string>
@@ -759,6 +763,8 @@
 
     <string name="pref_wasPowerwashed_key" translatable="false">pref_wasPowerwashed</string>
     <string name="cache_cleared">Cache cleared.</string>
+    <string name="database_regenerated">Database regenerated.</string>
+    <string name="no_cached_database">No cached database to regenerate.</string>
     <string name="powerwashed">Powerwash complete.</string>
 
     <string name="midi_offset_before_first_line">Only MIDI tags that are on or after the first song line can have offsets.</string>
@@ -1075,4 +1081,52 @@ lyrics and [Em]chords in time with a beat.\n
     <string name="github_auth_denied">GitHub authorization was denied.</string>
     <string name="github_auth_cancelled">GitHub sign-in was cancelled.</string>
     <string name="github_auth_failed">GitHub sign-in failed: %1$s</string>
+    <string name="drum_kit_no_name_defined">No drum kit name defined.</string>
+    <string name="drum_kit_no_pieces">No pieces defined in drum kit.</string>
+    <string name="drum_kit_invalid_piece">Invalid drum kit piece definition \'%1$s\'.</string>
+    <string name="drum_kit_duplicate_piece">Drum kit piece \'%1$s\' is already defined.</string>
+    <string name="drum_kit_missing_sample">Cannot find drum sample audio file \'%1$s\'.</string>
+    <string name="drum_file_no_name_defined">No drum file name defined.</string>
+    <string name="drum_file_no_kit_defined">No drum kit specified in drum file.</string>
+    <string name="drum_file_no_patterns_defined">No patterns defined in drum file.</string>
+    <string name="drum_file_unknown_kit">Cannot find drum kit \'%1$s\'.</string>
+    <string name="drum_file_invalid_section">Invalid drum section definition \'%1$s\'.</string>
+    <string name="drum_file_invalid_grid_line">Invalid drum grid line \'%1$s\'.</string>
+    <string name="drum_file_grid_outside_section">Drum pattern line found outside any pattern, intro, fill, transition, or outro section.</string>
+    <string name="drum_file_invalid_step_char">Invalid step character \'%1$s\' in drum pattern.</string>
+    <string name="drum_file_mismatched_step_count">Drum pattern row has %1$d steps, expected %2$d.</string>
+    <string name="drum_file_unknown_piece">Unknown drum kit piece \'%1$s\'.</string>
+    <string name="drum_file_unknown_fill_ref">Pattern \'%1$s\' references unknown fill \'%2$s\'.</string>
+    <string name="drum_file_unknown_transition_ref">Pattern \'%1$s\' references unknown transition \'%2$s\'.</string>
+    <string name="notAMidiFile">"%1$s" is not a valid MIDI file.</string>
+    <string name="drum_file_grid_in_midi_section">Cannot combine ASCII grid lines with a MIDI file in the same drum section.</string>
+    <string name="drum_file_missing_midi">Cannot find drum MIDI file \'%1$s\'.</string>
+    <string name="drum_file_invalid_midi">Cannot read drum MIDI file \'%1$s\'.</string>
+    <string name="drums_invalid_directive">Invalid drum directive \'%1$s\'.</string>
+    <string name="drums_and_audio_mutually_exclusive">Cannot use both {audio} and {drums} in the same song.</string>
+    <string name="drums_file_not_found">Cannot find drum file \'%1$s\'.</string>
+    <string name="drums_directive_without_file">{%1$s} used without a {drums:…} tag.</string>
+    <string name="drums_unknown_pattern">Unknown drum pattern \'%1$s\' in drum file \'%2$s\'.</string>
+    <string name="drums_unknown_fill">Unknown drum fill \'%1$s\' in drum file \'%2$s\'.</string>
+    <string name="drums_offset_before_start_of_song">Drum tag offset results in a time before the start of the song.</string>
+    <string name="drums_load_failed">Failed to load drum kit samples.</string>
+    <string name="pref_midiControlDrumCategory_title">Drum Machine</string>
+    <string name="pref_midiControlDrumNextPattern_key" translatable="false">pref_midiControlDrumNextPattern</string>
+    <string name="pref_midiControlDrumNextPattern_title">Drum Next Pattern</string>
+    <string name="pref_midiControlDrumNextPattern_summary">Advance to the next drum pattern (or start pattern 1)</string>
+    <string name="pref_midiControlDrumPrevPattern_key" translatable="false">pref_midiControlDrumPrevPattern</string>
+    <string name="pref_midiControlDrumPrevPattern_title">Drum Previous Pattern</string>
+    <string name="pref_midiControlDrumPrevPattern_summary">Switch to the previous drum pattern (or start pattern 1)</string>
+    <string name="pref_midiControlDrumSelectPattern_key" translatable="false">pref_midiControlDrumSelectPattern</string>
+    <string name="pref_midiControlDrumSelectPattern_title">Drum Select Pattern</string>
+    <string name="pref_midiControlDrumSelectPattern_summary">Select drum pattern by CC value (1–N)</string>
+    <string name="pref_midiControlDrumFill_key" translatable="false">pref_midiControlDrumFill</string>
+    <string name="pref_midiControlDrumFill_title">Drum Fill</string>
+    <string name="pref_midiControlDrumFill_summary">Play a fill for the active drum pattern</string>
+    <string name="pref_midiControlDrumBreak_key" translatable="false">pref_midiControlDrumBreak</string>
+    <string name="pref_midiControlDrumBreak_title">Drum Break</string>
+    <string name="pref_midiControlDrumBreak_summary">Pause drums until the next loop (obeys break_behavior)</string>
+    <string name="pref_midiControlDrumEnd_key" translatable="false">pref_midiControlDrumEnd</string>
+    <string name="pref_midiControlDrumEnd_title">Drum End</string>
+    <string name="pref_midiControlDrumEnd_summary">Play the drum outro and stop</string>
 </resources>

@@ -2,6 +2,7 @@ package com.stevenfrew.beatprompter.cache.parse
 
 import android.media.MediaMetadataRetriever
 import com.stevenfrew.beatprompter.R
+import com.stevenfrew.beatprompter.audio.tempo.WavPcmDecoder
 import com.stevenfrew.beatprompter.cache.AudioFile
 import com.stevenfrew.beatprompter.cache.CachedFile
 import com.stevenfrew.beatprompter.util.Utils
@@ -16,10 +17,20 @@ class AudioFileParser(private val cachedCloudFile: CachedFile) : ContentParser<A
 			// Try to read the length of the track. If it fails, it's not an audio file.
 			AudioFile.readAudioFileLengthFromAttribute(element)?.let {
 				AudioFile(cachedCloudFile, it)
-			} ?: MediaMetadataRetriever().run {
-				setDataSource(cachedCloudFile.file.absolutePath)
-				extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.let {
-					AudioFile(cachedCloudFile, Utils.milliToNano(it.toLong()))
+			} ?: WavPcmDecoder.readDurationNanos(cachedCloudFile.file)?.let {
+				AudioFile(cachedCloudFile, it)
+			} ?: run {
+				val retriever = MediaMetadataRetriever()
+				try {
+					retriever.setDataSource(cachedCloudFile.file.absolutePath)
+					retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.let {
+						AudioFile(cachedCloudFile, Utils.milliToNano(it.toLong()))
+					}
+				} finally {
+					try {
+						retriever.release()
+					} catch (_: Exception) {
+					}
 				}
 			}
 		} catch (_: Exception) {
