@@ -95,27 +95,47 @@ data class DrumProgram(
 	}
 
 	/**
+	 * Resolves an explicit `from->to` (or `from→to`) transition between [fromPatternId] and
+	 * [toPatternId], or null if none is defined.
+	 */
+	fun getDirectTransition(fromPatternId: String, toPatternId: String): DrumSequence? =
+		transitions[normalizeTransitionId("$fromPatternId->$toPatternId")]
+
+	/**
 	 * Resolves the transition sequence leading from [fromPatternId] into [toPatternId], checking
-	 * an explicit `from->to` transition first, then source/target associated transitions, then the
-	 * first declared transition (unless disabled via `transitions=none`).
+	 * an explicit `from->to` (or `from→to`) transition first, then source/target associated
+	 * transitions, then the first declared transition (unless disabled via `transitions=none`).
 	 */
 	fun getTransition(fromPatternId: String?, toPatternId: String): DrumSequence? {
 		val fromNorm = fromPatternId?.normalize()
 		val toNorm = toPatternId.normalize()
 		if (fromNorm != null) {
-			transitions["${fromNorm}->${toNorm}".normalize()]?.let { return it }
+			getDirectTransition(fromNorm, toNorm)?.let { return it }
 			val fromPattern = patterns[fromNorm]
 			if (fromPattern != null) {
 				if (fromPattern.disableDefaultTransition)
 					return null
-				fromPattern.associatedTransitions.firstNotNullOfOrNull { transitions[it.normalize()] }
-					?.let { return it }
+				fromPattern.associatedTransitions.firstNotNullOfOrNull {
+					transitions[normalizeTransitionId(it)]
+				}?.let { return it }
 			}
 		}
 		val toPattern = patterns[toNorm]
 		if (toPattern != null && !toPattern.disableDefaultTransition)
-			toPattern.associatedTransitions.firstNotNullOfOrNull { transitions[it.normalize()] }
-				?.let { return it }
+			toPattern.associatedTransitions.firstNotNullOfOrNull {
+				transitions[normalizeTransitionId(it)]
+			}?.let { return it }
 		return transitionOrder.firstOrNull()?.let { transitions[it] }
+	}
+
+	companion object {
+		private val TRANSITION_ARROW_REGEX = Regex("""\s*(?:->|\u2192)\s*""")
+
+		/**
+		 * Normalizes a transition identifier so both ASCII `->` and Unicode `→` (with optional
+		 * surrounding whitespace) map to the canonical `from->to` key.
+		 */
+		fun normalizeTransitionId(id: String): String =
+			id.normalize().replace(TRANSITION_ARROW_REGEX, "->")
 	}
 }

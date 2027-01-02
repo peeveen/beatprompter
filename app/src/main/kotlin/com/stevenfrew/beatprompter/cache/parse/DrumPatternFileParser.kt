@@ -206,7 +206,7 @@ class DrumPatternFileParser(private val cachedCloudFile: CachedFile) :
 					)
 			}
 			pattern.associatedTransitions.forEach { transRef ->
-				if (!transitions.containsKey(transRef.normalize()))
+				if (!transitions.containsKey(DrumProgram.normalizeTransitionId(transRef)))
 					addError(
 						ContentParsingError(
 							pattern.lineNumber,

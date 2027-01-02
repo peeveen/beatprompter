@@ -5,7 +5,6 @@ import com.stevenfrew.beatprompter.drums.DrumFillBehavior
 import com.stevenfrew.beatprompter.drums.DrumSequence
 import com.stevenfrew.beatprompter.drums.DrumTrackConfig
 import com.stevenfrew.beatprompter.song.event.DrumEventAction
-import com.stevenfrew.beatprompter.util.normalize
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.roundToLong
@@ -156,7 +155,7 @@ object DrumTimelineCompiler {
 							val samePattern = current.normalizedId == newPattern.normalizedId
 							val transition = when {
 								!action.playTransition -> null
-								samePattern -> program.transitions["${current.normalizedId}->${newPattern.normalizedId}".normalize()]
+								samePattern -> program.getDirectTransition(current.id, newPattern.id)
 								else -> program.getTransition(current.id, newPattern.id)
 							}
 

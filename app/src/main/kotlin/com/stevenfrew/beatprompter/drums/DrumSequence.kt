@@ -21,7 +21,11 @@ data class DrumSequence(
 	val midiFilename: String? = null,
 	val explicitLengthInBeats: Double? = null
 ) {
-	val normalizedId: String = id.normalize()
+	val normalizedId: String =
+		if (kind == DrumSectionKind.Transition)
+			DrumProgram.normalizeTransitionId(id)
+		else
+			id.normalize()
 	val normalizedMidiFilename: String? = midiFilename?.normalize()?.takeIf { it.isNotEmpty() }
 	val lengthInBeats: Double =
 		explicitLengthInBeats

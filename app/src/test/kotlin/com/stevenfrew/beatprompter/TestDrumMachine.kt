@@ -1077,4 +1077,58 @@ class TestDrumMachine {
 		}
 		assertNull(com.stevenfrew.beatprompter.audio.tempo.WavPcmDecoder.readDurationNanos(nonWav))
 	}
+
+	@Test
+	fun testNamedSectionTransitionsWithAsciiAndUnicodeArrow() {
+		val patternFile = parsePatternFile(
+			"""
+			{drum_file: NamedGroove}
+			{kit: TestKit}
+
+			{pattern: Verse, subdivision=4, transitions=Verse→Chorus}
+			kick:  X... | .... | X... | ....
+
+			{pattern: Chorus, subdivision=4}
+			kick:  X... | X... | X... | X...
+
+			{pattern: Verse 1, subdivision=4}
+			kick:  X... | .... | X... | ....
+
+			{pattern: Big Chorus, subdivision=4}
+			kick:  X... | X... | X... | X...
+
+			{transition: Verse → Chorus, subdivision=4}
+			snare: .... | xXXX
+
+			{transition: Verse 1 → Big Chorus, subdivision=4}
+			snare: X... | xXXX
+
+			{transition: Big Chorus -> Verse 1, subdivision=4}
+			tom_low: .... | xxxx
+
+			{transition: Big Chorus→Big Chorus, subdivision=4}
+			crash: X... | ....
+			"""
+		)
+		assertTrue(
+			patternFile.errors.isEmpty(),
+			"Unexpected pattern errors: ${patternFile.errors.map { it.message }}"
+		)
+		val program = patternFile.program
+
+		val simpleArrow = assertNotNull(program.getTransition("Verse", "Chorus"))
+		assertEquals("Verse → Chorus", simpleArrow.id)
+		assertEquals("verse->chorus", simpleArrow.normalizedId)
+
+		val verseToChorus = assertNotNull(program.getTransition("Verse 1", "Big Chorus"))
+		assertEquals("Verse 1 → Big Chorus", verseToChorus.id)
+		assertEquals("verse 1->big chorus", verseToChorus.normalizedId)
+
+		val chorusToVerse = assertNotNull(program.getTransition("Big Chorus", "Verse 1"))
+		assertEquals("Big Chorus -> Verse 1", chorusToVerse.id)
+		assertEquals("big chorus->verse 1", chorusToVerse.normalizedId)
+
+		val chorusToSelf = assertNotNull(program.getDirectTransition("Big Chorus", "Big Chorus"))
+		assertEquals("Big Chorus→Big Chorus", chorusToSelf.id)
+	}
 }
