@@ -67,6 +67,18 @@ class CachedCloudCollection {
 	val activeMidiCommandPalettes: List<MidiCommandPaletteEntry>
 		get() = sortedMidiCommandPalettes.filter { it.palette.buttons.isNotEmpty() }
 
+	val drumKitFiles: List<DrumKitFile>
+		get() = items.values.filterIsInstance<DrumKitFile>()
+
+	fun getDrumKitFile(name: String): DrumKitFile? =
+		drumKitFiles.firstOrNull { it.normalizedKitName == name.normalize() }
+
+	val drumPatternFiles: List<DrumPatternFile>
+		get() = items.values.filterIsInstance<DrumPatternFile>()
+
+	fun getDrumPatternFile(name: String): DrumPatternFile? =
+		drumPatternFiles.firstOrNull { it.normalizedDrumFileName == name.normalize() }
+
 	private val audioFiles: List<AudioFile>
 		get() =
 			items.values.filterIsInstance<AudioFile>()

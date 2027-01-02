@@ -733,6 +733,122 @@ track):
 - **Song structure**: Respects `{beatstart}` / `{beatstop}`, `{pause}`, intentional `{bpm}`
 	changes, and multiple `{audio}` tracks within a song.
 
+## Built-in Drum Machine
+
+BeatPrompter includes a built-in, sample-accurate drum machine that plays user-authored drum patterns
+using your own drum sample audio files (WAV, MP3, M4A, OGG, FLAC). It is mutually exclusive with
+`{audio}` backing tracks in the same song and uses the same backing-track volume controls (default
+track volume, on-screen volume gestures, Bluetooth/hardware footpedal volume up/down, and MIDI CC
+volume).
+
+### 1. Drum Kit Files
+
+Drum kits are defined in reusable text files (or Google Docs when using Google Drive) stored
+alongside your songs and samples in your cloud or local storage:
+
+```custom
+{drum_kit:StandardRock}
+{piece:kick, kick.wav, volume=100}
+{piece:snare, snare.wav, volume=95}
+{piece:hh_closed, hihat_closed.wav, choke=hihat, volume=80, pan=-25}
+{piece:hh_open, hihat_open.wav, choke=hihat, volume=80, pan=-25}
+{piece:crash, crash.wav, choke=crash, volume=85, pan=30}
+{piece:tom1, tom_high.wav, pan=-15}
+{piece:tom2, tom_low.wav, pan=20}
+```
+
+- `{drum_kit:Name}` (or `{drumkit:Name}`) names the kit.
+- `{piece:pieceName, sampleFile[, choke=group][, volume=0..200][, pan=-100..100]}` maps each drum
+  piece name to an audio sample file in your BeatPrompter library.
+- Pieces sharing the same `choke` group smoothly mute each other when triggered (e.g., a closed
+  hi-hat cleanly chokes a ringing open hi-hat).
+
+### 2. Drum Pattern Files
+
+Drum pattern files are separate text files (or Google Docs when using Google Drive) referencing a
+kit and defining sections using ASCII step-grid notation:
+
+```custom
+{drum_file:RockGroove}
+{kit:StandardRock}
+{bpm:120}
+{fill_behavior:cycle}
+{break_behavior:ring}
+
+{intro:subdivision=4}
+hh_closed: x... | x... | x... | x...
+
+{pattern:1, subdivision=4, fills=1,2, transitions=1}
+hh_closed: x.x. | x.x. | x.x. | x.x.
+snare:     .... | X... | .... | X...
+kick:      X... | ..x. | X... | ....
+
+{pattern:2, subdivision=4, fills=2, transitions=1}
+crash:     X... | .... | .... | ....
+hh_open:   ..x. | x.x. | x.x. | x.x.
+snare:     .... | X... | .... | X...
+kick:      X..x | ..x. | X..x | ....
+
+{fill:1, subdivision=4}
+snare:     .... | x.x. | xxxx | XXXX
+
+{fill:2, subdivision=4}
+tom1:      .... | xx.. | .... | ....
+tom2:      .... | ..xx | xx.. | ....
+snare:     .... | .... | ..xx | XXXX
+
+{transition:1, subdivision=4}
+snare:     x.x. | xxxx
+kick:      X... | ....
+
+{outro:subdivision=4}
+crash:     X... | .... | .... | ....
+kick:      X... | .... | .... | ....
+```
+
+- **Optional header defaults**: `{bpm:n}` (or `{tempo:n}`) sets the default tempo used when a Manual/Smooth song does not specify its own `{bpm}`; `{fill_behavior:cycle|random}` and `{break_behavior:ring|cut}` set the default fill and break behaviors.
+- **Sections**: `{intro}`, `{pattern:id}`, `{fill[:id]}`, `{transition[:id]}`, and `{outro}` / `{end}`.
+  - `subdivision=N`: steps per beat (default `4`, i.e. 16th notes; use `3` for triplets, `2` for 8th notes).
+  - `swing=50..75`: optional swing percentage applied to odd steps (default `50` = straight).
+  - `fills=1,2`: comma-separated fill IDs associated with a pattern.
+  - `transitions=1` (or `transition=none`): transition ID(s) associated with a pattern, or name a
+    transition `{transition:1->2}` for a specific pattern-to-pattern transition.
+- **Step grid characters** (`|` grouping bars and spaces are optional and ignored):
+  - `.` or `-`: rest
+  - `g` / `G`: ghost note (35% velocity)
+  - `x` / `o`: normal hit (75% velocity)
+  - `X` / `O`: accent hit (100% velocity)
+  - `1`–`9`: explicit velocity (`1/9` to `9/9`)
+
+### 3. Song Tags
+
+Add drum tags to any song file (as with other tags, underscored drum tags can also be written
+without underscores, e.g. `{drumpattern:1}`):
+
+| Tag | Description |
+|---|---|
+| `{drums:Name}` / `{drums:Name, KitName}` | Selects the drum pattern file for the song (cannot be combined with `{audio}`). Optionally pass a second comma-separated `KitName` to override the drum kit defined by the drum file. |
+| `{drum_fill_behavior:cycle\|random}` | Controls how `{drum_fill}` (without an explicit fill ID) and live MIDI fills pick from multiple associated fills (`cycle` sequentially by default, or `random`). |
+| `{drum_break_behavior:ring\|cut}` | Controls whether `{drum_break}` and live MIDI breaks let ringing drums decay naturally (`ring`, default) or mute them immediately (`cut`). |
+| `{drum_pattern:n}` / `{drum_pattern:n, true\|false}` | Starts or switches to pattern `n`. When no drums are playing yet, implicitly plays the drum file's `{intro}` starting on this tag's line before entering pattern `n`; on subsequent pattern changes, implicitly plays any associated `{transition}` **leading into** this line so pattern `n` starts right on the line. Pass `false` as a second parameter (default `true`) to skip the `{intro}` or `{transition}` for a seamless switch (useful e.g. for an odd-length bar). |
+| `{drum_fill}` / `{drum_fill:id}` | Plays an associated fill (or the specific fill `id`) aligned to the **end of the tag's line** (so e.g. a 2-beat fill on a 4-beat line plays on beats 3–4, finishing right as the next line begins), then resumes the active pattern in phase. Supports beat offsets (`>` / `<`) such as `{drum_fill;<<}` or `{drum_fill:2;>}` to shift it earlier or later. |
+| `{drum_break}` / `{drum_break:true\|false}` | Silences drum hits until beat 1 of the next loop of the active pattern. Pass `true`/`cut` to mute ringing drums or `false`/`ring` to let them ring out (overrides `drum_break_behavior`). Supports beat offsets (`>` / `<`) such as `{drum_break;<<<}` or `{drum_break:true;<<<}`. |
+| `{drum_end}` | Plays the `{outro}` (if defined) and stops the drum machine. |
+
+### 4. Live MIDI Control
+
+You can also control the drum machine live using incoming MIDI CC messages configured in
+**Settings → MIDI → MIDI Controls** (**Drum Next Pattern**, **Drum Previous Pattern**, **Drum
+Select Pattern**, **Drum Fill**, **Drum Break**, **Drum End**).
+
+In Manual or Smooth mode, any drum action tags after the start of the song are ignored, matching
+how `{audio}` behaves: if an initial `{drum_pattern:n}` is placed before or on the first line, the
+drums start automatically when the song is started (Smooth mode) or when the screen is tapped
+(Manual mode), running at the song's BPM (falling back to the drum file's `{bpm}`, or `120` BPM if
+neither is set); otherwise, the drum machine remains silent until a live MIDI trigger starts it.
+Similarly, in mixed-mode songs, drum action tags on manual lines (outside `{beat_start}`…`{beat_stop}`
+sections) are ignored after the start of the song.
+
 ## Setlists
 
 To create setlists (predefined lists of songs in a specific order) in BeatPrompter, simply create a

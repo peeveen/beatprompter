@@ -12,6 +12,8 @@ import com.stevenfrew.beatprompter.BuildConfig
 import com.stevenfrew.beatprompter.Logger
 import com.stevenfrew.beatprompter.R
 import com.stevenfrew.beatprompter.cache.parse.AudioFileParser
+import com.stevenfrew.beatprompter.cache.parse.DrumKitFileParser
+import com.stevenfrew.beatprompter.cache.parse.DrumPatternFileParser
 import com.stevenfrew.beatprompter.cache.parse.FragmentFileParser
 import com.stevenfrew.beatprompter.cache.parse.ImageFileParser
 import com.stevenfrew.beatprompter.cache.parse.InvalidBeatPrompterFileException
@@ -65,6 +67,12 @@ object Cache {
 
 		override fun getMappedImageFiles(filename: String): List<ImageFile> =
 			cachedCloudItems.getMappedImageFiles(filename)
+
+		override fun getDrumPatternFile(name: String): DrumPatternFile? =
+			cachedCloudItems.getDrumPatternFile(name)
+
+		override fun getDrumKitFile(name: String): DrumKitFile? =
+			cachedCloudItems.getDrumKitFile(name)
 	}
 
 	private const val XML_DATABASE_FILE_NAME = "bpdb.xml"
@@ -405,6 +413,16 @@ object Cache {
 			},
 			MidiCommandPaletteFile::class to { element, useXmlData ->
 				MidiCommandPaletteFileParser(CachedFile(element)).parse(
+					if (useXmlData) element else null
+				)
+			},
+			DrumKitFile::class to { element, useXmlData ->
+				DrumKitFileParser(CachedFile(element)).parse(
+					if (useXmlData) element else null
+				)
+			},
+			DrumPatternFile::class to { element, useXmlData ->
+				DrumPatternFileParser(CachedFile(element)).parse(
 					if (useXmlData) element else null
 				)
 			},

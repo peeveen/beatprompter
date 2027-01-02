@@ -2,6 +2,8 @@ package com.stevenfrew.beatprompter.cache
 
 import com.stevenfrew.beatprompter.cache.parse.AudioFileParser
 import com.stevenfrew.beatprompter.cache.parse.CircularIncludeException
+import com.stevenfrew.beatprompter.cache.parse.DrumKitFileParser
+import com.stevenfrew.beatprompter.cache.parse.DrumPatternFileParser
 import com.stevenfrew.beatprompter.cache.parse.FragmentFileParser
 import com.stevenfrew.beatprompter.cache.parse.FragmentNotFoundException
 import com.stevenfrew.beatprompter.cache.parse.ImageFileParser
@@ -105,12 +107,20 @@ open class CachedFile : CachedItem, TextContentProvider {
 								MidiCommandPaletteFileParser(result.cachedCloudFile).parse()
 							} catch (_: InvalidBeatPrompterFileException) {
 								try {
-									SongInfoParser(result.cachedCloudFile).parse()
+									DrumKitFileParser(result.cachedCloudFile).parse()
 								} catch (_: InvalidBeatPrompterFileException) {
 									try {
-										SetListFileParser(result.cachedCloudFile).parse()
+										DrumPatternFileParser(result.cachedCloudFile).parse()
 									} catch (_: InvalidBeatPrompterFileException) {
-										IrrelevantFile(result.cachedCloudFile)
+										try {
+											SongInfoParser(result.cachedCloudFile).parse()
+										} catch (_: InvalidBeatPrompterFileException) {
+											try {
+												SetListFileParser(result.cachedCloudFile).parse()
+											} catch (_: InvalidBeatPrompterFileException) {
+												IrrelevantFile(result.cachedCloudFile)
+											}
+										}
 									}
 								}
 							}

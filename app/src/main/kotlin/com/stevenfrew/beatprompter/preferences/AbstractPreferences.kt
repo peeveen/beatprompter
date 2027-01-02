@@ -128,7 +128,13 @@ abstract class AbstractPreferences(
 			lineUp = MidiControlMapping.parse(getStringPreference(R.string.pref_midiControlLineUp_key, "")),
 			left = MidiControlMapping.parse(getStringPreference(R.string.pref_midiControlLeft_key, "")),
 			right = MidiControlMapping.parse(getStringPreference(R.string.pref_midiControlRight_key, "")),
-			volume = MidiControlMapping.parse(getStringPreference(R.string.pref_midiControlVolume_key, ""))
+			volume = MidiControlMapping.parse(getStringPreference(R.string.pref_midiControlVolume_key, "")),
+			drumNextPattern = MidiControlMapping.parse(getStringPreference(R.string.pref_midiControlDrumNextPattern_key, "")),
+			drumPreviousPattern = MidiControlMapping.parse(getStringPreference(R.string.pref_midiControlDrumPrevPattern_key, "")),
+			drumSelectPattern = MidiControlMapping.parse(getStringPreference(R.string.pref_midiControlDrumSelectPattern_key, "")),
+			drumFill = MidiControlMapping.parse(getStringPreference(R.string.pref_midiControlDrumFill_key, "")),
+			drumBreak = MidiControlMapping.parse(getStringPreference(R.string.pref_midiControlDrumBreak_key, "")),
+			drumEnd = MidiControlMapping.parse(getStringPreference(R.string.pref_midiControlDrumEnd_key, ""))
 		)
 
 	override var cloudDisplayPath: String

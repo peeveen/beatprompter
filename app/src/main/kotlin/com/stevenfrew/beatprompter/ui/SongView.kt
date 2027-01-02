@@ -30,6 +30,8 @@ import com.stevenfrew.beatprompter.comm.bluetooth.message.QuitSongMessage
 import com.stevenfrew.beatprompter.comm.bluetooth.message.SetSongTimeMessage
 import com.stevenfrew.beatprompter.comm.bluetooth.message.ToggleStartStopMessage
 import com.stevenfrew.beatprompter.comm.midi.Midi
+import com.stevenfrew.beatprompter.drums.audio.DrumMachinePlayer
+import com.stevenfrew.beatprompter.drums.audio.LiveDrumCommand
 import com.stevenfrew.beatprompter.events.EventRouter
 import com.stevenfrew.beatprompter.events.Events
 import com.stevenfrew.beatprompter.graphics.bitmaps.AndroidBitmap
@@ -102,6 +104,7 @@ class SongView
 	private val commentDisplayTimeNanoseconds: Long
 	private val audioPlayerFactory: AudioPlayerFactory
 	private var audioPlayers = mapOf<AudioFile, AudioPlayer>()
+	private var drumMachinePlayer: DrumMachinePlayer? = null
 	private val keepAliveAudioPlayer: AudioPlayer
 
 	private var pulse: Boolean
@@ -203,9 +206,9 @@ class SongView
 			val metronomeOnPref = metronomePref == MetronomeContext.On
 			val metronomeOnWhenNoBackingTrackPref = metronomePref == MetronomeContext.OnWhenNoTrack
 			// We switch the metronome on (full time) if the pref says "on"
-			// or if it says "when no audio track" and there are no audio events.
+			// or if it says "when no audio track" and there are no audio events or drum machine.
 			metronomeOn =
-				metronomeOnPref || (metronomeOnWhenNoBackingTrackPref && !song.audioEvents.any())
+				metronomeOnPref || (metronomeOnWhenNoBackingTrackPref && !song.audioEvents.any() && song.drumTrackConfig == null)
 		}
 
 		if (song.audioEvents.any())
@@ -227,6 +230,16 @@ class SongView
 
 		@Suppress("UNCHECKED_CAST")
 		audioPlayers = audioPlayerMap.filterValues { it != null } as Map<AudioFile, AudioPlayer>
+
+		drumMachinePlayer = song.drumTrackConfig?.let { drumConfig ->
+			try {
+				DrumMachinePlayer(drumConfig, currentVolume)
+			} catch (t: Throwable) {
+				Logger.log("Failed to load drum machine samples", t)
+				Toast.makeText(context, R.string.drums_load_failed, Toast.LENGTH_LONG).show()
+				null
+			}
+		}
 
 		// It has been noticed that briefly starting the audio player (near-silently)
 		// will improve startup responsiveness.
@@ -712,6 +725,10 @@ class SongView
 						)
 						if (jumpToBeatStart())
 							return true
+						val startedDrums = drumMachinePlayer?.let {
+							it.start(0L)
+							drumTrackConfig?.drumEvents?.isNotEmpty() == true
+						} ?: false
 						// Start the count in.
 						if (manualMetronomeThread != null) {
 							if (!manualMetronomeThread!!.isAlive)
@@ -719,9 +736,9 @@ class SongView
 									manualMetronomeThread!!.start()
 									true
 								} else
-									startBackingTrack()
+									startBackingTrack() || startedDrums
 						} else
-							return startBackingTrack()
+							return startBackingTrack() || startedDrums
 					} else {
 						val time: Long
 						if (userHasScrolled) {
@@ -814,6 +831,7 @@ class SongView
 			if (it.isPlaying)
 				it.pause()
 		}
+		drumMachinePlayer?.pause()
 		if (!midiInitiated)
 			songDisplayActivity?.onSongPaused()
 	}
@@ -837,6 +855,8 @@ class SongView
 				it.stop()
 				it.release()
 			}
+			drumMachinePlayer?.release()
+			drumMachinePlayer = null
 			keepAliveAudioPlayer.stop()
 			keepAliveAudioPlayer.release()
 			clickSoundPool.release()
@@ -885,7 +905,8 @@ class SongView
 			Rect(originalBeatCountRect)
 	}
 
-	private val isTrackPlaying: Boolean get() = audioPlayers.values.any { it.isPlaying }
+	private val isTrackPlaying: Boolean
+		get() = audioPlayers.values.any { it.isPlaying } || (drumMachinePlayer?.isActivelyPlaying == true)
 
 	internal val activeMidiAliasSets: Set<AliasSet> get() = song?.activeMidiAliasSets ?: setOf()
 
@@ -942,6 +963,7 @@ class SongView
 			skipping = skipped
 			SongListFragment.mSongEndedNaturally = true
 			startState = PlayState.AtTitleScreen
+			drumMachinePlayer?.stop()
 			songDisplayActivity = null
 			song?.recycleGraphics()
 			song = null
@@ -1007,6 +1029,12 @@ class SongView
 						if (startState === PlayState.Playing)
 							startAudioPlayer(this)
 					}
+				}
+				drumMachinePlayer?.let { drums ->
+					if (startState === PlayState.Playing)
+						drums.start(nano)
+					else
+						drums.seekTo(nano)
 				}
 			}
 			val prevBeatEvent =
@@ -1089,6 +1117,7 @@ class SongView
 			if (it.isPlaying)
 				it.pause()
 		}
+		drumMachinePlayer?.pause()
 		songDisplayActivity?.onSongPaused()
 	}
 
@@ -1098,6 +1127,7 @@ class SongView
 		audioPlayers.values.forEach {
 			it.volume = currentVolume
 		}
+		drumMachinePlayer?.volume = currentVolume
 		lastTempMessageTime = System.nanoTime()
 	}
 
@@ -1241,8 +1271,24 @@ class SongView
 				MidiControlAction.Left -> onLeftKeyPressed()
 				MidiControlAction.Right -> onRightKeyPressed()
 				MidiControlAction.Volume -> setVolume(MidiControlMapping.ccValueToVolumePercent(value))
+				MidiControlAction.DrumNextPattern -> triggerDrumCommand(LiveDrumCommand.NextPattern)
+				MidiControlAction.DrumPreviousPattern -> triggerDrumCommand(LiveDrumCommand.PreviousPattern)
+				MidiControlAction.DrumSelectPattern -> {
+					val patternNumber = value.toInt() and 0x7F
+					if (patternNumber > 0)
+						triggerDrumCommand(LiveDrumCommand.SelectPatternNumber(patternNumber))
+				}
+				MidiControlAction.DrumFill -> triggerDrumCommand(LiveDrumCommand.Fill())
+				MidiControlAction.DrumBreak -> triggerDrumCommand(LiveDrumCommand.Break())
+				MidiControlAction.DrumEnd -> triggerDrumCommand(LiveDrumCommand.End)
 			}
 		}
+	}
+
+	private fun triggerDrumCommand(command: LiveDrumCommand) {
+		if (startState === PlayState.AtTitleScreen)
+			return
+		drumMachinePlayer?.onLiveCommand(command)
 	}
 
 	private fun jumpToBeatStart(): Boolean =

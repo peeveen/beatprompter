@@ -5,6 +5,7 @@ import android.graphics.Paint
 import android.graphics.PointF
 import com.stevenfrew.beatprompter.cache.AudioFile
 import com.stevenfrew.beatprompter.comm.midi.message.MidiMessage
+import com.stevenfrew.beatprompter.drums.DrumTrackConfig
 import com.stevenfrew.beatprompter.graphics.DisplaySettings
 import com.stevenfrew.beatprompter.graphics.Rect
 import com.stevenfrew.beatprompter.graphics.ScreenComment
@@ -46,7 +47,8 @@ class Song(
 	val mutedFromStart: Boolean = false,
 	val bpm: Double = songInfo.bpm,
 	val syncedSongContent: String? = null,
-	val manualClockBpm: Double = 0.0
+	val manualClockBpm: Double = 0.0,
+	val drumTrackConfig: DrumTrackConfig? = null
 ) {
 	val effectiveManualClockBpm: Double
 		get() = if (manualClockBpm > 0.0) manualClockBpm else bpm

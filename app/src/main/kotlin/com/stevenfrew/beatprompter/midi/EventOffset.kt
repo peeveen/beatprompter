@@ -24,4 +24,23 @@ data class EventOffset(
 			)
 		}
 	}
+
+	companion object {
+		fun parse(offsetString: String, lineNumber: Int, allowMilliseconds: Boolean = true): EventOffset =
+			offsetString.trim().takeUnless { it.isEmpty() }?.let { trimmed ->
+				if (allowMilliseconds)
+					trimmed.toIntOrNull()?.let { return EventOffset(it, EventOffsetType.Milliseconds, lineNumber) }
+				val chars = trimmed.toCharArray()
+				if (chars.any { it != '<' && it != '>' })
+					throw IllegalArgumentException(
+						if (allowMilliseconds)
+							BeatPrompter.appResources.getString(R.string.non_beat_characters_in_midi_offset)
+						else
+							BeatPrompter.appResources.getString(R.string.drums_invalid_directive, offsetString)
+					)
+				val upDiff = chars.count { it == '>' }
+				val downDiff = chars.count { it == '<' }
+				EventOffset(upDiff - downDiff, EventOffsetType.Beats, lineNumber)
+			} ?: EventOffset(lineNumber)
+	}
 }
