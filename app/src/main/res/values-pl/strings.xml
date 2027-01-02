@@ -277,9 +277,13 @@ teksty i [Em]akordy w rytmie muzyki.\n
 [Em]Mam nadzieję, że Ci się spodoba!</string>
 	<string name="one_drive_not_connected">Interfejs OneDrive API nie jest połączony.</string>
 	<string name="cache_cleared">Wyczyszczono pamięć podręczną.</string>
+	<string name="database_regenerated">Baza danych została odbudowana.</string>
+	<string name="no_cached_database">Brak bazy danych w pamięci podręcznej do odbudowania.</string>
 	<string name="cloud_sync">Pliki</string>
 	<string name="no_cloud_folder_currently_set">Nie wybrano folderu pamięci.</string>
 	<string name="no_cloud_storage_system_set">Nie wybrano systemu pamięci.</string>
+	<string name="pref_rebuildDatabase_summary">Ponownie analizuje wszystkie pliki w pamięci podręcznej bez ich ponownego pobierania.</string>
+	<string name="pref_rebuildDatabase_title">Odbuduj bazę danych</string>
 	<string name="pref_clearCache_summary">Usuwa wszystkie pliki z pamięci podręcznej.</string>
 	<string name="pref_clearCache_title">Wyczyść pamięć podręczną</string>
 	<string name="pref_cloudStorageSystem_dialogTitle">System pamięci</string>

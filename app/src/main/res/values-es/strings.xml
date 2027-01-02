@@ -278,9 +278,13 @@ letras y [Em]acordes al compás del ritmo.\n
 [Em]¡Espero que te guste!</string>
 	<string name="one_drive_not_connected">La API de OneDrive no está conectada.</string>
 	<string name="cache_cleared">Caché borrada.</string>
+	<string name="database_regenerated">Base de datos regenerada.</string>
+	<string name="no_cached_database">No hay ninguna base de datos en caché para regenerar.</string>
 	<string name="cloud_sync">Archivos</string>
 	<string name="no_cloud_folder_currently_set">No se ha seleccionado ninguna carpeta de almacenamiento.</string>
 	<string name="no_cloud_storage_system_set">No se ha seleccionado ningún sistema de almacenamiento.</string>
+	<string name="pref_rebuildDatabase_summary">Vuelve a analizar todos los archivos en caché sin descargarlos de nuevo.</string>
+	<string name="pref_rebuildDatabase_title">Regenerar base de datos</string>
 	<string name="pref_clearCache_summary">Borra todos los archivos en caché.</string>
 	<string name="pref_clearCache_title">Limpiar caché</string>
 	<string name="pref_cloudStorageSystem_dialogTitle">Sistema de almacenamiento</string>

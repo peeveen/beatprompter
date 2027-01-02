@@ -277,9 +277,13 @@
 [Em]Ελπίζω να σας αρέσει!</string>
 	<string name="one_drive_not_connected">Το OneDrive API δεν είναι συνδεδεμένο.</string>
 	<string name="cache_cleared">Η προσωρινή μνήμη εκκαθαρίστηκε.</string>
+	<string name="database_regenerated">Η βάση δεδομένων αναδημιουργήθηκε.</string>
+	<string name="no_cached_database">Δεν υπάρχει προσωρινά αποθηκευμένη βάση δεδομένων για αναδημιουργία.</string>
 	<string name="cloud_sync">Αρχεία</string>
 	<string name="no_cloud_folder_currently_set">Δεν έχει επιλεγεί φάκελος αποθήκευσης.</string>
 	<string name="no_cloud_storage_system_set">Δεν έχει επιλεγεί σύστημα αποθήκευσης.</string>
+	<string name="pref_rebuildDatabase_summary">Αναλύει ξανά όλα τα προσωρινά αποθηκευμένα αρχεία χωρίς να τα κατεβάσει ξανά.</string>
+	<string name="pref_rebuildDatabase_title">Αναδημιουργία βάσης δεδομένων</string>
 	<string name="pref_clearCache_summary">Διαγράφει όλα τα προσωρινά αποθηκευμένα αρχεία.</string>
 	<string name="pref_clearCache_title">Εκκαθάριση προσωρινής μνήμης</string>
 	<string name="pref_cloudStorageSystem_dialogTitle">Σύστημα αποθήκευσης</string>

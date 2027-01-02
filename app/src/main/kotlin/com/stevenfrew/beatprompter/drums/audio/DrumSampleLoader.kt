@@ -31,8 +31,7 @@ class DrumSampleLoader(
 		for (piece in config.kit.pieces.values) {
 			if (isCancelled())
 				throw IOException("Drum sample loading cancelled.")
-			val file = config.sampleFiles[piece.normalizedName]
-				?: throw IOException("Missing sample file for drum piece '${piece.name}'.")
+			val file = config.sampleFiles[piece.normalizedName] ?: continue
 			val cacheKey = file.canonicalPath
 			val samples = decodedCache.getOrPut(cacheKey) {
 				decodeAndResample(file, targetSampleRate, isCancelled)

@@ -277,9 +277,13 @@ Texte und [Em]Akkorde im Takt anzeigt.\n
 [Em]Ich hoffe, es gefällt dir!</string>
 	<string name="one_drive_not_connected">OneDrive-API nicht verbunden.</string>
 	<string name="cache_cleared">Cache geleert.</string>
+	<string name="database_regenerated">Datenbank neu erstellt.</string>
+	<string name="no_cached_database">Keine zwischengespeicherte Datenbank zum Neuerstellen vorhanden.</string>
 	<string name="cloud_sync">Dateien</string>
 	<string name="no_cloud_folder_currently_set">Es wurde kein Speicherordner ausgewählt.</string>
 	<string name="no_cloud_storage_system_set">Es wurde kein Speichersystem ausgewählt.</string>
+	<string name="pref_rebuildDatabase_summary">Analysiert alle zwischengespeicherten Dateien neu, ohne sie erneut herunterzuladen.</string>
+	<string name="pref_rebuildDatabase_title">Datenbank neu erstellen</string>
 	<string name="pref_clearCache_summary">Löscht alle zwischengespeicherten Dateien.</string>
 	<string name="pref_clearCache_title">Cache leeren</string>
 	<string name="pref_cloudStorageSystem_dialogTitle">Speichersystem</string>

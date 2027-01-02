@@ -92,37 +92,44 @@ open class CachedFile : CachedItem, TextContentProvider {
 			}
 
 		fun createCachedCloudFile(result: SuccessfulDownloadResult): CachedFile =
-			try {
-				MidiFileParser(result.cachedCloudFile).parse()
-			} catch (_: InvalidBeatPrompterFileException) {
+			createCachedCloudFile(result.cachedCloudFile)
+
+		fun createCachedCloudFile(cachedFile: CachedFile): CachedFile =
+			if (!cachedFile.file.exists())
+				IrrelevantFile(cachedFile)
+			else
 				try {
-					AudioFileParser(result.cachedCloudFile).parse()
+					MidiFileParser(cachedFile).parse()
 				} catch (_: InvalidBeatPrompterFileException) {
 					try {
-						ImageFileParser(result.cachedCloudFile).parse()
+						AudioFileParser(cachedFile).parse()
 					} catch (_: InvalidBeatPrompterFileException) {
 						try {
-							FragmentFileParser(result.cachedCloudFile).parse()
+							ImageFileParser(cachedFile).parse()
 						} catch (_: InvalidBeatPrompterFileException) {
 							try {
-								MidiAliasFileParser(result.cachedCloudFile).parse()
+								FragmentFileParser(cachedFile).parse()
 							} catch (_: InvalidBeatPrompterFileException) {
 								try {
-									MidiCommandPaletteFileParser(result.cachedCloudFile).parse()
+									MidiAliasFileParser(cachedFile).parse()
 								} catch (_: InvalidBeatPrompterFileException) {
 									try {
-										DrumKitFileParser(result.cachedCloudFile).parse()
+										MidiCommandPaletteFileParser(cachedFile).parse()
 									} catch (_: InvalidBeatPrompterFileException) {
 										try {
-											DrumPatternFileParser(result.cachedCloudFile).parse()
+											DrumKitFileParser(cachedFile).parse()
 										} catch (_: InvalidBeatPrompterFileException) {
 											try {
-												SongInfoParser(result.cachedCloudFile).parse()
+												DrumPatternFileParser(cachedFile).parse()
 											} catch (_: InvalidBeatPrompterFileException) {
 												try {
-													SetListFileParser(result.cachedCloudFile).parse()
+													SongInfoParser(cachedFile).parse()
 												} catch (_: InvalidBeatPrompterFileException) {
-													IrrelevantFile(result.cachedCloudFile)
+													try {
+														SetListFileParser(cachedFile).parse()
+													} catch (_: InvalidBeatPrompterFileException) {
+														IrrelevantFile(cachedFile)
+													}
 												}
 											}
 										}
@@ -132,7 +139,6 @@ open class CachedFile : CachedItem, TextContentProvider {
 						}
 					}
 				}
-			}
 
 		fun expandIncludes(
 			lines: List<SourceLine>,

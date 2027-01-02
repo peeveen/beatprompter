@@ -278,9 +278,13 @@ les paroles et [Em]accords en rythme.\n
 [Em]J\'espère qu\'elle vous plaira !</string>
     <string name="one_drive_not_connected">API OneDrive non connectée.</string>
     <string name="cache_cleared">Cache vidé.</string>
+    <string name="database_regenerated">Base de données régénérée.</string>
+    <string name="no_cached_database">Aucune base de données en cache à régénérer.</string>
     <string name="cloud_sync">Fichiers</string>
     <string name="no_cloud_folder_currently_set">Aucun dossier de stockage n\'a été sélectionné.</string>
     <string name="no_cloud_storage_system_set">Aucun système de stockage n\'a été sélectionné.</string>
+    <string name="pref_rebuildDatabase_title">Régénérer la base de données</string>
+    <string name="pref_rebuildDatabase_summary">Analyse à nouveau tous les fichiers en cache sans les retélécharger.</string>
     <string name="pref_clearCache_title">Vider le cache</string>
     <string name="pref_clearCache_summary">Supprime tous les fichiers en cache.</string>
     <string name="pref_cloudStorageSystem_dialogTitle">Système de stockage</string>

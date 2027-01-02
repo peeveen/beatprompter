@@ -957,6 +957,17 @@ class SongParser(
 		resolvedSyncWarnings.forEach { addError(it) }
 		val syncedSongContent = resolvedSyncedSongContent
 
+		// Get all required audio info and resolve timed offsets & drum configuration
+		// BEFORE building the start screen so any offset/drum errors are displayed.
+		val audioEvents = events.filterIsInstance<AudioEvent>()
+		// First of all, find beat events that have the "click" flag set and
+		// add a click event (necessary because we want to offset the click by
+		// the audio latency without offsetting the beat).
+		val eventsWithClicks = generateClickEvents(events)
+		// Now offset any MIDI or drum events that have an offset.
+		val midiOffsetEventList = offsetTimedEvents(eventsWithClicks)
+		val drumTrackConfig = buildDrumTrackConfig(audioEvents, midiOffsetEventList)
+
 		val startScreenStrings = createStartScreenStrings()
 		val totalStartScreenTextHeight = startScreenStrings.first.sumOf { it.height }
 
@@ -975,9 +986,6 @@ class SongParser(
 					0
 			else
 				0
-
-		// Get all required audio info ...
-		val audioEvents = events.filterIsInstance<AudioEvent>()
 
 		// Allocate graphics objects.
 		val maxGraphicsRequired = getMaximumGraphicsRequired(nativeDeviceSettings.screenSize.height)
@@ -1016,14 +1024,7 @@ class SongParser(
 			beatCounterHeight - (extraMargin + beatCounterTextOverlayScreenString.descenderOffset.toFloat() + vMargin)
 		val songTitleHeaderLocation = PointF(x, y)
 
-		// First of all, find beat events that have the "click" flag set and
-		// add a click event (necessary because we want to offset the click by
-		// the audio latency without offsetting the beat).
-		val eventsWithClicks = generateClickEvents(events)
-		// Now offset any MIDI or drum events that have an offset.
-		val midiOffsetEventList = offsetTimedEvents(eventsWithClicks)
-		val drumTrackConfig = buildDrumTrackConfig(audioEvents, midiOffsetEventList)
-		// And offset non-audio events by the audio latency offset.
+		// Offset non-audio events by the audio latency offset.
 		val audioLatencyCompensatedEventList =
 			compensateForAudioLatency(midiOffsetEventList, Utils.milliToNano(audioLatency))
 
@@ -1195,28 +1196,28 @@ class SongParser(
 		val sampleFiles = LinkedHashMap<String, java.io.File>()
 		val usedPieces = resolvedProgram.allSequences.flatMap { it.hits }.map { it.normalizedPieceName }.toSet()
 		kit.pieces.values.forEach { piece ->
+			if (!usedPieces.contains(piece.normalizedName))
+				return@forEach
 			val matches = supportFileResolver.getMappedAudioFiles(piece.normalizedAudioFilename)
 			when {
 				matches.isEmpty() || !matches.first().file.exists() ->
-					if (usedPieces.contains(piece.normalizedName))
-						addError(
-							ContentParsingError(
-								fileTag,
-								R.string.drum_kit_missing_sample,
-								piece.audioFilename,
-								blocksAutoSync = false
-							)
+					addError(
+						ContentParsingError(
+							fileTag,
+							R.string.drum_kit_missing_sample,
+							piece.audioFilename,
+							blocksAutoSync = false
 						)
+					)
 				matches.size > 1 ->
-					if (usedPieces.contains(piece.normalizedName))
-						addError(
-							ContentParsingError(
-								fileTag,
-								R.string.multipleFilenameMatches,
-								piece.audioFilename,
-								blocksAutoSync = false
-							)
+					addError(
+						ContentParsingError(
+							fileTag,
+							R.string.multipleFilenameMatches,
+							piece.audioFilename,
+							blocksAutoSync = false
 						)
+					)
 				else -> sampleFiles[piece.normalizedName] = matches.first().file
 			}
 		}

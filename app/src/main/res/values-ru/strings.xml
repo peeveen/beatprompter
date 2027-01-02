@@ -277,9 +277,13 @@
 [Em]Надеюсь, вам понравится!</string>
 	<string name="one_drive_not_connected">OneDrive API не подключён.</string>
 	<string name="cache_cleared">Кэш очищен.</string>
+	<string name="database_regenerated">База данных пересоздана.</string>
+	<string name="no_cached_database">Нет кэшированной базы данных для пересоздания.</string>
 	<string name="cloud_sync">Файлы</string>
 	<string name="no_cloud_folder_currently_set">Папка хранилища не выбрана.</string>
 	<string name="no_cloud_storage_system_set">Система хранения не выбрана.</string>
+	<string name="pref_rebuildDatabase_summary">Повторно анализирует все кэшированные файлы без их повторной загрузки.</string>
+	<string name="pref_rebuildDatabase_title">Пересоздать базу данных</string>
 	<string name="pref_clearCache_summary">Удаляет все кэшированные файлы.</string>
 	<string name="pref_clearCache_title">Очистить кэш</string>
 	<string name="pref_cloudStorageSystem_dialogTitle">Система хранения</string>

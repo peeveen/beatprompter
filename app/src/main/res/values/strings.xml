@@ -298,6 +298,10 @@
     <string name="pref_chorusSectionHighlightColor_summary">Highlight color for choruses.</string>
     <string name="pref_chorusSectionHighlightColor_default" translatable="false">#ff888888</string>
 
+    <string name="pref_rebuildDatabase_key" translatable="false">pref_rebuildDatabase</string>
+    <string name="pref_rebuildDatabase_title">Regenerate database</string>
+    <string name="pref_rebuildDatabase_summary">Re-parses all cached files without re-downloading them.</string>
+
     <string name="pref_clearCache_key" translatable="false">pref_clearCache</string>
     <string name="pref_clearCache_title">Clear cache</string>
     <string name="pref_clearCache_summary">Deletes all cached files.</string>
@@ -759,6 +763,8 @@
 
     <string name="pref_wasPowerwashed_key" translatable="false">pref_wasPowerwashed</string>
     <string name="cache_cleared">Cache cleared.</string>
+    <string name="database_regenerated">Database regenerated.</string>
+    <string name="no_cached_database">No cached database to regenerate.</string>
     <string name="powerwashed">Powerwash complete.</string>
 
     <string name="midi_offset_before_first_line">Only MIDI tags that are on or after the first song line can have offsets.</string>

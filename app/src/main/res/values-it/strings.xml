@@ -278,9 +278,13 @@ testi e [Em]accordi a tempo con il ritmo.\n
 [Em]Spero che ti piaccia!</string>
 	<string name="one_drive_not_connected">API OneDrive non connessa.</string>
 	<string name="cache_cleared">Cache svuotata.</string>
+	<string name="database_regenerated">Database rigenerato.</string>
+	<string name="no_cached_database">Nessun database nella cache da rigenerare.</string>
 	<string name="cloud_sync">File</string>
 	<string name="no_cloud_folder_currently_set">Nessuna cartella di archiviazione selezionata.</string>
 	<string name="no_cloud_storage_system_set">Nessun sistema di archiviazione selezionato.</string>
+	<string name="pref_rebuildDatabase_summary">Rianalizza tutti i file nella cache senza scaricarli di nuovo.</string>
+	<string name="pref_rebuildDatabase_title">Rigenera database</string>
 	<string name="pref_clearCache_summary">Elimina tutti i file nella cache.</string>
 	<string name="pref_clearCache_title">Cancella cache</string>
 	<string name="pref_cloudStorageSystem_dialogTitle">Sistema di archiviazione</string>

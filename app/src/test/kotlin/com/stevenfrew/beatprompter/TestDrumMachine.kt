@@ -944,4 +944,137 @@ class TestDrumMachine {
 		assertNull(sequencer.activePatternId)
 		assertFalse(sequencer.isActivelyPlaying)
 	}
+
+	@Test
+	fun testDrumResolutionErrorsAppearOnStartScreen() {
+		val songText = """
+			{title: Missing Drums Song}
+			{bpm: 120}
+			{bpb: 4}
+			{bpl: 1}
+			{drums: DoesNotExist}
+			{drum_pattern: 1}[G]Hello world
+		"""
+		val [song, errors] = parseSongText(songText)
+		assertNull(song.drumTrackConfig)
+		assertTrue(errors.isNotEmpty(), "Expected missing drum file error")
+		val startScreenText = song.startScreenStrings.joinToString("\n") { it.text }
+		assertTrue(
+			startScreenText.contains("DoesNotExist"),
+			"Expected drum resolution error to appear on the start screen, got:\n$startScreenText"
+		)
+	}
+
+	@Test
+	fun testSampleLoaderSkipsUnusedKitPiecesWithMissingSamples() {
+		val bigKit = parseKit(
+			"""
+			{drum_kit: BigKit}
+			{piece: kick, kick.wav}
+			{piece: snare, snare.wav}
+			{piece: unused_perc, missing_perc.wav}
+			"""
+		)
+		val simplePattern = parsePatternFile(
+			"""
+			{drum_file: SimpleBeat}
+			{kit: BigKit}
+			{pattern: 1, subdivision=4}
+			kick:  X... | ....
+			snare: .... | X...
+			"""
+		)
+		val dummyWav = File.createTempFile("present_sample", ".wav").apply { deleteOnExit() }
+		val resolver = object : SupportFileResolver {
+			override fun getMappedAudioFiles(filename: String): List<AudioFile> =
+				if (filename.equals("missing_perc.wav", ignoreCase = true))
+					emptyList()
+				else
+					listOf(AudioFile(CachedFile(dummyWav, filename, filename, Date(), "h", emptyList()), 1000L))
+
+			override fun getMappedImageFiles(filename: String): List<ImageFile> = emptyList()
+			override fun getDrumKitFile(name: String): DrumKitFile? =
+				if (bigKit.normalizedKitName == name.normalize()) bigKit else null
+			override fun getDrumPatternFile(name: String): DrumPatternFile? =
+				if (simplePattern.normalizedDrumFileName == name.normalize()) simplePattern else null
+		}
+
+		val songText = """
+			{title: Unused Piece Test}
+			{bpm: 130}
+			{bpb: 4}
+			{bpl: 1}
+			{drums: SimpleBeat}
+			{drum_pattern: 1}[G]Test line
+		"""
+		val [song, errors] = parseSongText(songText, resolver = resolver)
+		assertTrue(errors.isEmpty(), "Missing unused piece should not report an error: ${errors.map { it.message }}")
+		val config = assertNotNull(song.drumTrackConfig)
+		assertEquals(setOf("kick", "snare"), config.sampleFiles.keys)
+
+		val fakeDecoder = object : AudioPcmDecoder {
+			override fun decode(
+				file: File,
+				isCancelled: () -> Boolean,
+				onFormat: (sampleRate: Int) -> Unit,
+				consumer: PcmChunkConsumer
+			) {
+				onFormat(48_000)
+				consumer.onSamples(FloatArray(128) { 0.5f }, 128)
+			}
+		}
+		val loaded = DrumSampleLoader(fakeDecoder).load(config, targetSampleRate = 48_000)
+		assertTrue(loaded.pieceIndex("kick") >= 0)
+		assertTrue(loaded.pieceIndex("snare") >= 0)
+		assertEquals(-1, loaded.pieceIndex("unused_perc"))
+
+		val sequencer = DrumSequencer(config, loaded)
+		sequencer.enqueue(LiveDrumCommand.Start(0L))
+		val block = FloatArray(256 * 2)
+		sequencer.renderBlock(block, 256, 1.0f)
+		assertTrue(block.any { it != 0f }, "Kick hit at beat 0 should render audible output")
+	}
+
+	@Test
+	fun testWavReadDurationNanos() {
+		val sampleRate = 48_000
+		val frames = 24_000 // exactly 0.5 seconds
+		val dataBytes = frames * 2 // 16-bit mono
+		val wavFile = File.createTempFile("dur_test", ".wav").apply { deleteOnExit() }
+		java.io.DataOutputStream(wavFile.outputStream().buffered()).use { out ->
+			fun writeLeInt(v: Int) {
+				out.write(v and 0xFF)
+				out.write((v ushr 8) and 0xFF)
+				out.write((v ushr 16) and 0xFF)
+				out.write((v ushr 24) and 0xFF)
+			}
+			fun writeLeShort(v: Int) {
+				out.write(v and 0xFF)
+				out.write((v ushr 8) and 0xFF)
+			}
+			out.writeBytes("RIFF")
+			writeLeInt(36 + dataBytes)
+			out.writeBytes("WAVE")
+			out.writeBytes("fmt ")
+			writeLeInt(16)
+			writeLeShort(1) // PCM
+			writeLeShort(1) // mono
+			writeLeInt(sampleRate)
+			writeLeInt(sampleRate * 2)
+			writeLeShort(2)
+			writeLeShort(16)
+			out.writeBytes("data")
+			writeLeInt(dataBytes)
+			out.write(ByteArray(dataBytes))
+		}
+
+		val durationNanos = com.stevenfrew.beatprompter.audio.tempo.WavPcmDecoder.readDurationNanos(wavFile)
+		assertEquals(500_000_000L, durationNanos)
+
+		val nonWav = File.createTempFile("not_wav", ".txt").apply {
+			deleteOnExit()
+			writeText("{title: Not A Wav}")
+		}
+		assertNull(com.stevenfrew.beatprompter.audio.tempo.WavPcmDecoder.readDurationNanos(nonWav))
+	}
 }

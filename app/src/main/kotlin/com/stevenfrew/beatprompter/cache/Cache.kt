@@ -206,19 +206,22 @@ object Cache {
 				itemSource.onNext(cachedItem)
 				messageSource.onNext(Pair(cachedItem.name, false))
 			} catch (exception: InvalidBeatPrompterFileException) {
-				messageSource.onNext(
-					Pair(
-						exception.message
-							?: BeatPrompter.appResources.getString(R.string.failedToReadDatabaseItem), false
+				Logger.log("Failed to parse file: ${exception.message}")
+				if (rebuild) {
+					val reclassified = CachedFile.createCachedCloudFile(CachedFile(element))
+					itemSource.onNext(reclassified)
+					messageSource.onNext(Pair(reclassified.name, false))
+				} else {
+					messageSource.onNext(
+						Pair(
+							exception.message
+								?: BeatPrompter.appResources.getString(R.string.failedToReadDatabaseItem), false
+						)
 					)
-				)
-				itemSource.onError(exception)
-				// This should never happen. If we could write out the file info, then it was valid.
-				// So it must still be valid when we come to read it in. Unless some dastardly devious sort
-				// has meddled with files outside of the app ...
-				Logger.log("Failed to parse file.")
-				// File has become irrelevant
-				itemSource.onNext(IrrelevantFile(CachedFile(element)))
+					itemSource.onError(exception)
+					// File has become irrelevant
+					itemSource.onNext(IrrelevantFile(CachedFile(element)))
+				}
 			}
 		}
 	}
@@ -226,11 +229,12 @@ object Cache {
 	private fun readFromXML(
 		xmlDoc: Document,
 		itemSource: PublishSubject<CachedItem>,
-		messageSource: PublishSubject<Pair<String?, Boolean>>
+		messageSource: PublishSubject<Pair<String?, Boolean>>,
+		forceRebuild: Boolean = false
 	): Boolean {
 		val xmlDatabaseVersion = xmlDoc.documentElement.getAttribute(XML_DATABASE_VERSION_ATTRIBUTE)
 		val currentAppVersion = "${BuildConfig.VERSION_CODE}"
-		val rebuild = BuildConfig.DEBUG || currentAppVersion != xmlDatabaseVersion
+		val rebuild = forceRebuild || BuildConfig.DEBUG || currentAppVersion != xmlDatabaseVersion
 		messageSource.onNext(Pair(null, rebuild))
 		cachedCloudItems.clear()
 		PARSINGS.forEach {
@@ -246,7 +250,7 @@ object Cache {
 		return rebuild
 	}
 
-	fun readDatabase(listener: CacheReadListener): Boolean {
+	fun readDatabase(listener: CacheReadListener, forceRebuild: Boolean = false): Boolean {
 		val database = File(beatPrompterDataFolder, XML_DATABASE_FILE_NAME)
 		val databaseExists = database.exists()
 		if (databaseExists) {
@@ -273,10 +277,15 @@ object Cache {
 				if (readFromXML(
 						xml,
 						itemSource,
-						messageSource
+						messageSource,
+						forceRebuild
 					)
-				)
+				) {
+					messageSource.onNext(
+						Pair(BeatPrompter.appResources.getString(R.string.savingDatabase), false)
+					)
 					writeDatabase()
+				}
 				BeatPrompter.addDebugMessage("Calling itemSource.onComplete()")
 				itemSource.onComplete()
 				BeatPrompter.addDebugMessage("Called itemSource.onComplete()")
@@ -339,6 +348,10 @@ object Cache {
 	fun reparseSongFiles(context: Context) {
 		if (cachedCloudItems.songFiles.isNotEmpty())
 			ReparseSongsTask(context, CacheEventHandler).execute(Unit)
+	}
+
+	fun rebuildDatabase(context: Context) {
+		RebuildDatabaseTask(context, CacheEventHandler).execute(Unit)
 	}
 
 	private val cloudPath: String
@@ -435,6 +448,15 @@ object Cache {
 					if (useXmlData) element else null
 				)
 			},
+			// Re-classify previously irrelevant files before SongFile/SetListFile during a rebuild
+			// so newly recognized fragments, audio files, or drum files are available to songs.
+			IrrelevantFile::class to { element, useXmlData ->
+				val cachedFile = CachedFile(element)
+				if (useXmlData)
+					IrrelevantFile(cachedFile)
+				else
+					CachedFile.createCachedCloudFile(cachedFile)
+			},
 			SongFile::class to { element, useXmlData ->
 				SongInfoParser(CachedFile(element)).parse(
 					if (useXmlData) element else null
@@ -444,8 +466,7 @@ object Cache {
 				SetListFileParser(CachedFile(element)).parse(
 					if (useXmlData) element else null
 				)
-			},
-			IrrelevantFile::class to { element, _ -> IrrelevantFile(CachedFile(element)) }
+			}
 		)
 }
 

@@ -211,7 +211,7 @@ class SongView
 				metronomeOnPref || (metronomeOnWhenNoBackingTrackPref && !song.audioEvents.any() && song.drumTrackConfig == null)
 		}
 
-		if (song.audioEvents.any())
+		if (song.audioEvents.any() || song.drumTrackConfig != null)
 			keepAliveAudioPlayer.start()
 
 		val audioPlayerMap = song.audioEvents.associateBy(

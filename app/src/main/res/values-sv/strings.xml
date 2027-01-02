@@ -277,9 +277,13 @@ text och [Em]ackord i takt med musiken.\n
 [Em]Hoppas du gillar den!</string>
 	<string name="one_drive_not_connected">OneDrive API är inte anslutet.</string>
 	<string name="cache_cleared">Cache rensad.</string>
+	<string name="database_regenerated">Databasen återskapades.</string>
+	<string name="no_cached_database">Ingen cachelagrad databas att återskapa.</string>
 	<string name="cloud_sync">Filer</string>
 	<string name="no_cloud_folder_currently_set">Ingen lagringsmapp har valts.</string>
 	<string name="no_cloud_storage_system_set">Inget lagringssystem har valts.</string>
+	<string name="pref_rebuildDatabase_summary">Analyserar alla cachelagrade filer igen utan att ladda ned dem på nytt.</string>
+	<string name="pref_rebuildDatabase_title">Återskapa databas</string>
 	<string name="pref_clearCache_summary">Tar bort alla cachelagrade filer.</string>
 	<string name="pref_clearCache_title">Rensa cache</string>
 	<string name="pref_cloudStorageSystem_dialogTitle">Lagringssystem</string>

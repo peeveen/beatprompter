@@ -26,6 +26,11 @@
 		android:summary="@string/pref_includeSubfolders_summary"
 		android:defaultValue="false" />
 	<Preference
+		android:key="@string/pref_rebuildDatabase_key"
+		app:iconSpaceReserved="false"
+		android:title="@string/pref_rebuildDatabase_title"
+		android:summary="@string/pref_rebuildDatabase_summary"/>
+	<Preference
 		android:key="@string/pref_clearCache_key"
 		app:iconSpaceReserved="false"
 		android:title="@string/pref_clearCache_title"

@@ -12,6 +12,7 @@ import androidx.preference.PreferenceFragmentCompat
 import com.dropbox.core.android.AuthActivity
 import com.stevenfrew.beatprompter.BeatPrompter
 import com.stevenfrew.beatprompter.R
+import com.stevenfrew.beatprompter.cache.Cache
 import com.stevenfrew.beatprompter.events.EventRouter
 import com.stevenfrew.beatprompter.events.Events
 import com.stevenfrew.beatprompter.storage.FolderInfo
@@ -61,6 +62,13 @@ class FileSettingsFragment : PreferenceFragmentCompat(),
 		addPreferencesFromResource(R.xml.filepreferences)
 
 		BeatPrompter.preferences.registerOnSharedPreferenceChangeListener(this)
+
+		val rebuildDatabasePrefName = getString(R.string.pref_rebuildDatabase_key)
+		val rebuildDatabasePref = findPreference<Preference>(rebuildDatabasePrefName)
+		rebuildDatabasePref?.setOnPreferenceClickListener {
+			Cache.rebuildDatabase(requireContext())
+			true
+		}
 
 		val clearCachePrefName = getString(R.string.pref_clearCache_key)
 		val clearCachePref = findPreference<Preference>(clearCachePrefName)

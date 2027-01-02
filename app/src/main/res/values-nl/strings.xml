@@ -277,9 +277,13 @@ songteksten en [Em]akkoorden op de maat toont.\n
 [Em]Ik hoop dat het je bevalt!</string>
 	<string name="one_drive_not_connected">OneDrive API niet verbonden.</string>
 	<string name="cache_cleared">Cache gewist.</string>
+	<string name="database_regenerated">Database opnieuw opgebouwd.</string>
+	<string name="no_cached_database">Geen gecachte database om opnieuw op te bouwen.</string>
 	<string name="cloud_sync">Bestanden</string>
 	<string name="no_cloud_folder_currently_set">Er is geen opslagmap geselecteerd.</string>
 	<string name="no_cloud_storage_system_set">Er is geen opslagsysteem geselecteerd.</string>
+	<string name="pref_rebuildDatabase_summary">Verwerkt alle gecachte bestanden opnieuw zonder ze opnieuw te downloaden.</string>
+	<string name="pref_rebuildDatabase_title">Database opnieuw opbouwen</string>
 	<string name="pref_clearCache_summary">Wist alle gecachte bestanden.</string>
 	<string name="pref_clearCache_title">Cache wissen</string>
 	<string name="pref_cloudStorageSystem_dialogTitle">Opslagsysteem</string>
