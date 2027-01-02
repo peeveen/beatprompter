@@ -579,6 +579,10 @@ letras e [Em]acordes no ritmo da batida.\n
 	<string name="drum_file_unknown_piece">Peça de kit de bateria desconhecida \'%1$s\'.</string>
 	<string name="drum_file_unknown_fill_ref">O padrão \'%1$s\' referencia um fill desconhecido \'%2$s\'.</string>
 	<string name="drum_file_unknown_transition_ref">O padrão \'%1$s\' referencia uma transição desconhecida \'%2$s\'.</string>
+	<string name="notAMidiFile">"%1$s" não é um arquivo MIDI válido.</string>
+	<string name="drum_file_grid_in_midi_section">Não é possível combinar linhas de grade ASCII com um arquivo MIDI na mesma seção de bateria.</string>
+	<string name="drum_file_missing_midi">Não foi possível encontrar o arquivo MIDI de bateria \'%1$s\'.</string>
+	<string name="drum_file_invalid_midi">Não foi possível ler o arquivo MIDI de bateria \'%1$s\'.</string>
 	<string name="drums_invalid_directive">Diretiva de bateria inválida \'%1$s\'.</string>
 	<string name="drums_and_audio_mutually_exclusive">Não é possível usar {audio} e {drums} na mesma música.</string>
 	<string name="drums_file_not_found">Não foi possível encontrar o arquivo de bateria \'%1$s\'.</string>

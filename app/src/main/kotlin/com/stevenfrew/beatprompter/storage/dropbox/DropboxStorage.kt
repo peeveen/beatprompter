@@ -65,7 +65,7 @@ class DropboxStorage(parentFragment: Fragment) :
 	}
 
 	private fun isSuitableFileToDownload(filename: String): Boolean =
-		EXTENSIONS_TO_DOWNLOAD.contains(FilenameUtils.getExtension(filename))
+		EXTENSIONS_TO_DOWNLOAD.contains(FilenameUtils.getExtension(filename).lowercase())
 
 	private fun downloadFiles(
 		client: DbxClientV2,
@@ -370,6 +370,8 @@ class DropboxStorage(parentFragment: Fragment) :
 
 		private val EXTENSIONS_TO_DOWNLOAD = hashSetOf(
 			"txt",
+			"mid",
+			"smf",
 			"mp3",
 			"wav",
 			"m4a",

@@ -11,8 +11,9 @@ import com.stevenfrew.beatprompter.cache.parse.tag.find.Type
 import com.stevenfrew.beatprompter.drums.DrumSectionKind
 
 /**
- * Tag inside a drum pattern file that starts a grid section (`{intro}`, `{pattern:n}`, `{fill:id}`,
- * `{transition:id}`, or `{outro}`) along with its subdivision, swing, and associated fills/transitions.
+ * Tag inside a drum pattern file that starts a grid or SMF MIDI section (`{intro}`, `{pattern:n}`,
+ * `{fill:id}`, `{transition:id}`, or `{outro}`) along with its subdivision, swing, MIDI file
+ * reference (`midi=...`), optional explicit beat length (`beats=...`), and associated fills/transitions.
  */
 @OncePerLine
 @TagName("intro", "pattern", "fill", "transition", "outro", "end")
@@ -37,6 +38,8 @@ class DrumSectionTag internal constructor(
 	val associatedFills: List<String>
 	val associatedTransitions: List<String>
 	val disableDefaultTransition: Boolean
+	val midiFilename: String?
+	val explicitBeats: Double?
 
 	init {
 		val [positional, params] = parseKeyValueParams(value)
@@ -53,6 +56,8 @@ class DrumSectionTag internal constructor(
 		var parsedFills = emptyList<String>()
 		var parsedTransitions = emptyList<String>()
 		var noDefaultTransition = false
+		var parsedMidiFilename: String? = null
+		var parsedBeats: Double? = null
 
 		for ([key, paramVal] in params) {
 			when (key) {
@@ -62,6 +67,17 @@ class DrumSectionTag internal constructor(
 					val cleaned = paramVal.removeSuffix("%").trim()
 					val swingInt = TagParsingUtility.parseIntegerValue(cleaned, 50, 75)
 					parsedSwing = swingInt / 100.0f
+				}
+				"midi", "smf" -> {
+					if (paramVal.isBlank())
+						throw MalformedTagException(R.string.drum_file_invalid_section, "$key=$paramVal")
+					parsedMidiFilename = paramVal
+				}
+				"beats", "length" -> {
+					val beats = paramVal.toDoubleOrNull()
+					if (beats == null || !beats.isFinite() || beats < 0.25 || beats > 64.0)
+						throw MalformedTagException(R.string.drum_file_invalid_section, "$key=$paramVal")
+					parsedBeats = beats
 				}
 				"fill", "fills" ->
 					parsedFills = paramVal.split(",", "/", " ")
@@ -84,6 +100,8 @@ class DrumSectionTag internal constructor(
 		associatedFills = parsedFills
 		associatedTransitions = parsedTransitions
 		disableDefaultTransition = noDefaultTransition
+		midiFilename = parsedMidiFilename
+		explicitBeats = parsedBeats
 	}
 
 	companion object {

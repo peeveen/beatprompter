@@ -579,6 +579,10 @@ les paroles et [Em]accords en rythme.\n
 	<string name="drum_file_unknown_piece">Élément de kit de batterie inconnu \'%1$s\'.</string>
 	<string name="drum_file_unknown_fill_ref">Le motif \'%1$s\' référence un fill inconnu \'%2$s\'.</string>
 	<string name="drum_file_unknown_transition_ref">Le motif \'%1$s\' référence une transition inconnue \'%2$s\'.</string>
+	<string name="notAMidiFile">"%1$s" n\'est pas un fichier MIDI valide.</string>
+	<string name="drum_file_grid_in_midi_section">Impossible de combiner des lignes de grille ASCII avec un fichier MIDI dans la même section de batterie.</string>
+	<string name="drum_file_missing_midi">Fichier MIDI de batterie \'%1$s\' introuvable.</string>
+	<string name="drum_file_invalid_midi">Impossible de lire le fichier MIDI de batterie \'%1$s\'.</string>
 	<string name="drums_invalid_directive">Directive de batterie invalide \'%1$s\'.</string>
 	<string name="drums_and_audio_mutually_exclusive">Impossible d\'utiliser {audio} et {drums} dans la même chanson.</string>
 	<string name="drums_file_not_found">Fichier de batterie \'%1$s\' introuvable.</string>

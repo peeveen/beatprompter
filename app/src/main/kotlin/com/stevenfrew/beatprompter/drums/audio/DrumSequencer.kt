@@ -42,7 +42,7 @@ class DrumSequencer(
 				.mapNotNull { hit ->
 					val pieceIndex = kit.pieceIndex(hit.normalizedPieceName)
 					if (pieceIndex < 0) null
-					else PreparedHit(seq.stepBeatOffset(hit.stepIndex), pieceIndex, hit.velocity)
+					else PreparedHit(seq.hitBeatOffset(hit), pieceIndex, hit.velocity)
 				}
 				.sortedBy { it.beatOffset }
 				.toTypedArray()

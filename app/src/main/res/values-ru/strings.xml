@@ -579,6 +579,10 @@
 	<string name="drum_file_unknown_piece">Неизвестный инструмент ударных \'%1$s\'.</string>
 	<string name="drum_file_unknown_fill_ref">Паттерн \'%1$s\' ссылается на неизвестный fill \'%2$s\'.</string>
 	<string name="drum_file_unknown_transition_ref">Паттерн \'%1$s\' ссылается на неизвестный переход \'%2$s\'.</string>
+	<string name="notAMidiFile">"%1$s" не является допустимым MIDI-файлом.</string>
+	<string name="drum_file_grid_in_midi_section">Нельзя сочетать строки ASCII-сетки с MIDI-файлом в одной секции ударных.</string>
+	<string name="drum_file_missing_midi">Не найден MIDI-файл ударных \'%1$s\'.</string>
+	<string name="drum_file_invalid_midi">Не удалось прочитать MIDI-файл ударных \'%1$s\'.</string>
 	<string name="drums_invalid_directive">Недопустимая директива ударных \'%1$s\'.</string>
 	<string name="drums_and_audio_mutually_exclusive">Нельзя использовать одновременно {audio} и {drums} в одной песне.</string>
 	<string name="drums_file_not_found">Не найден файл ударных \'%1$s\'.</string>

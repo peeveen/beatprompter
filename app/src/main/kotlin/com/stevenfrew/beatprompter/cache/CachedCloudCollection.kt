@@ -87,6 +87,10 @@ class CachedCloudCollection {
 		get() =
 			items.values.filterIsInstance<ImageFile>()
 
+	private val midiFiles: List<MidiFile>
+		get() =
+			items.values.filterIsInstance<MidiFile>()
+
 	val initialMidiMessages: List<MidiMessage>
 		get() =
 			midiAliasSets.flatMap { set ->
@@ -182,6 +186,9 @@ class CachedCloudCollection {
 
 	fun getMappedImageFiles(vararg filenames: String): List<ImageFile> =
 		getMappedFiles(imageFiles, filenames)
+
+	fun getMappedMidiFiles(vararg filenames: String): List<MidiFile> =
+		getMappedFiles(midiFiles, filenames)
 
 	fun getReferencedFragmentFiles(
 		cachedFile: CachedFile,

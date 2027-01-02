@@ -579,6 +579,10 @@ text och [Em]ackord i takt med musiken.\n
 	<string name="drum_file_unknown_piece">Okänd trumsetdel \'%1$s\'.</string>
 	<string name="drum_file_unknown_fill_ref">Mönster \'%1$s\' refererar till okänt fill \'%2$s\'.</string>
 	<string name="drum_file_unknown_transition_ref">Mönster \'%1$s\' refererar till okänd övergång \'%2$s\'.</string>
+	<string name="notAMidiFile">"%1$s" är inte en giltig MIDI-fil.</string>
+	<string name="drum_file_grid_in_midi_section">Kan inte kombinera ASCII-rutnätsrader med en MIDI-fil i samma trumsektion.</string>
+	<string name="drum_file_missing_midi">Kan inte hitta trum-MIDI-filen \'%1$s\'.</string>
+	<string name="drum_file_invalid_midi">Kan inte läsa trum-MIDI-filen \'%1$s\'.</string>
 	<string name="drums_invalid_directive">Ogiltigt trumdirektiv \'%1$s\'.</string>
 	<string name="drums_and_audio_mutually_exclusive">Kan inte använda både {audio} och {drums} i samma låt.</string>
 	<string name="drums_file_not_found">Kan inte hitta trumfilen \'%1$s\'.</string>

@@ -19,6 +19,7 @@ import com.stevenfrew.beatprompter.cache.parse.ImageFileParser
 import com.stevenfrew.beatprompter.cache.parse.InvalidBeatPrompterFileException
 import com.stevenfrew.beatprompter.cache.parse.MidiAliasFileParser
 import com.stevenfrew.beatprompter.cache.parse.MidiCommandPaletteFileParser
+import com.stevenfrew.beatprompter.cache.parse.MidiFileParser
 import com.stevenfrew.beatprompter.cache.parse.SetListFileParser
 import com.stevenfrew.beatprompter.cache.parse.SongInfoParser
 import com.stevenfrew.beatprompter.cache.parse.SupportFileResolver
@@ -67,6 +68,9 @@ object Cache {
 
 		override fun getMappedImageFiles(filename: String): List<ImageFile> =
 			cachedCloudItems.getMappedImageFiles(filename)
+
+		override fun getMappedMidiFiles(filename: String): List<MidiFile> =
+			cachedCloudItems.getMappedMidiFiles(filename)
 
 		override fun getDrumPatternFile(name: String): DrumPatternFile? =
 			cachedCloudItems.getDrumPatternFile(name)
@@ -391,6 +395,11 @@ object Cache {
 	private val PARSINGS =
 		listOf<Pair<KClass<out CachedItem>, (item: Element, useXmlData: Boolean) -> CachedItem>>(
 			CachedFolder::class to { element, _ -> CachedFolder(element) },
+			MidiFile::class to { element, useXmlData ->
+				MidiFileParser(CachedFile(element)).parse(
+					if (useXmlData) element else null
+				)
+			},
 			AudioFile::class to { element, useXmlData ->
 				AudioFileParser(CachedFile(element)).parse(
 					if (useXmlData) element else null

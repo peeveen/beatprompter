@@ -56,7 +56,7 @@ class DrumPatternFileParser(private val cachedCloudFile: CachedFile) :
 	private fun finishCurrentSection() {
 		val section = currentSection ?: return
 		val totalSteps = currentMaxSteps
-		if (totalSteps > 0) {
+		if (totalSteps > 0 || section.midiFilename != null) {
 			val seq = DrumSequence(
 				kind = section.kind,
 				id = section.sectionId,
@@ -67,7 +67,9 @@ class DrumPatternFileParser(private val cachedCloudFile: CachedFile) :
 				associatedFills = section.associatedFills,
 				associatedTransitions = section.associatedTransitions,
 				disableDefaultTransition = section.disableDefaultTransition,
-				lineNumber = section.lineNumber
+				lineNumber = section.lineNumber,
+				midiFilename = section.midiFilename,
+				explicitLengthInBeats = section.explicitBeats
 			)
 			val key = seq.normalizedId
 			when (section.kind) {
@@ -127,8 +129,13 @@ class DrumPatternFileParser(private val cachedCloudFile: CachedFile) :
 	}
 
 	private fun parseGridLine(text: String, lineNumber: Int, sourceFile: String?) {
-		if (currentSection == null) {
+		val section = currentSection
+		if (section == null) {
 			addError(ContentParsingError(lineNumber, sourceFile, R.string.drum_file_grid_outside_section))
+			return
+		}
+		if (section.midiFilename != null) {
+			addError(ContentParsingError(lineNumber, sourceFile, R.string.drum_file_grid_in_midi_section))
 			return
 		}
 		val colonIdx = text.indexOf(':')

@@ -75,7 +75,7 @@ object DrumTimelineCompiler {
 			for (hit in sequence.hits) {
 				val pieceIndex = kit.pieceIndex(hit.normalizedPieceName)
 				if (pieceIndex < 0) continue
-				val hitBeat = originBeat + sequence.stepBeatOffset(hit.stepIndex)
+				val hitBeat = originBeat + sequence.hitBeatOffset(hit)
 				if (hitBeat >= minBeat - EPSILON && hitBeat < maxBeatExclusive - EPSILON)
 					rawEvents.add(RawBeatEvent(hitBeat, ORDER_HIT, ScheduledDrumAction.Hit(pieceIndex, hit.velocity)))
 			}

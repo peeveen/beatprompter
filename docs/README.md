@@ -748,25 +748,30 @@ alongside your songs and samples in your cloud or local storage:
 
 ```custom
 {drum_kit:StandardRock}
-{piece:kick, kick.wav, volume=100}
-{piece:snare, snare.wav, volume=95}
-{piece:hh_closed, hihat_closed.wav, choke=hihat, volume=80, pan=-25}
-{piece:hh_open, hihat_open.wav, choke=hihat, volume=80, pan=-25}
-{piece:crash, crash.wav, choke=crash, volume=85, pan=30}
-{piece:tom1, tom_high.wav, pan=-15}
-{piece:tom2, tom_low.wav, pan=20}
+{piece:kick, kick.wav, notes=35,36, volume=100}
+{piece:snare, snare.wav, notes=38,40, volume=95}
+{piece:hh_closed, hihat_closed.wav, notes=42,44, choke=hihat, volume=80, pan=-25}
+{piece:hh_open, hihat_open.wav, note=46, choke=hihat, volume=80, pan=-25}
+{piece:crash, crash.wav, note=49, choke=crash, volume=85, pan=30}
+{piece:tom1, tom_high.wav, note=50, pan=-15}
+{piece:tom2, tom_low.wav, note=45, pan=20}
 ```
 
 - `{drum_kit:Name}` (or `{drumkit:Name}`) names the kit.
-- `{piece:pieceName, sampleFile[, choke=group][, volume=0..200][, pan=-100..100]}` maps each drum
-  piece name to an audio sample file in your BeatPrompter library.
+- `{piece:pieceName, sampleFile[, choke=group][, volume=0..200][, pan=-100..100][, notes=n1,n2,...]}`
+  maps each drum piece name to an audio sample file in your BeatPrompter library.
 - Pieces sharing the same `choke` group smoothly mute each other when triggered (e.g., a closed
   hi-hat cleanly chokes a ringing open hi-hat).
+- `note=` / `notes=` / `midi=` optionally maps one or more MIDI note numbers (`0–127`) to the
+  piece when playing Standard MIDI File (`.mid` / `.smf`) drum sections. Pieces without explicit
+  note assignments automatically fall back to standard General MIDI (GM) drum note mappings based on
+  common piece names (such as `kick`, `snare`, `hh_closed`, `hh_open`, `crash`, `ride`, etc.).
 
 ### 2. Drum Pattern Files
 
 Drum pattern files are separate text files (or Google Docs when using Google Drive) referencing a
-kit and defining sections using ASCII step-grid notation:
+kit and defining sections using either ASCII step-grid notation or Standard MIDI Files
+(`.mid` / `.smf`):
 
 ```custom
 {drum_file:RockGroove}
@@ -806,10 +811,33 @@ crash:     X... | .... | .... | ....
 kick:      X... | .... | .... | ....
 ```
 
+Any section can instead reference a cached `.mid` or `.smf` Standard MIDI File (Format 0 or 1), and
+MIDI sections can be freely mixed with ASCII sections in the same drum pattern file:
+
+```custom
+{drum_file:RockGrooveMidi}
+{kit:StandardRock}
+
+{intro:midi=rock_intro.mid}
+{pattern:1, midi=rock_verse.mid, fills=1, transitions=1}
+{pattern:2, midi=rock_chorus.mid, fills=1, transitions=1}
+{fill:1, midi=rock_fill.mid, beats=2}
+{transition:1, midi=rock_transition.mid}
+{outro:midi=rock_outro.mid}
+```
+
 - **Optional header defaults**: `{bpm:n}` (or `{tempo:n}`) sets the default tempo used when a Manual/Smooth song does not specify its own `{bpm}`; `{fill_behavior:cycle|random}` and `{break_behavior:ring|cut}` set the default fill and break behaviors.
 - **Sections**: `{intro}`, `{pattern:id}`, `{fill[:id]}`, `{transition[:id]}`, and `{outro}` / `{end}`.
-  - `subdivision=N`: steps per beat (default `4`, i.e. 16th notes; use `3` for triplets, `2` for 8th notes).
-  - `swing=50..75`: optional swing percentage applied to odd steps (default `50` = straight).
+  - `midi=file.mid` (or `smf=file.smf`): loads drum Note-On hits from a Standard MIDI File in your
+    library instead of an ASCII grid, preserving micro-timing and full `1–127` MIDI velocities. If a
+    multi-track MIDI file contains notes on MIDI channel 10 (GM drums), only channel 10 is used;
+    otherwise all note events are read. Unmapped MIDI notes are safely ignored.
+  - `beats=N`: optional explicit section length in beats (`0.25–64`, useful for overriding a MIDI
+    file's derived loop length).
+  - `subdivision=N`: steps per beat for ASCII grid sections (default `4`, i.e. 16th notes; use `3`
+    for triplets, `2` for 8th notes).
+  - `swing=50..75`: optional swing percentage applied to odd steps of ASCII grid sections (default
+    `50` = straight).
   - `fills=1,2`: comma-separated fill IDs associated with a pattern.
   - `transitions=1` (or `transition=none`): transition ID(s) associated with a pattern, or name a
     transition `{transition:1->2}` for a specific pattern-to-pattern transition.
@@ -844,8 +872,9 @@ Select Pattern**, **Drum Fill**, **Drum Break**, **Drum End**).
 In Manual or Smooth mode, any drum action tags after the start of the song are ignored, matching
 how `{audio}` behaves: if an initial `{drum_pattern:n}` is placed before or on the first line, the
 drums start automatically when the song is started (Smooth mode) or when the screen is tapped
-(Manual mode), running at the song's BPM (falling back to the drum file's `{bpm}`, or `120` BPM if
-neither is set); otherwise, the drum machine remains silent until a live MIDI trigger starts it.
+(Manual mode), running at the song's BPM (falling back to the drum file's `{bpm}`, the tempo of a
+referenced MIDI file, or `120` BPM if none is set); otherwise, the drum machine remains silent until
+a live MIDI trigger starts it.
 Similarly, in mixed-mode songs, drum action tags on manual lines (outside `{beat_start}`…`{beat_stop}`
 sections) are ignored after the start of the song.
 

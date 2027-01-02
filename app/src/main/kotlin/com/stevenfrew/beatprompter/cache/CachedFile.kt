@@ -12,6 +12,7 @@ import com.stevenfrew.beatprompter.cache.parse.InlineIncludeException
 import com.stevenfrew.beatprompter.cache.parse.InvalidBeatPrompterFileException
 import com.stevenfrew.beatprompter.cache.parse.MidiAliasFileParser
 import com.stevenfrew.beatprompter.cache.parse.MidiCommandPaletteFileParser
+import com.stevenfrew.beatprompter.cache.parse.MidiFileParser
 import com.stevenfrew.beatprompter.cache.parse.SetListFileParser
 import com.stevenfrew.beatprompter.cache.parse.SongInfoParser
 import com.stevenfrew.beatprompter.cache.parse.TextContentProvider
@@ -92,33 +93,37 @@ open class CachedFile : CachedItem, TextContentProvider {
 
 		fun createCachedCloudFile(result: SuccessfulDownloadResult): CachedFile =
 			try {
-				AudioFileParser(result.cachedCloudFile).parse()
+				MidiFileParser(result.cachedCloudFile).parse()
 			} catch (_: InvalidBeatPrompterFileException) {
 				try {
-					ImageFileParser(result.cachedCloudFile).parse()
+					AudioFileParser(result.cachedCloudFile).parse()
 				} catch (_: InvalidBeatPrompterFileException) {
 					try {
-						FragmentFileParser(result.cachedCloudFile).parse()
+						ImageFileParser(result.cachedCloudFile).parse()
 					} catch (_: InvalidBeatPrompterFileException) {
 						try {
-							MidiAliasFileParser(result.cachedCloudFile).parse()
+							FragmentFileParser(result.cachedCloudFile).parse()
 						} catch (_: InvalidBeatPrompterFileException) {
 							try {
-								MidiCommandPaletteFileParser(result.cachedCloudFile).parse()
+								MidiAliasFileParser(result.cachedCloudFile).parse()
 							} catch (_: InvalidBeatPrompterFileException) {
 								try {
-									DrumKitFileParser(result.cachedCloudFile).parse()
+									MidiCommandPaletteFileParser(result.cachedCloudFile).parse()
 								} catch (_: InvalidBeatPrompterFileException) {
 									try {
-										DrumPatternFileParser(result.cachedCloudFile).parse()
+										DrumKitFileParser(result.cachedCloudFile).parse()
 									} catch (_: InvalidBeatPrompterFileException) {
 										try {
-											SongInfoParser(result.cachedCloudFile).parse()
+											DrumPatternFileParser(result.cachedCloudFile).parse()
 										} catch (_: InvalidBeatPrompterFileException) {
 											try {
-												SetListFileParser(result.cachedCloudFile).parse()
+												SongInfoParser(result.cachedCloudFile).parse()
 											} catch (_: InvalidBeatPrompterFileException) {
-												IrrelevantFile(result.cachedCloudFile)
+												try {
+													SetListFileParser(result.cachedCloudFile).parse()
+												} catch (_: InvalidBeatPrompterFileException) {
+													IrrelevantFile(result.cachedCloudFile)
+												}
 											}
 										}
 									}

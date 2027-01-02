@@ -1155,27 +1155,36 @@ class SongParser(
 			return null
 		}
 		val kit = drumKitFile.kit
+		val resolution = DrumProgramResolver.resolve(
+			program = program,
+			kit = kit,
+			supportFileResolver = supportFileResolver,
+			errorLineNumber = fileTag.lineNumber,
+			blocksAutoSync = false
+		)
+		resolution.errors.forEach { addError(it) }
+		val resolvedProgram = resolution.program
 		collectedDrumActionTags.forEach { tag ->
 			when (tag) {
 				is DrumPatternTag ->
-					if (program.getPattern(tag.patternId) == null)
+					if (resolvedProgram.getPattern(tag.patternId) == null)
 						addError(
 							ContentParsingError(
 								tag,
 								R.string.drums_unknown_pattern,
 								tag.patternId,
-								program.name,
+								resolvedProgram.name,
 								blocksAutoSync = false
 							)
 						)
 				is DrumFillTag ->
-					if (tag.fillId != null && program.getFill(tag.fillId) == null)
+					if (tag.fillId != null && resolvedProgram.getFill(tag.fillId) == null)
 						addError(
 							ContentParsingError(
 								tag,
 								R.string.drums_unknown_fill,
 								tag.fillId,
-								program.name,
+								resolvedProgram.name,
 								blocksAutoSync = false
 							)
 						)
@@ -1184,7 +1193,7 @@ class SongParser(
 		}
 
 		val sampleFiles = LinkedHashMap<String, java.io.File>()
-		val usedPieces = program.allSequences.flatMap { it.hits }.map { it.normalizedPieceName }.toSet()
+		val usedPieces = resolvedProgram.allSequences.flatMap { it.hits }.map { it.normalizedPieceName }.toSet()
 		kit.pieces.values.forEach { piece ->
 			val matches = supportFileResolver.getMappedAudioFiles(piece.normalizedAudioFilename)
 			when {
@@ -1225,15 +1234,16 @@ class SongParser(
 			.toList()
 		val fallbackBpm = songLoadInfo.manualClockBpm.takeIf { it > 0.0 }
 			?: variationBpm.takeIf { it > 0.0 }
-			?: program.defaultBpm.takeIf { it > 0.0 }
+			?: resolvedProgram.defaultBpm.takeIf { it > 0.0 }
+			?: resolution.midiTempoBpm.takeIf { it > 0.0 }
 			?: DEFAULT_DRUM_BPM
 
 		return DrumTrackConfig(
-			program = program,
+			program = resolvedProgram,
 			kit = kit,
 			sampleFiles = sampleFiles,
-			fillBehavior = drumFillBehaviorOverride ?: program.defaultFillBehavior,
-			breakBehavior = drumBreakBehaviorOverride ?: program.defaultBreakBehavior,
+			fillBehavior = drumFillBehaviorOverride ?: resolvedProgram.defaultFillBehavior,
+			breakBehavior = drumBreakBehaviorOverride ?: resolvedProgram.defaultBreakBehavior,
 			drumEvents = drumEvents,
 			beatTimeline = beatTimeline,
 			fallbackBpm = fallbackBpm

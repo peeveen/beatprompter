@@ -579,6 +579,10 @@
 	<string name="drum_file_unknown_piece">Άγνωστο όργανο drum kit \'%1$s\'.</string>
 	<string name="drum_file_unknown_fill_ref">Το μοτίβο \'%1$s\' αναφέρεται σε άγνωστο fill \'%2$s\'.</string>
 	<string name="drum_file_unknown_transition_ref">Το μοτίβο \'%1$s\' αναφέρεται σε άγνωστη μετάβαση \'%2$s\'.</string>
+	<string name="notAMidiFile">Το "%1$s" δεν είναι έγκυρο αρχείο MIDI.</string>
+	<string name="drum_file_grid_in_midi_section">Δεν είναι δυνατός ο συνδυασμός γραμμών πλέγματος ASCII με αρχείο MIDI στην ίδια ενότητα τυμπάνων.</string>
+	<string name="drum_file_missing_midi">Δεν βρέθηκε το αρχείο MIDI τυμπάνων \'%1$s\'.</string>
+	<string name="drum_file_invalid_midi">Δεν είναι δυνατή η ανάγνωση του αρχείου MIDI τυμπάνων \'%1$s\'.</string>
 	<string name="drums_invalid_directive">Μη έγκυρη οδηγία τυμπάνων \'%1$s\'.</string>
 	<string name="drums_and_audio_mutually_exclusive">Δεν μπορούν να χρησιμοποιηθούν μαζί {audio} και {drums} στο ίδιο τραγούδι.</string>
 	<string name="drums_file_not_found">Δεν βρέθηκε το αρχείο τυμπάνων \'%1$s\'.</string>

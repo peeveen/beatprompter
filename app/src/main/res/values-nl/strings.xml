@@ -579,6 +579,10 @@ songteksten en [Em]akkoorden op de maat toont.\n
 	<string name="drum_file_unknown_piece">Onbekend drumkit-onderdeel \'%1$s\'.</string>
 	<string name="drum_file_unknown_fill_ref">Patroon \'%1$s\' verwijst naar onbekende fill \'%2$s\'.</string>
 	<string name="drum_file_unknown_transition_ref">Patroon \'%1$s\' verwijst naar onbekende overgang \'%2$s\'.</string>
+	<string name="notAMidiFile">"%1$s" is geen geldig MIDI-bestand.</string>
+	<string name="drum_file_grid_in_midi_section">Kan ASCII-rasterregels niet combineren met een MIDI-bestand in dezelfde drumsectie.</string>
+	<string name="drum_file_missing_midi">Kan drum-MIDI-bestand \'%1$s\' niet vinden.</string>
+	<string name="drum_file_invalid_midi">Kan drum-MIDI-bestand \'%1$s\' niet lezen.</string>
 	<string name="drums_invalid_directive">Ongeldige drum-instructie \'%1$s\'.</string>
 	<string name="drums_and_audio_mutually_exclusive">Kan niet zowel {audio} als {drums} in hetzelfde nummer gebruiken.</string>
 	<string name="drums_file_not_found">Kan drumbestand \'%1$s\' niet vinden.</string>

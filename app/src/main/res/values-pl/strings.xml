@@ -579,6 +579,10 @@ teksty i [Em]akordy w rytmie muzyki.\n
 	<string name="drum_file_unknown_piece">Nieznany element zestawu perkusyjnego \'%1$s\'.</string>
 	<string name="drum_file_unknown_fill_ref">Wzór \'%1$s\' odwołuje się do nieznanego przejścia fill \'%2$s\'.</string>
 	<string name="drum_file_unknown_transition_ref">Wzór \'%1$s\' odwołuje się do nieznanego przejścia \'%2$s\'.</string>
+	<string name="notAMidiFile">"%1$s" nie jest prawidłowym plikiem MIDI.</string>
+	<string name="drum_file_grid_in_midi_section">Nie można łączyć wierszy siatki ASCII z plikiem MIDI w tej samej sekcji perkusyjnej.</string>
+	<string name="drum_file_missing_midi">Nie można znaleźć pliku MIDI perkusji \'%1$s\'.</string>
+	<string name="drum_file_invalid_midi">Nie można odczytać pliku MIDI perkusji \'%1$s\'.</string>
 	<string name="drums_invalid_directive">Nieprawidłowa dyrektywa perkusyjna \'%1$s\'.</string>
 	<string name="drums_and_audio_mutually_exclusive">Nie można używać jednocześnie {audio} i {drums} w tym samym utworze.</string>
 	<string name="drums_file_not_found">Nie można znaleźć pliku perkusyjnego \'%1$s\'.</string>

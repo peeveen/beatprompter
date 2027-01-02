@@ -1092,6 +1092,10 @@ lyrics and [Em]chords in time with a beat.\n
     <string name="drum_file_unknown_piece">Unknown drum kit piece \'%1$s\'.</string>
     <string name="drum_file_unknown_fill_ref">Pattern \'%1$s\' references unknown fill \'%2$s\'.</string>
     <string name="drum_file_unknown_transition_ref">Pattern \'%1$s\' references unknown transition \'%2$s\'.</string>
+    <string name="notAMidiFile">"%1$s" is not a valid MIDI file.</string>
+    <string name="drum_file_grid_in_midi_section">Cannot combine ASCII grid lines with a MIDI file in the same drum section.</string>
+    <string name="drum_file_missing_midi">Cannot find drum MIDI file \'%1$s\'.</string>
+    <string name="drum_file_invalid_midi">Cannot read drum MIDI file \'%1$s\'.</string>
     <string name="drums_invalid_directive">Invalid drum directive \'%1$s\'.</string>
     <string name="drums_and_audio_mutually_exclusive">Cannot use both {audio} and {drums} in the same song.</string>
     <string name="drums_file_not_found">Cannot find drum file \'%1$s\'.</string>

@@ -579,6 +579,10 @@ testi e [Em]accordi a tempo con il ritmo.\n
 	<string name="drum_file_unknown_piece">Elemento drum kit sconosciuto \'%1$s\'.</string>
 	<string name="drum_file_unknown_fill_ref">Il pattern \'%1$s\' fa riferimento a un fill sconosciuto \'%2$s\'.</string>
 	<string name="drum_file_unknown_transition_ref">Il pattern \'%1$s\' fa riferimento a una transizione sconosciuta \'%2$s\'.</string>
+	<string name="notAMidiFile">"%1$s" non è un file MIDI valido.</string>
+	<string name="drum_file_grid_in_midi_section">Impossibile combinare righe di griglia ASCII con un file MIDI nella stessa sezione batteria.</string>
+	<string name="drum_file_missing_midi">File MIDI batteria \'%1$s\' non trovato.</string>
+	<string name="drum_file_invalid_midi">Impossibile leggere il file MIDI batteria \'%1$s\'.</string>
 	<string name="drums_invalid_directive">Direttiva batteria non valida \'%1$s\'.</string>
 	<string name="drums_and_audio_mutually_exclusive">Impossibile usare sia {audio} che {drums} nella stessa canzone.</string>
 	<string name="drums_file_not_found">File batteria \'%1$s\' non trovato.</string>

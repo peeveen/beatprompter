@@ -139,6 +139,7 @@ Versions prior to 1.70 are not listed.
 	variation.
 - Can now map incoming MIDI CC messages to functionality that previously only supported keyboard.
 - Added GitHub as a cloud storage system.
+- Added drum machine functionality.
 - Now targets Android SDK 37 (hopefully no ill-effects)
 
 ## 1.84

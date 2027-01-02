@@ -579,6 +579,10 @@ Texte und [Em]Akkorde im Takt anzeigt.\n
 	<string name="drum_file_unknown_piece">Unbekanntes Drum-Kit-Instrument \'%1$s\'.</string>
 	<string name="drum_file_unknown_fill_ref">Pattern \'%1$s\' verweist auf unbekanntes Fill \'%2$s\'.</string>
 	<string name="drum_file_unknown_transition_ref">Pattern \'%1$s\' verweist auf unbekannte Transition \'%2$s\'.</string>
+	<string name="notAMidiFile">"%1$s" ist keine gültige MIDI-Datei.</string>
+	<string name="drum_file_grid_in_midi_section">ASCII-Rasterzeilen können nicht mit einer MIDI-Datei im selben Drum-Abschnitt kombiniert werden.</string>
+	<string name="drum_file_missing_midi">Drum-MIDI-Datei \'%1$s\' nicht gefunden.</string>
+	<string name="drum_file_invalid_midi">Drum-MIDI-Datei \'%1$s\' kann nicht gelesen werden.</string>
 	<string name="drums_invalid_directive">Ungültige Drum-Anweisung \'%1$s\'.</string>
 	<string name="drums_and_audio_mutually_exclusive">{audio} und {drums} können nicht im selben Song verwendet werden.</string>
 	<string name="drums_file_not_found">Drum-Datei \'%1$s\' nicht gefunden.</string>
